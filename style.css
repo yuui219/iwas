@@ -340,3 +340,21 @@ body.iwas-dark #iwas-sidebar,body.iwas-dark #iwas-manager{--bg:#121213;--soft:#2
 #iwas-top-dock .iw-tool svg{width:18px;height:18px;stroke-width:1.4}
 #iwas-top-dock .iw-search{height:38px;border-radius:19px}
 @media(max-width:600px){#iwas-top-dock{margin:calc(8px + env(safe-area-inset-top,0px)) 12px 6px;height:46px;min-height:46px;max-height:46px;padding:4px 6px;border-radius:26px}#iwas-top-dock .iw-tool{width:36px;height:36px;flex-basis:36px}#iwas-top-dock .iw-search{height:36px}}
+
+/* ===== v0.4.5 · 顶部栏更细、更宽 ===== */
+#iwas-top-dock{margin:calc(6px + env(safe-area-inset-top,0px)) 6px 4px;top:calc(6px + env(safe-area-inset-top,0px));height:38px;min-height:38px;max-height:38px;padding:4px 5px;gap:6px;border-radius:22px}
+#iwas-top-dock .iw-tool{width:30px;height:30px;flex:0 0 30px}
+#iwas-top-dock .iw-tool svg{width:15px;height:15px}
+#iwas-top-dock .iw-search{height:30px;border-radius:15px;padding:0 12px;gap:7px}
+#iwas-top-dock .iw-search svg{width:14px;height:14px}
+#iwas-top-dock #iw-search-input{font-size:11.5px}
+@media(max-width:600px){#iwas-top-dock{margin:calc(6px + env(safe-area-inset-top,0px)) 6px 4px;height:38px;min-height:38px;max-height:38px;padding:4px 5px;border-radius:22px}#iwas-top-dock .iw-tool{width:30px;height:30px;flex-basis:30px}#iwas-top-dock .iw-search{height:30px}}
+
+/* ===== v0.4.5 · 顶部栏更细、更宽 ===== */
+#iwas-top-dock,#iwas-top-dock[id]{margin:calc(6px + env(safe-area-inset-top,0px)) 7px 4px;top:calc(6px + env(safe-area-inset-top,0px));height:38px;min-height:38px;max-height:38px;padding:4px 5px;gap:6px;border-radius:22px}
+#iwas-top-dock .iw-tool{width:30px;height:30px;flex:0 0 30px}
+#iwas-top-dock .iw-tool svg{width:16px;height:16px}
+#iwas-top-dock .iw-search{height:30px;border-radius:15px;padding:0 12px}
+#iwas-top-dock .iw-search svg{width:15px;height:15px}
+#iwas-top-dock #iw-search-input{font-size:12px}
+@media(max-width:600px){#iwas-top-dock,#iwas-top-dock[id]{margin:calc(6px + env(safe-area-inset-top,0px)) 7px 4px;height:36px;min-height:36px;max-height:36px;padding:3px 4px;border-radius:20px}#iwas-top-dock .iw-tool{width:28px;height:28px;flex-basis:28px}#iwas-top-dock .iw-search{height:28px}}
