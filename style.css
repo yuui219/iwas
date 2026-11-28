@@ -400,3 +400,7 @@ body.iwas-dark .iw-mu-card.c{box-shadow:0 0 0 1px #ffffff40,0 10px 26px #0000006
 /* 播放器中间封面：边缘线改成很浅的粉白色 */
 .iw-mu-card.c{box-shadow:0 0 0 1px #efdfe6,0 8px 22px #c98aa51c}
 body.iwas-dark .iw-mu-card.c{box-shadow:0 0 0 1px #ffffff30,0 8px 22px #00000050}
+/* 中间封面：白色边缘线；上一首/播放/下一首按钮去掉阴影 */
+.iw-mu-card.c{border-color:#fff;box-shadow:0 0 0 1px #fff,0 8px 22px #0000001a}
+body.iwas-dark .iw-mu-card.c{border-color:#fff;box-shadow:0 0 0 1px #fff,0 8px 22px #00000050}
+.iw-mu-sq.img,.iw-mu-sq.img.main{box-shadow:none!important}
