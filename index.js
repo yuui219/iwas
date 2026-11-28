@@ -261,13 +261,23 @@ function isUserMes(m){
  const attr=m.getAttribute('is_user');if(attr==='true')return true;if(attr==='false')return false;
  const msg=currentChat()[Number(m.getAttribute('mesid'))];if(msg&&typeof msg.is_user==='boolean')return msg.is_user;
  return m.classList.contains('is_user')||m.dataset.isUser==='true';}
-function applyAvatars(){const d=chatData(),p=d.avatarProfiles[d.activeAvatar]||{};const chat=$('#chat');if(!chat)return;
- $$('.mes',chat).slice(-80).forEach(m=>{
-  if(m.getAttribute('is_system')==='true')return;
-  const src=isUserMes(m)?p.user:p.char;if(!src)return;   // 对应头像没设置就保持原样
-  const img=$('.mesAvatarWrapper .avatar img, .avatar img, img.mesAvatar',m);
-  if(img&&img.getAttribute('src')!==src){img.setAttribute('src',src);img.removeAttribute('srcset');}
- });}
+const avPre={};
+function curAvatarProfile(){const d=chatData();return d.avatarProfiles[d.activeAvatar]||{};}
+function fixMes(m,p){
+ if(m.getAttribute('is_system')==='true')return;
+ const src=isUserMes(m)?p.user:p.char;if(!src)return;   // 对应头像没设置就保持原样
+ const img=$('.mesAvatarWrapper .avatar img, .avatar img, img.mesAvatar',m);
+ if(img&&img.getAttribute('src')!==src){img.setAttribute('src',src);img.removeAttribute('srcset');}}
+function preloadAvatars(p){[p.char,p.user].forEach(u=>{if(u&&!avPre[u]){const i=new Image();i.src=u;avPre[u]=i;}});}
+function applyAvatars(){const p=curAvatarProfile(),chat=$('#chat');if(!chat)return;preloadAvatars(p);$$('.mes',chat).slice(-80).forEach(m=>fixMes(m,p));}
+/* 新消息一插入就在同一个微任务里换头像（早于浏览器绘制），不再先闪一下原头像 */
+let avObs=null;
+function watchAvatars(){const chat=$('#chat');if(!chat)return;avObs?.disconnect();
+ avObs=new MutationObserver(recs=>{let p=null;const seen=new Set();
+  for(const r of recs){const nodes=r.type==='attributes'?[r.target]:Array.from(r.addedNodes);
+   for(const n of nodes){if(n.nodeType!==1)continue;const own=n.closest?.('.mes');const list=own?[own]:$$('.mes',n);
+    for(const m of list){if(seen.has(m))continue;seen.add(m);p ||= curAvatarProfile();fixMes(m,p);}}}});
+ avObs.observe(chat,{childList:true,subtree:true,attributes:true,attributeFilter:['src','is_user','mesid']});}
 function renderAvatars(){const d=chatData(),wrap=$('#iw-avatar-profiles');if(!wrap)return;const idx=Math.max(0,Math.min(d.avatarProfiles.length-1,Number(d.activeAvatar)||0));const cur=d.avatarProfiles[idx]||{};
  wrap.innerHTML=`<div class="iw-post"><div class="iw-post-head"><span class="iw-post-av" ${bgImg(cur.char)}></span><span><b>${esc(cur.name||'存档')}</b><small>@当前聊天 · ${idx+1}/${d.avatarProfiles.length}</small></span></div><div class="iw-avatar-edit"><button class="iw-avatar-slot" data-avatar-slot="char"><span class="iw-slot-img" ${bgImg(cur.char)}>${cur.char?'':icon('image')}</span><b>角色头像</b><small>点击从相册导入</small></button><button class="iw-avatar-slot" data-avatar-slot="user"><span class="iw-slot-img" ${bgImg(cur.user)}>${cur.user?'':icon('image')}</span><b>我的头像</b><small>点击从相册导入</small></button></div><div class="iw-thumbs">${d.avatarProfiles.map((p,i)=>`<button class="iw-thumb${i===idx?' active':''}" data-profile="${i}" title="${esc(p.name)}" ${bgImg(p.char||p.user)}>${p.char||p.user?'':esc((p.name||'?').slice(0,1))}</button>`).join('')}</div></div><button class="iw-primary" data-avatar-action="apply">应用到当前聊天</button><button class="iw-danger" data-avatar-action="delete">删除当前存档</button>`;}
 function renderCss(){const d=settings();$('#iw-css-editor').value=d.customCss||'';const sel=$('#iw-css-select');sel.innerHTML=(d.cssProfiles||[]).map((p,i)=>`<option value="${i}">${esc(p.name||'样式 '+(i+1))}</option>`).join('');if(sel.options.length)sel.value=String(d.activeCss||0);}
@@ -469,6 +479,7 @@ function bind(){
 }
 function init(){if(initialized)return;initialized=true;initMusic();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyCss(settings().customCss);renderWidgetStyle();renderManager();applyAvatars();applyQuoteToMessages();
  const c=ctx();const ev=c.event_types||c.eventTypes;if(c.eventSource&&ev){['CHAT_CHANGED','MESSAGE_RECEIVED','MESSAGE_SENT','MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED'].forEach(k=>{if(ev[k])c.eventSource.on(ev[k],()=>{if(k==='CHAT_CHANGED'){rememberCurrent();renderHome();}renderManager();applyAvatars();applyQuoteToMessages();if($('#iw-search-input')?.value)search($('#iw-search-input').value);});});}
+ try{watchAvatars();}catch(e){console.warn('[iwas] watchAvatars',e);}
  if(observer)observer.disconnect();
  const chat=$('#chat');
  if(chat){let t=null;observer=new MutationObserver(()=>{if(t)clearTimeout(t);t=setTimeout(()=>{if(!chat.isConnected)return;observer.disconnect();try{applyAvatars();applyQuoteToMessages();}catch(error){console.warn('[iwas] chat decoration skipped',error);}finally{if(chat.isConnected)observer.observe(chat,{childList:true,subtree:true});}},450);});observer.observe(chat,{childList:true,subtree:true});}
