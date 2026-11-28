@@ -7,6 +7,7 @@
     let searchResults = [];
     let activeResult = -1;
     let debounceTimer = null;
+    let initialized = false;
 
     const $ = (selector, root = document) => root.querySelector(selector);
 
@@ -16,9 +17,9 @@
     }
 
     function escapeHtml(value) {
-        return String(value ?? '').replace(/[&<>"']/g, char => ({
+        return String(value ?? '').replace(/[&<>"']/g, c => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-        })[char]);
+        })[c]);
     }
 
     function currentChat() {
@@ -33,7 +34,7 @@
     function messageLabel(message, index) {
         const speaker = message?.name || (message?.is_user ? '我' : '角色');
         const plain = messageText(message).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-        return { speaker, preview: plain.slice(0, 110) || '（无正文内容）', index };
+        return { speaker, preview: plain.slice(0, 120) || '（无正文内容）', index };
     }
 
     function ensurePanels() {
@@ -44,7 +45,7 @@
             panel.innerHTML = `
                 <div class="ctd-panel-head">
                     <div><small>QUICK PANEL</small><strong>快捷侧边栏</strong></div>
-                    <button class="ctd-collapse-btn" data-close="sidebar" aria-label="收起侧边栏">‹ 收起</button>
+                    <button type="button" class="ctd-collapse-btn" data-close="sidebar">‹ 收起</button>
                 </div>
                 <div class="ctd-panel-body">
                     <div class="ctd-placeholder">
@@ -69,7 +70,7 @@
             panel.innerHTML = `
                 <div class="ctd-panel-head">
                     <div><small>CHAT LIBRARY</small><strong>聊天记录管理</strong></div>
-                    <button class="ctd-icon-btn" data-close="manager" aria-label="关闭">×</button>
+                    <button type="button" class="ctd-icon-btn" data-close="manager" aria-label="关闭">×</button>
                 </div>
                 <div class="ctd-panel-body">
                     <div class="ctd-manager-summary">
@@ -78,7 +79,7 @@
                     <div class="ctd-placeholder">
                         <span class="ctd-placeholder-icon">▤</span>
                         <strong>管理面板框架</strong>
-                        <p>第一版先预留管理入口，不会擅自删除、改名或修改你的聊天文件。</p>
+                        <p>这里先预留管理入口，不会擅自删除、改名或修改你的聊天文件。</p>
                     </div>
                     <div class="ctd-manager-actions">
                         <button type="button" data-manager-action="refresh">↻ 刷新当前聊天统计</button>
@@ -89,33 +90,40 @@
         }
     }
 
+    function findMountPoint() {
+        const chat = $('#chat');
+        if (!chat) return document.body;
+        // Put the dock immediately before the message list, not inside it.
+        // This keeps the toolbar out of the first message and makes sticky positioning reliable.
+        return chat.parentElement || document.body;
+    }
+
     function renderToolbar() {
         if ($('#' + ROOT_ID)) return;
         const bar = document.createElement('section');
         bar.id = ROOT_ID;
         bar.innerHTML = `
-            <button class="ctd-tool-btn" data-action="sidebar" aria-label="打开侧边栏" title="快捷侧边栏">☰</button>
-            <div class="ctd-search-wrap">
-                <span class="ctd-search-icon">⌕</span>
-                <input id="ctd-search" type="search" placeholder="搜索正文聊天记录…" autocomplete="off">
-                <kbd>Enter</kbd>
-                <button id="ctd-clear" class="ctd-clear-btn" aria-label="清空搜索">×</button>
-            </div>
-            <span id="ctd-search-count" class="ctd-search-count">搜索楼层</span>
-            <span class="ctd-spacer"></span>
-            <button class="ctd-tool-btn" data-action="manager" aria-label="聊天记录管理" title="聊天记录管理">▤</button>
+            <button type="button" class="ctd-tool-btn" data-action="sidebar" aria-label="打开快捷侧边栏" title="快捷侧边栏">☰</button>
+            <label class="ctd-search-wrap">
+                <span class="ctd-search-icon" aria-hidden="true">⌕</span>
+                <input id="ctd-search" type="search" placeholder="搜索正文聊天记录…" autocomplete="off" enterkeyhint="search">
+            </label>
+            <button type="button" class="ctd-tool-btn" data-action="manager" aria-label="打开聊天记录管理" title="聊天记录管理">▤</button>
             <div id="ctd-results" class="ctd-results" hidden></div>`;
-        const chatContainer = document.querySelector('#chat');
-        if (chatContainer) chatContainer.prepend(bar);
-        else document.body.appendChild(bar);
+        const mount = findMountPoint();
+        const chat = $('#chat');
+        if (chat && chat.parentElement === mount) mount.insertBefore(bar, chat);
+        else mount.prepend(bar);
     }
 
-    function openPanel(which) {
+    function setPanel(which, open) {
         const id = which === 'sidebar' ? SIDEBAR_ID : MANAGER_ID;
         const other = which === 'sidebar' ? MANAGER_ID : SIDEBAR_ID;
         $('#' + other)?.classList.remove('is-open');
-        $('#' + id)?.classList.toggle('is-open');
-        if (which === 'manager') updateManagerCount();
+        const panel = $('#' + id);
+        if (!panel) return;
+        panel.classList.toggle('is-open', open);
+        if (which === 'manager' && open) updateManagerCount();
     }
 
     function updateManagerCount() {
@@ -124,18 +132,16 @@
     }
 
     function searchChat(query) {
-        const q = query.trim().toLocaleLowerCase();
+        const q = String(query || '').trim().toLocaleLowerCase();
         if (!q) {
             searchResults = [];
             activeResult = -1;
             renderResults();
             return;
         }
-        const chat = currentChat();
         searchResults = [];
-        chat.forEach((message, index) => {
-            const text = messageText(message);
-            if (text.toLocaleLowerCase().includes(q)) {
+        currentChat().forEach((message, index) => {
+            if (messageText(message).toLocaleLowerCase().includes(q)) {
                 searchResults.push({ index, ...messageLabel(message, index) });
             }
         });
@@ -145,17 +151,20 @@
 
     function renderResults() {
         const box = $('#ctd-results');
-        const count = $('#ctd-search-count');
-        if (!box || !count) return;
-        count.textContent = searchResults.length ? `${activeResult + 1}/${searchResults.length} 条` : ($('#ctd-search')?.value.trim() ? '没有结果' : '搜索楼层');
+        if (!box) return;
+        const input = $('#ctd-search');
         if (!searchResults.length) {
             box.hidden = true;
             box.innerHTML = '';
+            if (input?.value.trim()) {
+                box.innerHTML = '<div class="ctd-no-results">没有找到匹配的聊天内容</div>';
+                box.hidden = false;
+            }
             return;
         }
         box.hidden = false;
-        box.innerHTML = searchResults.slice(0, 80).map((item, position) => `
-            <button class="ctd-result ${position === activeResult ? 'is-active' : ''}" data-result-index="${position}">
+        box.innerHTML = searchResults.slice(0, 100).map((item, position) => `
+            <button type="button" class="ctd-result ${position === activeResult ? 'is-active' : ''}" data-result-index="${position}">
                 <span class="ctd-result-top"><b>${escapeHtml(item.speaker)}</b><small>第 ${item.index + 1} 楼</small></span>
                 <span class="ctd-result-preview">${escapeHtml(item.preview)}</span>
             </button>`).join('');
@@ -167,87 +176,89 @@
         const item = searchResults[activeResult];
         renderResults();
 
-        // SillyTavern message elements normally expose their chat-array index as mesid.
         const target = document.querySelector(`#chat .mes[mesid="${item.index}"]`)
-            || document.querySelector(`#chat .mes[data-mesid="${item.index}"]`);
+            || document.querySelector(`#chat .mes[data-mesid="${item.index}"]`)
+            || document.querySelector(`#chat .mes[data-message-id="${item.index}"]`);
         if (target) {
             target.scrollIntoView({ behavior: 'smooth', block: 'center' });
             target.classList.remove('ctd-jump-highlight');
             requestAnimationFrame(() => target.classList.add('ctd-jump-highlight'));
-            setTimeout(() => target.classList.remove('ctd-jump-highlight'), 1800);
+            window.setTimeout(() => target.classList.remove('ctd-jump-highlight'), 1800);
         } else {
-            // The chat data may include messages that are not currently rendered in the DOM.
-            window.toastr?.info?.(`找到第 ${item.index + 1} 楼，但该楼层当前尚未载入页面。请先向上滚动加载历史消息。`, 'Chat Top Dock');
+            const ctx = getContext();
+            // The result is still shown so the user can see the matching floor.
+            window.toastr?.info?.(`匹配内容位于第 ${item.index + 1} 楼，但该楼层当前没有显示在页面中。`, 'Chat Top Dock');
         }
     }
 
-    function refreshSearch() {
-        const input = $('#ctd-search');
-        if (input?.value.trim()) searchChat(input.value);
-        updateManagerCount();
-    }
-
     function bindEvents() {
-        const bar = $('#' + ROOT_ID);
-        bar.addEventListener('click', event => {
-            const action = event.target.closest('[data-action]')?.dataset.action;
-            if (action) openPanel(action);
-            if (event.target.closest('#ctd-clear')) {
-                $('#ctd-search').value = '';
-                searchChat('');
-                $('#ctd-search').focus();
-            }
-            const result = event.target.closest('[data-result-index]');
-            if (result) jumpToResult(Number(result.dataset.resultIndex));
-        });
-
-        $('#ctd-search').addEventListener('input', () => {
-            clearTimeout(debounceTimer);
-            debounceTimer = setTimeout(() => searchChat($('#ctd-search').value), 180);
-        });
-        $('#ctd-search').addEventListener('keydown', event => {
-            if (event.key === 'Enter') {
-                event.preventDefault();
-                jumpToResult(event.shiftKey ? activeResult - 1 : activeResult + 1);
-            }
-            if (event.key === 'Escape') {
-                $('#ctd-search').value = '';
-                searchChat('');
-            }
-        });
-
+        // Delegate from document so clicks keep working if SillyTavern rebuilds parts of the page.
         document.addEventListener('click', event => {
-            const close = event.target.closest('[data-close]')?.dataset.close;
-            if (close) $('#' + (close === 'sidebar' ? SIDEBAR_ID : MANAGER_ID))?.classList.remove('is-open');
+            const actionButton = event.target.closest('#' + ROOT_ID + ' [data-action]');
+            if (actionButton) {
+                event.preventDefault();
+                setPanel(actionButton.dataset.action, !$('#' + (actionButton.dataset.action === 'sidebar' ? SIDEBAR_ID : MANAGER_ID))?.classList.contains('is-open'));
+                return;
+            }
+
+            const result = event.target.closest('#ctd-results [data-result-index]');
+            if (result) {
+                event.preventDefault();
+                jumpToResult(Number(result.dataset.resultIndex));
+                return;
+            }
+
+            const closeButton = event.target.closest('[data-close]');
+            if (closeButton) {
+                event.preventDefault();
+                setPanel(closeButton.dataset.close, false);
+                return;
+            }
+
             const managerAction = event.target.closest('[data-manager-action]')?.dataset.managerAction;
             if (managerAction === 'refresh') updateManagerCount();
-            if (managerAction === 'top') $('#chat')?.scrollTo({ top: 0, behavior: 'smooth' });
+            if (managerAction === 'top') {
+                const chat = $('#chat');
+                if (chat) chat.scrollTo({ top: 0, behavior: 'smooth' });
+                else window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
         });
+
+        document.addEventListener('input', event => {
+            if (event.target?.id !== 'ctd-search') return;
+            clearTimeout(debounceTimer);
+            debounceTimer = window.setTimeout(() => searchChat(event.target.value), 100);
+        });
+
         document.addEventListener('keydown', event => {
+            if (event.target?.id === 'ctd-search' && event.key === 'Enter') {
+                event.preventDefault();
+                if (searchResults.length) jumpToResult(event.shiftKey ? activeResult - 1 : activeResult + 1);
+            }
             if (event.key === 'Escape') {
-                $('#' + SIDEBAR_ID)?.classList.remove('is-open');
-                $('#' + MANAGER_ID)?.classList.remove('is-open');
+                setPanel('sidebar', false);
+                setPanel('manager', false);
                 if ($('#ctd-results')) $('#ctd-results').hidden = true;
             }
         });
     }
 
     function initialize() {
+        if (initialized) return;
+        initialized = true;
         ensurePanels();
         renderToolbar();
         bindEvents();
 
         const context = getContext();
         if (context.eventSource && context.event_types) {
-            const refreshEvents = [
-                context.event_types.CHAT_CHANGED,
-                context.event_types.MESSAGE_RECEIVED,
-                context.event_types.MESSAGE_SENT,
-                context.event_types.MESSAGE_EDITED,
-                context.event_types.MESSAGE_DELETED,
-                context.event_types.MESSAGE_SWIPED,
-            ].filter(Boolean);
-            refreshEvents.forEach(type => context.eventSource.on(type, refreshSearch));
+            const names = ['CHAT_CHANGED', 'MESSAGE_RECEIVED', 'MESSAGE_SENT', 'MESSAGE_EDITED', 'MESSAGE_DELETED', 'MESSAGE_SWIPED'];
+            names.map(name => context.event_types[name]).filter(Boolean)
+                .forEach(type => context.eventSource.on(type, () => {
+                    updateManagerCount();
+                    const input = $('#ctd-search');
+                    if (input?.value.trim()) searchChat(input.value);
+                }));
         }
         updateManagerCount();
         console.log('[Chat Top Dock] initialized');
