@@ -1,5 +1,7 @@
 (() => {
 'use strict';
+if (window.__iwasV020Loaded) return;
+window.__iwasV020Loaded = true;
 const ID='iwas', ROOT='iwas-top-dock', SIDE='iwas-sidebar', MANAGER='iwas-manager', BACK='iwas-backdrop';
 const META='iwas_chat_data_v1', MODULES=['switcher','avatars','quote','css','widget','decor'];
 let timer=null, results=[], active=-1, initialized=false, observer=null;
@@ -48,7 +50,27 @@ function renderAvatars(){const d=chatData(),wrap=$('#iw-avatar-profiles');if(!wr
 function renderQuote(){const q=chatData().quote;$('#iw-quote-mode').value=q.mode;$('#iw-colors').innerHTML=[0,1,2].map(i=>`<label class="iw-color" data-color-index="${i}">颜色 ${i+1}<input type="color" value="${esc(q.colors[i]||'#aaaaaa')}"></label>`).join('');previewQuote();}
 function previewQuote(){const q=chatData().quote;const mode=$('#iw-quote-mode')?.value||q.mode;const vals=$$('#iw-colors input').map(x=>x.value);const c=vals.slice(0,mode==='single'?1:mode==='two'?2:3);const p=$('.iw-quote-preview');if(p)p.style.backgroundImage=`linear-gradient(90deg,${c.join(',')})`;if(p)p.style.webkitBackgroundClip='text';if(p)p.style.color='transparent';}
 function applyQuote(){const d=chatData();d.quote.mode=$('#iw-quote-mode').value;d.quote.colors=$$('#iw-colors input').map(x=>x.value);saveChat();applyQuoteToMessages();}
-function applyQuoteToMessages(){const q=chatData().quote;const c=q.colors.slice(0,q.mode==='single'?1:q.mode==='two'?2:3);const gradient=`linear-gradient(90deg,${c.join(',')})`;$$('#chat .mes .mes_text, #chat .mes .mes_text *').forEach(el=>{if(el.children.length===0&&el.textContent&&!el.closest('.iw-quoted')&&/[“「『\"][^”」』\"]+[”」』\"]/.test(el.textContent)){const raw=el.textContent;const quotedStyle=c.length===1?`color:${c[0]}`:`background-image:${gradient};-webkit-background-clip:text;background-clip:text;color:transparent`;const html=esc(raw).replace(/([“「『\"])([^”」』\"]+)([”」』\"])/g,`<span class="iw-quoted" style="${quotedStyle}">$1$2$3</span>`);if(el.innerHTML!==html)el.innerHTML=html;}});}
+function applyQuoteToMessages(){
+ const q=chatData().quote||{};
+ const colors=Array.isArray(q.colors)?q.colors:['#d58ca7'];
+ const c=colors.slice(0,q.mode==='single'?1:q.mode==='two'?2:3);
+ if(!c.length)return;
+ const gradient=`linear-gradient(90deg,${c.join(',')})`;
+ const chat=$('#chat');if(!chat)return;
+ // Limit work to the most recent rendered messages; never rewrite a whole message container.
+ $$('.mes',chat).slice(-80).forEach(message=>{
+  const root=$('.mes_text',message);if(!root)return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const nodes=[];while(walker.nextNode()){const n=walker.currentNode;if(n.parentElement?.closest('.iw-quoted'))continue;if(/[“「『\"][^”」』\"]+[”」』\"]/.test(n.nodeValue||''))nodes.push(n);}
+  nodes.forEach(node=>{
+   const raw=node.nodeValue||'';const re=/([“「『\"])([^”」』\"]+)([”」』\"])/g;
+   if(!re.test(raw))return;re.lastIndex=0;
+   const frag=document.createDocumentFragment();let last=0,match;
+   while((match=re.exec(raw))){frag.append(document.createTextNode(raw.slice(last,match.index)));const span=document.createElement('span');span.className='iw-quoted';span.textContent=match[0];if(c.length===1)span.style.color=c[0];else{span.style.backgroundImage=gradient;span.style.webkitBackgroundClip='text';span.style.backgroundClip='text';span.style.color='transparent';}frag.append(span);last=re.lastIndex;}
+   frag.append(document.createTextNode(raw.slice(last)));node.parentNode?.replaceChild(frag,node);
+  });
+ });
+}
 function renderCss(){const d=settings();$('#iw-css-editor').value=d.customCss||'';const sel=$('#iw-css-select');sel.innerHTML=(d.cssProfiles||[]).map((p,i)=>`<option value="${i}">${esc(p.name||'样式 '+(i+1))}</option>`).join('');if(sel.options.length)sel.value=String(d.activeCss||0);}
 function applyCss(css){let style=$('#iwas-user-css');if(!style){style=document.createElement('style');style.id='iwas-user-css';document.head.append(style);}style.textContent=String(css||'');}
 function renderWidget(){const s=settings();$('#iw-widget-text').value=s.widgetText||'';$('#iw-widget-css').value=s.widgetCss||'';}
@@ -61,7 +83,7 @@ function imageToData(file){return new Promise((resolve,reject)=>{const reader=ne
 let pendingImageTarget=null;
 async function handleImage(file){if(!file)return;try{const data=await imageToData(file);if(pendingImageTarget?.startsWith('avatar:')){const key=pendingImageTarget.split(':')[1];const d=chatData();d.avatarProfiles[d.activeAvatar][key]=data;saveChat();renderAvatars();}else if(pendingImageTarget==='headerAvatar'){settings().headerAvatar=data;save();applyHeaderAvatar();}else if(pendingImageTarget?.startsWith('decor:')){const i=Number(pendingImageTarget.split(':')[1]);settings().decorImages[i]=data;save();renderDecor();}window.toastr?.success?.('图片已保存','iwas');}catch(e){window.toastr?.error?.('图片读取失败','iwas');}}
 function applyHeaderAvatar(){const src=settings().headerAvatar;const img=$('.iw-brand-avatar img');if(img){img.src=src||'';img.style.display=src?'block':'none';}}
-function applyAvatars(){const d=chatData(),p=d.avatarProfiles[d.activeAvatar]||{};const chat=$('#chat');if(!chat)return;$$('.mes',chat).forEach(m=>{const user=m.classList.contains(' is_user')||m.classList.contains('is_user')||m.dataset.isUser==='true';const src=user?p.user:p.char;if(!src)return;const img=$('.mesAvatarWrapper img, .avatar img, img.mesAvatar',m);if(img&&img.src!==src)img.src=src;});}
+function applyAvatars(){const d=chatData(),p=d.avatarProfiles[d.activeAvatar]||{};const chat=$('#chat');if(!chat)return;const messages=$$('.mes',chat).slice(-80);messages.forEach(m=>{const user=m.classList.contains(' is_user')||m.classList.contains('is_user')||m.dataset.isUser==='true';const src=user?p.user:p.char;if(!src)return;const img=$('.mesAvatarWrapper img, .avatar img, img.mesAvatar',m);if(img&&img.getAttribute('src')!==src)img.setAttribute('src',src);});}
 function persistAvatar(){saveChat();applyAvatars();}
 function reorder(from,to){const s=settings();const a=s.moduleOrder.slice();const i=a.indexOf(from),j=a.indexOf(to);if(i<0||j<0)return;a.splice(i,1);a.splice(j,0,from);s.moduleOrder=a;save();renderModules();renderDecor();}
 function bindTouchReorder(){let from=null;document.addEventListener('pointerdown',e=>{const el=e.target.closest('.iw-sort-item,.iw-module');if(!el)return;from=el.dataset.sort||el.dataset.viewOpen;});document.addEventListener('pointerup',e=>{if(!from)return;const under=document.elementFromPoint(e.clientX,e.clientY)?.closest('.iw-sort-item,.iw-module');const to=under?.dataset.sort||under?.dataset.viewOpen;if(to&&to!==from)reorder(from,to);from=null;});}
@@ -93,8 +115,24 @@ function bind(){
 function renderWidgetPreview(){const box=$('#iw-widget-preview'),s=settings();if(!box)return;box.hidden=!s.widgetText&&!s.widgetCss;box.textContent=s.widgetText||'';let st=$('#iw-widget-style');if(!st){st=document.createElement('style');st.id='iw-widget-style';document.head.append(st);}st.textContent=s.widgetCss||'';box.className='iw-widget-preview';}
 function init(){if(initialized)return;initialized=true;ensure();mount();bind();bindTouchReorder();renderModules();rememberCurrent();applyHeaderAvatar();applyCss(settings().customCss);renderWidgetPreview();renderManager();applyAvatars();applyQuoteToMessages();
  const c=ctx();const ev=c.event_types||c.eventTypes;if(c.eventSource&&ev){['CHAT_CHANGED','MESSAGE_RECEIVED','MESSAGE_SENT','MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED'].forEach(k=>{if(ev[k])c.eventSource.on(ev[k],()=>{if(k==='CHAT_CHANGED')rememberCurrent();renderManager();applyAvatars();applyQuoteToMessages();if($('#iw-search-input')?.value)search($('#iw-search-input').value);});});}
- if(observer)observer.disconnect();observer=new MutationObserver(()=>{applyAvatars();applyQuoteToMessages();});const chat=$('#chat');if(chat)observer.observe(chat,{childList:true,subtree:true});
- console.log('[iwas] v0.2.0 loaded');
+ if(observer)observer.disconnect();
+ const chat=$('#chat');
+ if(chat){
+  let domWorkTimer=null;
+  observer=new MutationObserver(()=>{
+   if(domWorkTimer)clearTimeout(domWorkTimer);
+   // Batch the many DOM insertions that happen while SillyTavern loads history.
+   domWorkTimer=setTimeout(()=>{
+    if(!chat.isConnected)return;
+    observer.disconnect();
+    try{applyAvatars();applyQuoteToMessages();}
+    catch(error){console.warn('[iwas] chat decoration skipped',error);}
+    finally{if(chat.isConnected)observer.observe(chat,{childList:true,subtree:true});}
+   },450);
+  });
+  observer.observe(chat,{childList:true,subtree:true});
+ }
+ console.log('[iwas] v0.2.1 safety patch loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
