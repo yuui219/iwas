@@ -226,3 +226,163 @@
     }
     #iwas-top-dock .ctd-search-icon { font-size: 23px; }
 }
+
+
+/* v0.1.4: hard-isolated sizing to prevent SillyTavern/theme rules from stretching the toolbar */
+#iwas-top-dock {
+    display: flex !important;
+    box-sizing: border-box !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+    padding: 4px 10px !important;
+    margin: 5px auto 7px !important;
+    gap: 7px !important;
+    border-radius: 17px !important;
+    overflow: visible !important;
+}
+#iwas-top-dock .ctd-tool-btn {
+    box-sizing: border-box !important;
+    flex: 0 0 32px !important;
+    width: 32px !important;
+    min-width: 32px !important;
+    max-width: 32px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    font-size: 21px !important;
+    line-height: 1 !important;
+}
+#iwas-top-dock .ctd-search-wrap {
+    box-sizing: border-box !important;
+    flex: 1 1 0 !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    min-width: 0 !important;
+    padding: 0 9px !important;
+    margin: 0 !important;
+    gap: 7px !important;
+    border-radius: 12px !important;
+}
+#iwas-top-dock .ctd-search-icon {
+    font-size: 22px !important;
+    line-height: 1 !important;
+}
+#iwas-top-dock #ctd-search {
+    height: 32px !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    font-size: 13px !important;
+    line-height: 32px !important;
+}
+@media (max-width: 700px) {
+    #iwas-top-dock {
+        height: 44px !important;
+        min-height: 44px !important;
+        max-height: 44px !important;
+        padding: 3px 8px !important;
+        margin: 4px auto 6px !important;
+        gap: 5px !important;
+        border-radius: 15px !important;
+    }
+    #iwas-top-dock .ctd-tool-btn {
+        flex-basis: 29px !important;
+        width: 29px !important;
+        min-width: 29px !important;
+        max-width: 29px !important;
+        height: 34px !important;
+        min-height: 34px !important;
+        max-height: 34px !important;
+        font-size: 20px !important;
+    }
+    #iwas-top-dock .ctd-search-wrap {
+        height: 34px !important;
+        min-height: 34px !important;
+        max-height: 34px !important;
+        padding: 0 8px !important;
+        border-radius: 11px !important;
+    }
+    #iwas-top-dock .ctd-search-icon { font-size: 20px !important; }
+    #iwas-top-dock #ctd-search {
+        height: 30px !important;
+        font-size: 12px !important;
+        line-height: 30px !important;
+    }
+}
+
+/* Drawer geometry is scoped by ID: generic aside/theme rules must not stretch it. */
+#iwas-sidebar,
+#iwas-manager {
+    position: fixed !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    width: min(310px, 82vw) !important;
+    min-width: 0 !important;
+    max-width: min(310px, 82vw) !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    background: #fbf8f9 !important;
+    color: #51484c !important;
+    border: 1px solid rgba(145,117,128,.25) !important;
+    box-shadow: 0 10px 36px rgba(30,20,25,.24) !important;
+    opacity: 1 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transform: translateX(-105%) !important;
+    transition: transform .22s ease, visibility .22s ease !important;
+    z-index: 10001 !important;
+}
+#iwas-sidebar { left: 0 !important; right: auto !important; border-radius: 0 17px 17px 0 !important; }
+#iwas-manager { right: 0 !important; left: auto !important; transform: translateX(105%) !important; border-radius: 17px 0 0 17px !important; }
+#iwas-sidebar.is-open,
+#iwas-manager.is-open {
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: translateX(0) !important;
+}
+#iwas-sidebar .ctd-panel-head,
+#iwas-manager .ctd-panel-head {
+    flex: 0 0 auto !important;
+    min-height: 66px !important;
+    box-sizing: border-box !important;
+    padding: 12px 13px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    background: #fff !important;
+    color: #5d5056 !important;
+    border-bottom: 1px solid rgba(145,117,128,.2) !important;
+}
+#iwas-sidebar .ctd-panel-body,
+#iwas-manager .ctd-panel-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+    padding: 13px !important;
+    background: #fbf8f9 !important;
+}
+#iwas-sidebar .ctd-placeholder,
+#iwas-manager .ctd-placeholder,
+#iwas-sidebar .ctd-module,
+#iwas-manager .ctd-manager-summary,
+#iwas-manager .ctd-manager-actions button {
+    box-sizing: border-box !important;
+    background: #fff !important;
+    color: #5b5055 !important;
+    border: 1px solid rgba(145,117,128,.22) !important;
+    border-radius: 12px !important;
+}
+#iwas-backdrop {
+    z-index: 10000 !important;
+    background: rgba(32,25,29,.38) !important;
+}
