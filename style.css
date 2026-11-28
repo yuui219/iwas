@@ -386,3 +386,17 @@ body.iwas-dark #iwas-sidebar,body.iwas-dark #iwas-manager{--bg:#121213;--soft:#2
 body.iwas-dark .iw-mu-card.c{box-shadow:0 0 0 1px #ffffff40,0 10px 26px #00000066}
 .iw-mu-card.l,.iw-mu-card.r{opacity:.5;filter:brightness(1.1) saturate(.6);box-shadow:0 4px 12px #0000000f}
 @keyframes iwFade{from{opacity:.15}to{opacity:.5}}
+
+/* 色相/明度微调：可收起 + 看得见的滑轨 */
+#iw-colors:not(.adj-open) .iw-adj{display:none}
+.iw-adj{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.iw-adj-toggle{margin-top:0!important}.iw-adj-toggle svg{width:14px;height:14px;margin-left:auto;transition:transform .2s}.iw-adj-toggle.open svg{transform:rotate(90deg)}
+.iw-adj-toggle{justify-content:space-between!important;padding-left:16px!important;padding-right:14px!important}
+#iwas-sidebar .iw-adj input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;margin:0;padding:0;border:0!important;outline:0;background:transparent!important;box-shadow:none!important}
+#iwas-sidebar .iw-adj input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:#b8a9b1}
+#iwas-sidebar .iw-adj input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:#fff;border:2px solid var(--ink);box-shadow:0 1px 4px #0003}
+#iwas-sidebar .iw-adj input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:#b8a9b1}
+#iwas-sidebar .iw-adj input[type=range]::-moz-range-thumb{box-sizing:border-box;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--ink)}
+/* 播放器中间封面：边缘线改成很浅的粉白色 */
+.iw-mu-card.c{box-shadow:0 0 0 1px #efdfe6,0 8px 22px #c98aa51c}
+body.iwas-dark .iw-mu-card.c{box-shadow:0 0 0 1px #ffffff30,0 8px 22px #00000050}
