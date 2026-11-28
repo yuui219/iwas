@@ -25,7 +25,7 @@ function defaultLayout(){return [
  {id:'gallery',type:'gallery',title:'FRAGMENTS',imgs:[IMGS[3],IMGS[4],IMGS[5]],size:'full'},
  {id:'widget',type:'widget',title:'WIDGET',size:'full'}
 ];}
-const defaults={headerAvatar:'',headerTitle:'𝗹𝗼𝘃𝗲 𝘂 - ⩊ - 𝗮𝗻𝘆𝘂𝗲',headerSub:'★ :☆あぃしてる :★',recentPeople:[],avatarProfiles:[{name:'默认',char:'',user:''}],activeAvatar:0,quote:{mode:'three',colors:['#d58ca7','#a58acb','#83a9c5']},cssProfiles:[],activeCss:0,customCss:'',widgetText:'',widgetCss:'',theme:'light',headScale:1,footScale:1,dock:{placeholder:'搜索正文聊天记录…',iconL:'sparkle',iconR:'chatheart',imgL:'',imgR:'',h:38,w:100,mt:0,mb:0,r:0},music:{queue:[],idx:0,mode:0,src:'netease-gd'}};
+const defaults={headerAvatar:'',headerTitle:'𝗹𝗼𝘃𝗲 𝘂 - ⩊ - 𝗮𝗻𝘆𝘂𝗲',headerSub:'★ :☆あぃしてる :★',recentPeople:[],avatarProfiles:[{name:'默认',char:'',user:''}],activeAvatar:0,quote:{mode:'three',colors:['#d58ca7','#a58acb','#83a9c5'],keepDeco:true},cssProfiles:[],activeCss:0,customCss:'',widgetText:'',widgetCss:'',theme:'light',headScale:1,footScale:1,dock:{placeholder:'搜索正文聊天记录…',iconL:'sparkle',iconR:'chatheart',imgL:'',imgR:'',h:38,w:100,mt:0,mb:0,r:0},music:{queue:[],idx:0,mode:0,src:'netease-gd'}};
 function settings(){const c=ctx();c.extensionSettings ||= {};c.extensionSettings[ID] ||= {};const s=c.extensionSettings[ID];for(const [k,v] of Object.entries(defaults))if(s[k]===undefined)s[k]=structuredClone(v);if(!Array.isArray(s.layout)||!s.layout.length||(s.layoutVer||0)<2){s.layout=defaultLayout();s.layoutVer=3;}
  else if((s.layoutVer||0)<3){s.layout.forEach(b=>{if(b.type==='carousel')b.type='music';if(b.type==='switcher'){b.title='';b.sub='';}if(b.id==='avatars'||b.id==='quote')b.size='half';});s.layoutVer=3;}
  const mm=s.music;if(!Array.isArray(mm.queue))mm.queue=[];if(!(mm.idx>=0&&mm.idx<mm.queue.length))mm.idx=0;if(![0,1,2,3].includes(mm.mode))mm.mode=0;if(!mm.src)mm.src='netease-gd';
@@ -87,7 +87,7 @@ function ensure(){
  <div class="iw-side-scroll">
   <section class="iw-view" data-view="home"><div class="iw-grid" id="iw-home-grid"></div></section>
     <section class="iw-view" data-view="avatars" hidden>${sub('', '头像存档')}<p class="iw-hint">头像保存在当前聊天记录中，切换到其他聊天不会覆盖。点击图片可从相册导入。</p><div id="iw-avatar-profiles"></div><div class="iw-row"><input id="iw-profile-name" placeholder="新存档名称"><button data-avatar-action="new">${icon('plus')}新建</button></div></section>
-  <section class="iw-view" data-view="quote" hidden>${sub('', '引号文字颜色')}<div class="iw-quote-preview-wrap"><div class="iw-bubble iw-quote-preview">「这是一段聊天正文引号效果预览」</div></div><div class="iw-field"><label>渐变方式</label><select id="iw-quote-mode"><option value="single">单色</option><option value="two">双色渐变</option><option value="three">三色渐变</option></select></div><div class="iw-color-row" id="iw-colors"></div><button class="iw-primary" data-quote-save>保存并应用到聊天</button></section>
+  <section class="iw-view" data-view="quote" hidden>${sub('', '引号文字颜色')}<div class="iw-quote-preview-wrap"><div class="iw-bubble iw-quote-preview">「这是一段聊天正文引号效果预览」</div></div><div class="iw-field"><label>渐变方式</label><select id="iw-quote-mode"><option value="single">单色</option><option value="two">双色渐变</option><option value="three">三色渐变</option></select></div><div class="iw-color-row" id="iw-colors"></div><div class="iw-field iw-switch-row"><span><label for="iw-quote-keep">保留引用美化</label><small>开：只改引号里的字色，不动美化的背景/边框；关：隐藏美化，只显示渐变文字</small></span><input type="checkbox" id="iw-quote-keep" class="iw-switch"></div><button class="iw-primary" data-quote-save>保存并应用到聊天</button><button class="iw-slot-btn" data-quote-reset>恢复默认</button></section>
   <section class="iw-view" data-view="settings" hidden>${sub('', '设置')}
    <div class="iw-module-list">
     <button class="iw-module" data-view-open="layout"><span class="iw-module-icon">${icon('layers')}</span><span><b>装饰与布局</b><small>完整预览 · 拖动卡片 · 文案与图片</small></span>${icon('chev')}</button>
@@ -212,22 +212,27 @@ function renderManager(){const el=$('#iw-message-count');if(el)el.textContent=St
 function renderResults(){const box=$('#iw-search-results');if(!box)return;const input=$('#iw-search-input');if(!results.length){box.hidden=!(input?.value.trim());box.innerHTML=input?.value.trim()?'<div class="iw-no-result">没有找到匹配内容</div>':'';return;}box.hidden=false;box.innerHTML=results.slice(0,80).map((r,i)=>`<button data-result="${i}"><b>${esc(r.name)}</b><small>第 ${r.index+1} 楼</small><span>${esc(r.preview)}</span></button>`).join('');}
 function search(q){const v=String(q||'').trim().toLowerCase();results=[];active=-1;if(v)currentChat().forEach((m,i)=>{const t=msgText(m);if(t.toLowerCase().includes(v))results.push({index:i,name:m.name||(m.is_user?'我':'角色'),preview:t.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,100)});});active=results.length?0:-1;renderResults();}
 function jump(i){if(!results.length)return;active=(i+results.length)%results.length;const r=results[active];const el=$(`#chat .mes[mesid="${r.index}"]`)||$(`#chat .mes[data-mesid="${r.index}"]`);renderResults();if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('iw-flash');setTimeout(()=>el.classList.remove('iw-flash'),1500);}else window.toastr?.info?.(`第 ${r.index+1} 楼暂未加载到页面中。`,'iwas');}
-function renderQuote(){const q=chatData().quote;$('#iw-quote-mode').value=q.mode;$('#iw-colors').innerHTML=[0,1,2].map(i=>`<label class="iw-color" data-color-index="${i}">颜色 ${i+1}<input type="color" value="${esc(q.colors[i]||'#aaaaaa')}"></label>`).join('');previewQuote();}
+function renderQuote(){const q=chatData().quote;$('#iw-quote-mode').value=q.mode;const kp=$('#iw-quote-keep');if(kp)kp.checked=q.keepDeco!==false;$('#iw-colors').innerHTML=[0,1,2].map(i=>`<label class="iw-color" data-color-index="${i}">颜色 ${i+1}<input type="color" value="${esc(q.colors[i]||'#aaaaaa')}"></label>`).join('');previewQuote();}
 function previewQuote(){const q=chatData().quote;const mode=$('#iw-quote-mode')?.value||q.mode;const vals=$$('#iw-colors input').map(x=>x.value);const c=vals.slice(0,mode==='single'?1:mode==='two'?2:3);const p=$('.iw-quote-preview');if(p)p.style.backgroundImage=`linear-gradient(90deg,${c.join(',')})`;if(p)p.style.webkitBackgroundClip='text';if(p)p.style.color='transparent';}
-function applyQuote(){const d=chatData();d.quote.mode=$('#iw-quote-mode').value;d.quote.colors=$$('#iw-colors input').map(x=>x.value);saveChat();applyQuoteToMessages();window.toastr?.success?.('引号颜色已应用','iwas');}
+function applyQuote(){const d=chatData();d.quote.mode=$('#iw-quote-mode').value;d.quote.colors=$$('#iw-colors input').map(x=>x.value);d.quote.keepDeco=!!$('#iw-quote-keep')?.checked;saveChat();applyQuoteToMessages();window.toastr?.success?.('引号颜色已应用','iwas');}
 function quoteColors(){const q=chatData().quote||{};const colors=(Array.isArray(q.colors)&&q.colors.length?q.colors:['#d58ca7']).filter(Boolean);return colors.slice(0,q.mode==='single'?1:q.mode==='two'?2:3);}
 /* 颜色用一张带 !important 的样式表下发：酒馆自带的 <q> 引号和我们包出来的 .iw-quoted 都吃得到，改色立即全局生效 */
-function quoteStyleCss(c){
- const sel='#chat .mes_text q,#chat .mes_text .iw-quoted',kid=sel.split(',').map(x=>x+' *').join(',');
- if(c.length<2){const k=c[0];return `${sel}{color:${k}!important;-webkit-text-fill-color:${k}!important;background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important}${kid}{color:inherit!important;-webkit-text-fill-color:inherit!important}`;}
- return `${sel}{background-image:linear-gradient(90deg,${c.join(',')})!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}${kid}{color:inherit!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}`;}
+function quoteStyleCss(c,keep){
+ const base='#chat .mes_text';
+ /* 开：只给 q 里面包的 .iw-qi 和我们自己包的 .iw-quoted 上色，q 本身的美化原样保留；关：直接给 q 上色并清掉它的美化 */
+ const targets=keep?[`${base} q .iw-qi`,`${base} .iw-quoted`]:[`${base} q`,`${base} .iw-quoted`];
+ const sel=targets.join(','),kid=targets.map(x=>x+' *').join(',');
+ const strip=keep?'':`${base} q{background-color:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;outline:0!important}${base} q::before,${base} q::after{content:none!important;display:none!important}`;
+ if(c.length<2){const k=c[0];return strip+`${sel}{color:${k}!important;-webkit-text-fill-color:${k}!important;background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important}${kid}{color:inherit!important;-webkit-text-fill-color:inherit!important}`;}
+ return strip+`${sel}{background-image:linear-gradient(90deg,${c.join(',')})!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}${kid}{color:inherit!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}`;}
 function applyQuoteToMessages(){
  let st=$('#iwas-quote-style');if(!st){st=document.createElement('style');st.id='iwas-quote-style';document.head.append(st);}
- const css=quoteStyleCss(quoteColors());if(st.textContent!==css)st.textContent=css;
+ const keep=chatData().quote?.keepDeco!==false;const css=quoteStyleCss(quoteColors(),keep);if(st.textContent!==css)st.textContent=css;
  const chat=$('#chat');if(!chat)return;
  // 酒馆已经把 "..." 包成 <q> 的，交给样式表；这里只补包没被酒馆处理的 “” 「」『』
  $$('.mes',chat).slice(-80).forEach(message=>{
   const root=$('.mes_text',message);if(!root)return;
+  if(keep)$$('q',root).forEach(q=>{if(q.firstElementChild?.classList.contains('iw-qi')&&q.children.length===1)return;const w=document.createElement('span');w.className='iw-qi';while(q.firstChild)w.append(q.firstChild);q.append(w);});
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
   const nodes=[];while(walker.nextNode()){const n=walker.currentNode;if(n.parentElement?.closest('.iw-quoted,q,code,pre,script,style,textarea'))continue;if(/[“「『\"][^”」』\"]+[”」』\"]/.test(n.nodeValue||''))nodes.push(n);}
   nodes.forEach(node=>{
@@ -404,6 +409,7 @@ function bind(){
   const profile=e.target.closest('[data-profile]');if(profile){chatData().activeAvatar=Number(profile.dataset.profile);saveChat();renderAvatars();renderHome();return;}
   const slot=e.target.closest('[data-avatar-slot]');if(slot){pickImage('avatar:'+slot.dataset.avatarSlot);return;}
   const aa=e.target.closest('[data-avatar-action]')?.dataset.avatarAction;if(aa){const d=chatData();if(aa==='new'){const name=$('#iw-profile-name').value.trim()||`存档 ${d.avatarProfiles.length+1}`;d.avatarProfiles.push({name,char:'',user:''});d.activeAvatar=d.avatarProfiles.length-1;$('#iw-profile-name').value='';saveChat();renderAvatars();renderHome();}if(aa==='apply')persistAvatar();if(aa==='delete'&&d.avatarProfiles.length>1){d.avatarProfiles.splice(d.activeAvatar,1);d.activeAvatar=0;saveChat();renderAvatars();renderHome();}return;}
+  if(e.target.closest('[data-quote-reset]')){const d=chatData();d.quote=structuredClone(defaults.quote);saveChat();renderQuote();applyQuoteToMessages();renderHome();window.toastr?.success?.('已恢复默认引号颜色','iwas');return;}
   if(e.target.closest('[data-quote-save]')){applyQuote();renderHome();return;}
   const ca=e.target.closest('[data-css-action]')?.dataset.cssAction;if(ca){const s=settings();if(ca==='save'){const name=$('#iw-css-name').value.trim()||`样式 ${s.cssProfiles.length+1}`;s.cssProfiles.push({name,css:$('#iw-css-editor').value});s.activeCss=s.cssProfiles.length-1;save();renderCss();}if(ca==='apply'){const p=s.cssProfiles[Number($('#iw-css-select').value)];if(p){s.activeCss=Number($('#iw-css-select').value);s.customCss=p.css;$('#iw-css-editor').value=p.css;applyCss(p.css);save();}}if(ca==='delete'){s.cssProfiles.splice(Number($('#iw-css-select').value),1);save();renderCss();}if(ca==='apply-editor'){s.customCss=$('#iw-css-editor').value;applyCss(s.customCss);save();}return;}
   if(e.target.closest('[data-widget-save]')){const s=settings();s.widgetText=$('#iw-widget-text').value;s.widgetCss=$('#iw-widget-css').value;save();renderWidgetStyle();renderHome();window.toastr?.success?.('小组件已保存','iwas');return;}
