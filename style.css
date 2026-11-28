@@ -367,8 +367,22 @@ body.iwas-dark #iwas-sidebar,body.iwas-dark #iwas-manager{--bg:#121213;--soft:#2
 .iw-icon-pick svg{width:17px;height:17px}
 .iw-panel input[type=range]{padding:0;border:0;height:26px;accent-color:var(--ink);background:transparent}
 .iw-panel .iw-label b{color:var(--ink);font-weight:600}
-/* 引号颜色：开关 */
-.iw-switch-row{align-items:center}.iw-switch-row>span{display:flex;flex-direction:column;gap:4px;min-width:0}.iw-switch-row small{font-size:10.5px;line-height:1.6;color:var(--mute)}
-#iwas-sidebar input.iw-switch{-webkit-appearance:none;appearance:none;flex:0 0 42px;width:42px;height:24px;margin:0;padding:0;border:0;border-radius:12px;background:var(--line);position:relative;transition:background .2s;cursor:pointer}
-#iwas-sidebar input.iw-switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--card);box-shadow:0 1px 3px #0003;transition:transform .2s}
-#iwas-sidebar input.iw-switch:checked{background:var(--ink)}#iwas-sidebar input.iw-switch:checked::after{transform:translateX(18px)}
+/* 引号颜色：开关 / 同色系微调 / 存档 */
+.iw-switch-row{align-items:center}.iw-switch-row>span{display:flex;flex-direction:column;gap:4px;min-width:0}.iw-switch-row small{font-size:10.5px;line-height:1.6;color:var(--mute)}.iw-fl{font-size:12px;font-weight:500;color:var(--ink)}
+#iwas-sidebar .iw-tgl{flex:0 0 46px;width:46px;height:28px;box-sizing:border-box;border:0!important;border-radius:14px!important;background:var(--line)!important;position:relative;cursor:pointer;transition:background .2s;-webkit-tap-highlight-color:transparent}
+#iwas-sidebar .iw-tgl i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0003;transition:transform .2s}
+#iwas-sidebar .iw-tgl.on{background:var(--ink)!important}#iwas-sidebar .iw-tgl.on i{transform:translateX(18px)}
+#iwas-sidebar .iw-color input[type=color]{border-radius:12px!important;overflow:hidden;border:1px solid var(--line)!important;padding:0}
+#iwas-sidebar .iw-color input[type=range]{height:18px;margin:0;padding:0;border:0!important;background:transparent!important;accent-color:var(--ink);box-shadow:none}
+.iw-color small{font-size:9.5px;color:var(--mute);margin-top:2px}
+#iw-quote-profiles{display:flex;flex-wrap:wrap;gap:8px}
+.iw-qp{display:flex;align-items:center;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}.iw-qp.on{border-color:var(--ink)}
+#iwas-sidebar .iw-qp-main{display:flex;align-items:center;gap:8px;border:0!important;background:transparent!important;color:var(--ink)!important;padding:8px 4px 8px 10px!important;font-size:11.5px}
+.iw-qp-main i{width:34px;height:14px;border-radius:7px;flex:none}
+#iwas-sidebar .iw-qp-x{border:0!important;background:transparent!important;color:var(--mute)!important;padding:8px 11px 8px 4px!important;font-size:15px;line-height:1}
+
+/* ===== 播放器封面：中间加细边框，两侧变浅以突出中间 ===== */
+.iw-mu-card.c{box-shadow:0 0 0 1px #28242a38,0 10px 26px #00000026;z-index:3}
+body.iwas-dark .iw-mu-card.c{box-shadow:0 0 0 1px #ffffff40,0 10px 26px #00000066}
+.iw-mu-card.l,.iw-mu-card.r{opacity:.5;filter:brightness(1.1) saturate(.6);box-shadow:0 4px 12px #0000000f}
+@keyframes iwFade{from{opacity:.15}to{opacity:.5}}
