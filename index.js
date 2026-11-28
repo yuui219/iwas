@@ -6,6 +6,10 @@ const ID='iwas', ROOT='iwas-top-dock', SIDE='iwas-sidebar', MANAGER='iwas-manage
 const META='iwas_chat_data_v1';
 const IMGS=['https://i.postimg.cc/hvv9G2rt/Screenshot-20261126-123603.jpg','https://i.postimg.cc/prrDdsZt/Screenshot-20261126-123619.jpg','https://i.postimg.cc/4yyz3W5R/Screenshot-20261126-123659.jpg','https://i.postimg.cc/rmQ1cBSV/Screenshot-20261126-123712.jpg','https://i.postimg.cc/mD8YRvQr/Screenshot-20261126-123724.jpg','https://i.postimg.cc/Px2Whgmd/Screenshot-20261126-123740.jpg'];
 const FIXED=['switcher','avatars','quote','music'];
+const DEF_BTN={prev:IMGS[0],play:IMGS[1],pause:IMGS[2],next:IMGS[3]};
+const BTN_LABEL={prev:'上一首',play:'播放',pause:'暂停',next:'下一首'};
+const btnImg=(b,k)=>safeUrl(b?.btnImgs?.[k])||DEF_BTN[k];
+const musicBlock=()=>settings().layout.find(x=>x.type==='music');
 let timer=null, results=[], active=-1, initialized=false, observer=null, selId=null, saveT=null;
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const ctx=()=>{try{return window.SillyTavern?.getContext?.()||{};}catch(e){return{};}};
@@ -63,6 +67,7 @@ function icon(n){return `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]||IC
 function avatarOf(ch){const file=ch?.avatar||ch?.avatar_url||'';return file?('/characters/'+encodeURIComponent(file)):'';}
 function characterItems(){const c=ctx();const arr=Array.isArray(c.characters)?c.characters:[];return arr.map((x,i)=>({name:x.name||x.avatar||`角色 ${i+1}`,avatar:avatarOf(x),id:i,type:'char'}));}
 function groupItems(){const c=ctx();const arr=Array.isArray(c.groups)?c.groups:Object.values(c.groups||{});return arr.map((x,i)=>({name:x.name||`群组 ${i+1}`,avatar:x.avatar?('/characters/'+encodeURIComponent(x.avatar)):'',id:x.id??i,type:'group'}));}
+function recentStack(){const rem=(settings().recentPeople||[]).filter(x=>x&&x.avatar);const cur=currentItem();const out=[];if(cur&&cur.avatar)out.push(cur);rem.forEach(x=>{if(!out.some(o=>sameItem(o,x)))out.push(x);});return out;}
 function recentList(){const rem=settings().recentPeople||[];const all=[...groupItems(),...characterItems()];return [...rem,...all.filter(x=>!rem.some(r=>r.type===x.type&&String(r.id)===String(x.id)))];}
 function currentItem(){const c=ctx();if(c.groupId!==undefined&&c.groupId!==null&&c.groupId!==''){const g=groupItems().find(x=>String(x.id)===String(c.groupId));if(g)return g;}return characterItems()[Number(c.characterId)]||null;}
 const bgImg=u=>safeUrl(u)?`style="background-image:url('${esc(u)}')"`:'';
@@ -104,7 +109,7 @@ function stackHTML(list,n){return list.slice(0,n).map(x=>`<img src="${esc(x.avat
 function blockHTML(b,edit){
  const size=b.size==='half'?'half':'full';const s=settings();let inner='',attr='';
  const im=(key,url)=>edit?`data-img="block:${b.id}:${key}"`:'';
- if(b.type==='switcher'){const r=recentList();const more=Math.max(0,r.length-5);inner=`<div class="iw-pill" ${edit?'':'data-sw-toggle="pill"'}><div class="iw-stack">${stackHTML(r,5)}</div>${more?`<em>${more>99?'99+':'+'+more}</em>`:''}<span class="iw-online"><i></i>Online</span><span class="iw-sw-chev${swOpen&&!edit?' open':''}">${icon('chev')}</span></div>${edit?'':`<div class="iw-sw-panel${swOpen?' open':''}">${swOpen?swHtml:''}</div>`}`;}
+ if(b.type==='switcher'){const r=recentStack();const more=Math.max(0,r.length-5);inner=`<div class="iw-pill" ${edit?'':'data-sw-toggle="pill"'}><div class="iw-stack">${stackHTML(r,5)}</div>${more?`<em>+${more}</em>`:''}<span class="iw-online"><i></i>Online</span><span class="iw-sw-chev${swOpen&&!edit?' open':''}">${icon('chev')}</span></div>${edit?'':`<div class="iw-sw-panel${swOpen?' open':''}">${swOpen?swHtml:''}</div>`}`;}
  else if(b.type==='avatars'){const d=chatData();const p=d.avatarProfiles[d.activeAvatar]||{};inner=`<div class="iw-card-img" ${bgImg(b.img)} ${im('img')}></div><div class="iw-card-cap"><small>${esc(b.sub||'AVATARS')}</small><b>${esc(b.title)}</b><span>${d.avatarProfiles.length} 套 · ${esc(p.name||'默认')}</span></div>`;if(!edit)attr='data-view-open="avatars"';}
  else if(b.type==='quote'){const q=chatData().quote||{};const c=(q.colors||['#999']).slice(0,q.mode==='single'?1:q.mode==='two'?2:3);const st=c.length>1?`background-image:linear-gradient(90deg,${c.join(',')});-webkit-background-clip:text;background-clip:text;color:transparent`:`color:${c[0]}`;inner=`<div class="iw-card-img" ${bgImg(b.img)} ${im('img')}></div><div class="iw-card-cap"><small>${esc(b.sub||'COLOR')}</small><b>${esc(b.title)}</b><span style="${esc(st)};font-weight:700">「Aa」</span></div>`;if(!edit)attr='data-view-open="quote"';}
  else if(b.type==='music'){inner=musicHTML(b,edit);}
@@ -134,7 +139,8 @@ function renderPanel(){const box=$('#iw-block-panel');if(!box)return;
  if(b.type==='text')h+=`<label class="iw-label">正文文案</label><textarea data-bf="text">${esc(b.text||'')}</textarea>`;
  if(hasImg)h+=`<label class="iw-label">图片</label><div class="iw-slot-row"><button class="iw-slot-thumb" data-img="block:${b.id}:img" ${bgImg(b.img)}>${b.img?'':icon('image')}</button><input data-bf="img" placeholder="或粘贴图片链接" value="${esc(String(b.img||'').startsWith('data:')?'':b.img||'')}"></div><button class="iw-slot-btn" data-bclear="img">清除图片</button>`;
  if(b.type==='gallery'||b.type==='carousel'||b.type==='music'){h+=`<label class="iw-label">${b.type==='music'?'封面占位图（歌单为空 / 歌曲无封面时显示，点击更换）':'图集（点击更换）'}</label><div class="iw-slot-row wrap">${(b.imgs||[]).map((u,i)=>`<span class="iw-gal-edit"><button class="iw-slot-thumb" data-img="block:${b.id}:imgs:${i}" ${bgImg(u)}></button><button class="iw-x" data-bimgdel="${i}">×</button></span>`).join('')}${(b.imgs||[]).length<9?`<button class="iw-slot-thumb" data-img="block:${b.id}:imgs:new">${icon('plus')}</button>`:''}</div>`;}
- h+=`<div class="iw-seg" style="margin-top:12px"><button data-bsize="full" class="${b.size!=='half'?'active':''}">整行</button><button data-bsize="half" class="${b.size==='half'?'active':''}">半行</button></div><div class="iw-seg" style="margin-top:8px"><button data-bmove="-1">${icon('up')}上移</button><button data-bmove="1">${icon('down')}下移</button></div>`;
+ if(b.type==='music'){h+=`<label class="iw-label">播放按钮图片（方形圆角，点击更换）</label><div class="iw-slot-row wrap">${['prev','play','pause','next'].map(k=>`<span class="iw-btn-edit"><button class="iw-slot-thumb" data-img="block:${b.id}:btn:${k}" style="background-image:url('${esc(btnImg(b,k))}')"></button><small>${BTN_LABEL[k]}</small></span>`).join('')}</div><button class="iw-slot-btn" data-btnreset>恢复默认按钮图片</button>`;}
+  h+=`<div class="iw-seg" style="margin-top:12px"><button data-bsize="full" class="${b.size!=='half'?'active':''}">整行</button><button data-bsize="half" class="${b.size==='half'?'active':''}">半行</button></div><div class="iw-seg" style="margin-top:8px"><button data-bmove="-1">${icon('up')}上移</button><button data-bmove="1">${icon('down')}下移</button></div>`;
  if(!fixed)h+=`<button class="iw-danger" data-bdel>${icon('trash')}删除此卡片</button>`;
  box.innerHTML=h+'</div>';}
 function renderEditor(){renderEditorFrame();renderPanel();}
@@ -163,7 +169,7 @@ function chatTimeline(list,item){const cur=currentItem(),isCur=sameItem(cur,item
  const av=item?.avatar?`<img class="iw-tl-av" src="${esc(item.avatar)}" onerror="this.style.opacity='.15'">`:'<span class="iw-tl-av"></span>';
  if(!list)return '<p class="iw-hint">无法直接读取该角色的聊天列表。</p>'+(isCur?'<button class="iw-primary" data-open-native-chats>打开酒馆聊天记录列表</button>':'');
  if(!list.length)return '<p class="iw-hint">这个角色还没有聊天记录。</p>';
- return `<div class="iw-tl2">${list.map(x=>{const t=fmtTime(x.time),name=x.file.replace(/\.jsonl$/,''),now=isCur&&name===chatId;return `<button class="iw-tl-row${now?' on':''}" data-open-chat="${esc(x.file)}" data-chat-ref="${item.type}:${esc(item.id)}"><span class="iw-tl-time"><b>${t.a}</b><small>${t.b}</small></span><i class="iw-dot"></i>${av}<span class="iw-tl-body"><b><span class="iw-tl-name">${esc(name)}</span><em class="iw-tag">${now?'Now':(x.count??'Chat')+(x.count!=null?' msgs':'')}</em></b><small>${esc(x.mes||'点击切换到这条聊天')}</small></span></button>`;}).join('')}</div>`;}
+ return `<div class="iw-tl2">${list.map(x=>{const t=fmtTime(x.time),name=x.file.replace(/\.jsonl$/,''),now=isCur&&name===chatId;let dn=name.replace(/\s*[-–—_]\s*\d{4}[-.\/]\d{1,2}[-.\/]\d{1,2}.*$/,'').trim();if(!dn||/^\d{4}[-.\/]\d/.test(dn))dn=item.name||name;return `<button class="iw-tl-row${now?' on':''}" data-open-chat="${esc(x.file)}" data-chat-ref="${item.type}:${esc(item.id)}"><span class="iw-tl-time"><b>${t.a}</b><small>${t.b}</small></span><i class="iw-dot"></i>${av}<span class="iw-tl-body"><b><span class="iw-tl-name">${esc(dn)}</span><em class="iw-tag">${now?'Now':(x.count??'Chat')+(x.count!=null?' msgs':'')}</em></b><small>${esc(x.mes||'点击切换到这条聊天')}</small></span></button>`;}).join('')}</div>`;}
 async function loadChatsCached(item,force){const key=item.type+':'+item.id;if(!force&&swCache.key===key&&Date.now()-swCache.t<8000)return swCache.list;const list=await loadChats(item);swCache={key,t:Date.now(),list};return list;}
 async function renderSwitcher(force){if(!swOpen||!$('#iw-home-grid .iw-sw-panel'))return;const cur=currentItem();let rec=(settings().recentPeople||[]).slice(0,8);if(cur&&!rec.some(x=>sameItem(x,cur)))rec.unshift(cur);
  if(!swSel||!rec.some(x=>sameItem(x,swSel)))swSel=cur||rec[0]||null;
@@ -219,10 +225,10 @@ function renderWidgetStyle(){const s=settings();let st=$('#iw-widget-style');if(
 function imageToData(file,max=640){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const im=new Image();im.onload=()=>{const scale=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',.82));};im.onerror=reject;im.src=reader.result;};reader.onerror=reject;reader.readAsDataURL(file);});}
 let pendingImageTarget=null;
 function pickImage(t){pendingImageTarget=t;$('#iw-image-input').click();}
-async function handleImage(file){const t=pendingImageTarget;if(!file||!t)return;try{const data=await imageToData(file,t.startsWith('avatar:')?512:720);
+async function handleImage(file){const t=pendingImageTarget;if(!file||!t)return;try{const data=await imageToData(file,t.startsWith('avatar:')?512:t.includes(':btn:')?256:720);
  if(t.startsWith('avatar:')){const key=t.split(':')[1];const d=chatData();d.avatarProfiles[d.activeAvatar][key]=data;saveChat();renderAvatars();renderHome();}
  else if(t==='head'){settings().headerAvatar=data;save();applyHeaderAvatar();if(!$('#iw-editor')?.closest('[hidden]'))renderEditor();}
- else if(t.startsWith('block:')){const [,id,key,i]=t.split(':');const b=findBlock(id);if(!b)return;if(key==='img')b.img=data;else{b.imgs ||= [];if(i==='new')b.imgs.push(data);else b.imgs[Number(i)]=data;}save();renderEditor();renderHome();}
+ else if(t.startsWith('block:')){const [,id,key,i]=t.split(':');const b=findBlock(id);if(!b)return;if(key==='img')b.img=data;else if(key==='btn'){b.btnImgs ||= {};b.btnImgs[i]=data;}else{b.imgs ||= [];if(i==='new')b.imgs.push(data);else b.imgs[Number(i)]=data;}save();renderEditor();renderHome();}
  window.toastr?.success?.('图片已保存','iwas');}catch(e){window.toastr?.error?.('图片读取失败','iwas');}}
 function applyHeaderAvatar(){const src=settings().headerAvatar;const img=$('.iw-brand-avatar img');if(img){if(src){img.src=src;img.style.display='block';}else{img.removeAttribute('src');img.style.display='none';}}}
 function persistAvatar(){saveChat();applyAvatars();}
@@ -258,13 +264,13 @@ function muQueueHTML(){const m=mstate();if(!m.queue.length)return '<p class="iw-
  return m.queue.map((s,i)=>`<div class="iw-mu-qrow${i===m.idx?' on':''}"><button class="iw-mu-qmain" data-mu="play:${i}"><span class="no">${pad2(i+1)}</span><span class="tx"><b>${esc(s.name)}</b><small>${esc(s.artist)}</small></span></button><button class="iw-mu-x" data-mu="del:${i}" aria-label="移除">${icon('close')}</button></div>`).join('');}
 function musicHTML(b,edit){const d=k=>edit?'':`data-mu="${k}"`,sc=stageCovers();
  const search=`<div class="iw-mu-search">${icon('search')}${edit?'<span class="ph">搜索歌曲 / 歌手…</span>':`<input class="iw-mu-q" type="text" placeholder="搜索歌曲 / 歌手…" enterkeyhint="search" autocomplete="off" value="${esc(mu.q)}">`}<button class="iw-mu-go" ${d('search')} aria-label="搜索">${icon('chev')}</button></div>`;
- const sq=(k,ic,cls='')=>`<button class="iw-mu-sq ${cls}" ${d(k)} aria-label="${k}">${icon(ic)}</button>`;
+ const sq=(k,ic,cls='')=>{const key=k==='toggle'?(mu.playing?'pause':'play'):k;const u=btnImg(b,key);return `<button class="iw-mu-sq img ${cls}" ${d(k)} aria-label="${BTN_LABEL[key]}" style="background-image:url('${esc(u)}')"></button>`;};
  return `<div class="iw-mu${mu.playing?' playing':''}">
  <div class="iw-mu-top"><span class="iw-mu-no">MUSIC · NO. 00 / 00</span><span class="iw-mu-tools"><span class="iw-mu-eq"><i></i><i></i><i></i><i></i></span><button class="iw-mu-ico mode" ${d('mode')} aria-label="模式">${icon('repeat')}</button><button class="iw-mu-ico queue${mu.showQ?' on':''}" ${d('queue')} aria-label="歌单">${icon('list')}</button></span></div>
  ${search}
  <div class="iw-mu-results" ${(!edit&&mu.showRes)?'':'hidden'}>${(!edit&&mu.showRes)?muResultsHTML():''}</div>
  <div class="iw-mu-queue" ${(!edit&&mu.showQ)?'':'hidden'}>${(!edit&&mu.showQ)?muQueueHTML():''}</div>
- <div class="iw-mu-stage"><div class="iw-mu-card c" ${bgImg(sc.c)}></div></div>
+ <div class="iw-mu-stage"><button class="iw-mu-arrow l" ${d('prev')} aria-label="上一首">${icon('chev')}</button><div class="iw-mu-card l" ${bgImg(sc.l)} ${sc.showL?'':'hidden'}></div><div class="iw-mu-card r" ${bgImg(sc.r)} ${sc.showR?'':'hidden'}></div><div class="iw-mu-card c" ${bgImg(sc.c)}></div><button class="iw-mu-arrow r" ${d('next')} aria-label="下一首">${icon('chev')}</button></div>
  <div class="iw-mu-row2"><div class="iw-mu-meta"><div class="iw-mu-title">Search a song</div><div class="iw-mu-artist">搜索想听的歌</div></div><div class="iw-mu-ctrl">${sq('prev','prev')}${sq('toggle','play','main')}${sq('next','next')}</div></div>
  <div class="iw-mu-bar"><span class="t cur">0:00</span><input class="iw-mu-range" type="range" min="0" max="1000" value="0" ${edit?'disabled':''}><span class="t dur">0:00</span></div>
  </div>`;}
@@ -279,7 +285,8 @@ function updateMusicUI(){const r=muRoot();if(!r)return;const m=mstate(),q=m.queu
  r.querySelector('.iw-mu-no').textContent=`MUSIC · NO. ${pad2(q.length?m.idx+1:0)} / ${pad2(q.length)}`;
  r.querySelector('.iw-mu-title').textContent=s?s.name:'Search a song';
  r.querySelector('.iw-mu-artist').textContent=mu.loading?'LOADING…':(mu.msg||(s?s.artist:'搜索想听的歌'));
- const pi=icon(mu.playing?'pause':'play');const mb=r.querySelector('.iw-mu-sq.main');if(mb)mb.innerHTML=pi;
+ const mb=r.querySelector('.iw-mu-sq.main');if(mb){const u=btnImg(musicBlock(),mu.playing?'pause':'play');if(mb.dataset.u!==u){mb.dataset.u=u;mb.style.backgroundImage=`url("${u.replace(/"/g,'%22')}")`;}mb.setAttribute('aria-label',mu.playing?'暂停':'播放');}
+  r.querySelectorAll('.iw-mu-arrow').forEach(a=>a.hidden=q.length===1);
  const md=r.querySelector('.iw-mu-ico.mode');if(md){md.innerHTML=icon(MODE_IC[m.mode||0]);md.title=MODES[m.mode||0];}
  if(mu.showQ)renderMuPanels();updateProgress();}
 function renderMuPanels(){const r=muRoot();if(!r)return;const rs=r.querySelector('.iw-mu-results'),qq=r.querySelector('.iw-mu-queue');
@@ -324,8 +331,9 @@ function musicAction(act,el){const k=act.split(':')[0],v=act.split(':').slice(1)
 function onMusicFail(){mu.fails++;mu.loading=false;mu.playing=false;mu.msg='播放失败';updateMusicUI();if(mu.fails<3&&mstate().queue.length>1)setTimeout(()=>stepMusic(1),600);}
 function initMusic(){
  let sx=null,moved=false;
- document.addEventListener('pointerdown',e=>{const c=e.target.closest('#iw-home-grid .iw-mu-card');if(c){sx=e.clientX;moved=false;}},true);
- document.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>36){moved=true;stepMusic(dx<0?1:-1);}else toggleMusic();},true);
+ document.addEventListener('pointerdown',e=>{const c=e.target.closest('#iw-home-grid .iw-mu-card');if(c){sx=e.clientX;moved=c.classList.contains('l')?-1:c.classList.contains('r')?1:0;}else sx=null;},true);
+  document.addEventListener('pointercancel',()=>{sx=null;},true);
+  document.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx,k=moved;sx=null;if(Math.abs(dx)>36)stepMusic(dx<0?1:-1);else if(k)stepMusic(k);else toggleMusic();},true);
  ['timeupdate','durationchange','loadedmetadata'].forEach(ev=>au.addEventListener(ev,updateProgress));
  au.addEventListener('play',()=>{if(au.dataset.real!=='1')return;mu.playing=true;updateMusicUI();});
  au.addEventListener('playing',()=>{if(au.dataset.real!=='1')return;mu.loading=false;mu.playing=true;mu.msg='';mu.fails=0;updateMusicUI();});
@@ -368,7 +376,8 @@ function bind(){
   const bs=e.target.closest('[data-bsize]');if(bs){const b=findBlock(selId);if(b){b.size=bs.dataset.bsize;touched();renderPanel();}return;}
   const bm=e.target.closest('[data-bmove]');if(bm){moveBlock(selId,Number(bm.dataset.bmove));return;}
   if(e.target.closest('[data-bdel]')){const s=settings();s.layout=s.layout.filter(b=>b.id!==selId);selId=null;save();renderEditor();renderHome();return;}
-  const bc=e.target.closest('[data-bclear]');if(bc){const b=findBlock(selId);if(b){b[bc.dataset.bclear]='';touched();renderPanel();}return;}
+  const br=e.target.closest('[data-btnreset]');if(br){const b=findBlock(selId);if(b){delete b.btnImgs;touched();renderPanel();}return;}
+   const bc=e.target.closest('[data-bclear]');if(bc){const b=findBlock(selId);if(b){b[bc.dataset.bclear]='';touched();renderPanel();}return;}
   const bd=e.target.closest('[data-bimgdel]');if(bd){const b=findBlock(selId);if(b){b.imgs.splice(Number(bd.dataset.bimgdel),1);touched();renderPanel();}return;}
   const manager=e.target.closest('[data-manager]')?.dataset.manager;if(manager==='refresh')renderMgr();if(manager==='top')$('#chat')?.scrollTo({top:0,behavior:'smooth'});
  });
