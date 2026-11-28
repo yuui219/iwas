@@ -1,9 +1,9 @@
 (() => {
     'use strict';
 
-    const ROOT_ID = 'chat-top-dock';
-    const SIDEBAR_ID = 'ctd-sidebar';
-    const MANAGER_ID = 'ctd-manager';
+    const ROOT_ID = 'iwas-top-dock';
+    const SIDEBAR_ID = 'iwas-sidebar';
+    const MANAGER_ID = 'iwas-manager';
     let searchResults = [];
     let activeResult = -1;
     let debounceTimer = null;
@@ -13,7 +13,7 @@
 
     function getContext() {
         try { return window.SillyTavern?.getContext?.() || {}; }
-        catch (error) { console.warn('[Chat Top Dock] Context unavailable', error); return {}; }
+        catch (error) { console.warn('[iwas] Context unavailable', error); return {}; }
     }
 
     function escapeHtml(value) {
@@ -38,6 +38,12 @@
     }
 
     function ensurePanels() {
+        if (!$('#iwas-backdrop')) {
+            const backdrop = document.createElement('div');
+            backdrop.id = 'iwas-backdrop';
+            backdrop.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(backdrop);
+        }
         if (!$('#' + SIDEBAR_ID)) {
             const panel = document.createElement('aside');
             panel.id = SIDEBAR_ID;
@@ -123,6 +129,10 @@
         const panel = $('#' + id);
         if (!panel) return;
         panel.classList.toggle('is-open', open);
+        const backdrop = $('#iwas-backdrop');
+        const anyOpen = !!$('#' + SIDEBAR_ID + '.is-open') || !!$('#' + MANAGER_ID + '.is-open');
+        backdrop?.classList.toggle('is-visible', anyOpen);
+        document.body.classList.toggle('iwas-panel-open', anyOpen);
         if (which === 'manager' && open) updateManagerCount();
     }
 
@@ -187,13 +197,18 @@
         } else {
             const ctx = getContext();
             // The result is still shown so the user can see the matching floor.
-            window.toastr?.info?.(`匹配内容位于第 ${item.index + 1} 楼，但该楼层当前没有显示在页面中。`, 'Chat Top Dock');
+            window.toastr?.info?.(`匹配内容位于第 ${item.index + 1} 楼，但该楼层当前没有显示在页面中。`, 'iwas');
         }
     }
 
     function bindEvents() {
         // Delegate from document so clicks keep working if SillyTavern rebuilds parts of the page.
         document.addEventListener('click', event => {
+            if (event.target?.id === 'iwas-backdrop') {
+                setPanel('sidebar', false);
+                setPanel('manager', false);
+                return;
+            }
             const actionButton = event.target.closest('#' + ROOT_ID + ' [data-action]');
             if (actionButton) {
                 event.preventDefault();
@@ -261,7 +276,7 @@
                 }));
         }
         updateManagerCount();
-        console.log('[Chat Top Dock] initialized');
+        console.log('[iwas] initialized');
     }
 
     if (document.readyState === 'loading') {
