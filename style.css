@@ -334,27 +334,36 @@ body.iwas-dark #iwas-sidebar,body.iwas-dark #iwas-manager{--bg:#121213;--soft:#2
 .iw-widget-box{text-align:center;min-height:54px;display:flex;align-items:center;justify-content:center;border-radius:20px}
 .iw-widget-empty{font-size:11px;letter-spacing:3px;color:var(--mute)}
 
-/* ===== 顶部栏：悬浮、不贴边、换图标 ===== */
-#iwas-top-dock{width:auto!important;margin:calc(8px + env(safe-area-inset-top,0px)) 12px 6px;top:calc(8px + env(safe-area-inset-top,0px));height:50px;min-height:50px;max-height:50px;padding:6px 8px;gap:8px;border-radius:28px;border:1px solid var(--line);box-shadow:0 6px 18px #28202a10}
-#iwas-top-dock .iw-tool{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--soft);color:var(--mute)}
-#iwas-top-dock .iw-tool svg{width:18px;height:18px;stroke-width:1.4}
-#iwas-top-dock .iw-search{height:38px;border-radius:19px}
-@media(max-width:600px){#iwas-top-dock{margin:calc(8px + env(safe-area-inset-top,0px)) 12px 6px;height:46px;min-height:46px;max-height:46px;padding:4px 6px;border-radius:26px}#iwas-top-dock .iw-tool{width:36px;height:36px;flex-basis:36px}#iwas-top-dock .iw-search{height:36px}}
-
-/* ===== v0.4.5 · 顶部栏更细、更宽 ===== */
-#iwas-top-dock{margin:calc(6px + env(safe-area-inset-top,0px)) 6px 4px;top:calc(6px + env(safe-area-inset-top,0px));height:38px;min-height:38px;max-height:38px;padding:4px 5px;gap:6px;border-radius:22px}
-#iwas-top-dock .iw-tool{width:30px;height:30px;flex:0 0 30px}
-#iwas-top-dock .iw-tool svg{width:15px;height:15px}
-#iwas-top-dock .iw-search{height:30px;border-radius:15px;padding:0 12px;gap:7px}
-#iwas-top-dock .iw-search svg{width:14px;height:14px}
-#iwas-top-dock #iw-search-input{font-size:11.5px}
-@media(max-width:600px){#iwas-top-dock{margin:calc(6px + env(safe-area-inset-top,0px)) 6px 4px;height:38px;min-height:38px;max-height:38px;padding:4px 5px;border-radius:22px}#iwas-top-dock .iw-tool{width:30px;height:30px;flex-basis:30px}#iwas-top-dock .iw-search{height:30px}}
-
-/* ===== v0.4.5 · 顶部栏更细、更宽 ===== */
-#iwas-top-dock,#iwas-top-dock[id]{margin:calc(6px + env(safe-area-inset-top,0px)) 7px 4px;top:calc(6px + env(safe-area-inset-top,0px));height:38px;min-height:38px;max-height:38px;padding:4px 5px;gap:6px;border-radius:22px}
-#iwas-top-dock .iw-tool{width:30px;height:30px;flex:0 0 30px}
-#iwas-top-dock .iw-tool svg{width:16px;height:16px}
-#iwas-top-dock .iw-search{height:30px;border-radius:15px;padding:0 12px}
-#iwas-top-dock .iw-search svg{width:15px;height:15px}
+/* ===== v0.4.8 · 顶部栏：贴合无缝隙，宽/高/间距/圆角/图标/文案可在「装饰与布局」调整 ===== */
+#iwas-top-dock{--dk-h:38px;--dk-w:100%;--dk-mt:0px;--dk-mb:0px;--dk-r:0px;--dk-t:calc(var(--dk-h) - 8px);
+ position:sticky!important;top:0!important;box-sizing:border-box;display:flex;align-items:center;
+ width:var(--dk-w)!important;max-width:100%!important;
+ height:var(--dk-h)!important;min-height:var(--dk-h)!important;max-height:var(--dk-h)!important;
+ margin:var(--dk-mt) auto var(--dk-mb)!important;padding:4px 8px!important;gap:8px!important;
+ background:var(--card);border:0!important;border-bottom:1px solid var(--line)!important;border-radius:var(--dk-r)!important;box-shadow:none!important}
+#iwas-top-dock .iw-tool{width:var(--dk-t)!important;height:var(--dk-t)!important;flex:0 0 var(--dk-t)!important;border-radius:50%;background:var(--soft);color:var(--mute);overflow:hidden}
+#iwas-top-dock .iw-tool svg{width:calc(var(--dk-t)*.52);height:calc(var(--dk-t)*.52);stroke-width:1.4}
+#iwas-top-dock .iw-tool img{width:100%;height:100%;object-fit:cover;display:block}
+#iwas-top-dock .iw-search{height:var(--dk-t);border-radius:calc(var(--dk-t)/2);padding:0 12px;gap:7px}
+#iwas-top-dock .iw-search svg{width:calc(var(--dk-t)*.5);height:calc(var(--dk-t)*.5)}
 #iwas-top-dock #iw-search-input{font-size:12px}
-@media(max-width:600px){#iwas-top-dock,#iwas-top-dock[id]{margin:calc(6px + env(safe-area-inset-top,0px)) 7px 4px;height:36px;min-height:36px;max-height:36px;padding:3px 4px;border-radius:20px}#iwas-top-dock .iw-tool{width:28px;height:28px;flex-basis:28px}#iwas-top-dock .iw-search{height:28px}}
+#iw-search-results{left:8px;right:8px}
+/* 去掉搜索栏与聊天区之间宿主留下的空隙 */
+#iwas-top-dock + #chat{margin-top:0!important;padding-top:0!important;border-top:0!important}
+/* 布局编辑器里的顶部栏预览 */
+.iw-edit-dock{padding:6px 0 12px;cursor:pointer;border-radius:18px}
+.iw-edit-dock.selected{outline:2px solid var(--ink);outline-offset:1px}
+.iw-edd{display:flex;align-items:center;gap:7px;box-sizing:border-box;margin:0 auto;padding:4px 8px;max-width:100%;background:var(--card);border:1px solid var(--line)}
+.iw-edd-t{width:var(--t);height:var(--t);flex:0 0 var(--t);border-radius:50%;background:var(--soft);color:var(--mute);display:grid;place-items:center;overflow:hidden}
+#iwas-sidebar .iw-edd-t svg{width:calc(var(--t)*.52);height:calc(var(--t)*.52);stroke-width:1.4}
+.iw-edd-t img{width:100%;height:100%;object-fit:cover;display:block}
+.iw-edd-s{flex:1;min-width:0;height:var(--t);border-radius:calc(var(--t)/2);background:var(--soft);display:flex;align-items:center;gap:6px;padding:0 10px;color:var(--mute);font-size:11px}
+#iwas-sidebar .iw-edd-s svg{width:calc(var(--t)*.5);height:calc(var(--t)*.5);flex:none}
+.iw-edd-s em{font-style:normal;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* 顶部栏设置面板 */
+.iw-icon-pick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.iw-icon-pick button{aspect-ratio:1;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.iw-icon-pick button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.iw-icon-pick svg{width:17px;height:17px}
+.iw-panel input[type=range]{padding:0;border:0;height:26px;accent-color:var(--ink);background:transparent}
+.iw-panel .iw-label b{color:var(--ink);font-weight:600}
