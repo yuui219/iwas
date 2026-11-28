@@ -138,8 +138,8 @@ function renderPanel(){const box=$('#iw-block-panel');if(!box)return;
  if(!['gallery','widget','carousel','music','switcher'].includes(b.type))h+=`<label class="iw-label">小字 / 英文标签</label><input data-bf="sub" value="${esc(b.sub||'')}">`;
  if(b.type==='text')h+=`<label class="iw-label">正文文案</label><textarea data-bf="text">${esc(b.text||'')}</textarea>`;
  if(hasImg)h+=`<label class="iw-label">图片</label><div class="iw-slot-row"><button class="iw-slot-thumb" data-img="block:${b.id}:img" ${bgImg(b.img)}>${b.img?'':icon('image')}</button><input data-bf="img" placeholder="或粘贴图片链接" value="${esc(String(b.img||'').startsWith('data:')?'':b.img||'')}"></div><button class="iw-slot-btn" data-bclear="img">清除图片</button>`;
- if(b.type==='gallery'||b.type==='carousel'||b.type==='music'){h+=`<label class="iw-label">${b.type==='music'?'封面占位图（歌单为空 / 歌曲无封面时显示，点击更换）':'图集（点击更换）'}</label><div class="iw-slot-row wrap">${(b.imgs||[]).map((u,i)=>`<span class="iw-gal-edit"><button class="iw-slot-thumb" data-img="block:${b.id}:imgs:${i}" ${bgImg(u)}></button><button class="iw-x" data-bimgdel="${i}">×</button></span>`).join('')}${(b.imgs||[]).length<9?`<button class="iw-slot-thumb" data-img="block:${b.id}:imgs:new">${icon('plus')}</button>`:''}</div>`;}
- if(b.type==='music'){h+=`<label class="iw-label">播放按钮图片（方形圆角，点击更换）</label><div class="iw-slot-row wrap">${['prev','play','pause','next'].map(k=>`<span class="iw-btn-edit"><button class="iw-slot-thumb" data-img="block:${b.id}:btn:${k}" style="background-image:url('${esc(btnImg(b,k))}')"></button><small>${BTN_LABEL[k]}</small></span>`).join('')}</div><button class="iw-slot-btn" data-btnreset>恢复默认按钮图片</button>`;}
+ if(b.type==='gallery'||b.type==='carousel'||b.type==='music'){h+=`<label class="iw-label">${b.type==='music'?'自定义封面图（点击更换；按上面选项决定是否优先显示）':'图集（点击更换）'}</label><div class="iw-slot-row wrap">${(b.imgs||[]).map((u,i)=>`<span class="iw-gal-edit"><button class="iw-slot-thumb" data-img="block:${b.id}:imgs:${i}" ${bgImg(u)}></button><button class="iw-x" data-bimgdel="${i}">×</button></span>`).join('')}${(b.imgs||[]).length<9?`<button class="iw-slot-thumb" data-img="block:${b.id}:imgs:new">${icon('plus')}</button>`:''}</div>`;}
+ if(b.type==='music'){h+=`<label class="iw-label">歌曲封面</label><div class="iw-seg"><button data-cfirst="1" class="${b.customFirst!==false?'active':''}">优先自定义图片</button><button data-cfirst="0" class="${b.customFirst===false?'active':''}">优先歌曲封面</button></div><label class="iw-label">播放按钮图片（方形圆角，点击更换）</label><div class="iw-slot-row wrap">${['prev','play','pause','next'].map(k=>`<span class="iw-btn-edit"><button class="iw-slot-thumb" data-img="block:${b.id}:btn:${k}" style="background-image:url('${esc(btnImg(b,k))}')"></button><small>${BTN_LABEL[k]}</small></span>`).join('')}</div><button class="iw-slot-btn" data-btnreset>恢复默认按钮图片</button>`;}
   h+=`<div class="iw-seg" style="margin-top:12px"><button data-bsize="full" class="${b.size!=='half'?'active':''}">整行</button><button data-bsize="half" class="${b.size==='half'?'active':''}">半行</button></div><div class="iw-seg" style="margin-top:8px"><button data-bmove="-1">${icon('up')}上移</button><button data-bmove="1">${icon('down')}下移</button></div>`;
  if(!fixed)h+=`<button class="iw-danger" data-bdel>${icon('trash')}删除此卡片</button>`;
  box.innerHTML=h+'</div>';}
@@ -254,7 +254,7 @@ const mstate=()=>settings().music;
 function fbCovers(){const b=settings().layout.find(x=>x.type==='music');const a=(b?.imgs||[]).filter(Boolean);return a.length?a:IMGS.slice(0,3);}
 function stageCovers(){const m=mstate(),q=m.queue,fb=fbCovers();
  if(!q.length){const n=fb.length,c=((mu.fb%n)+n)%n;return{c:fb[c],l:fb[(c-1+n)%n],r:fb[(c+1)%n],showL:n>2,showR:n>1};}
- const n=q.length,i=m.idx;const cv=k=>{const j=(i+k+n)%n;return safeUrl(q[j]?.cover)||fb[j%fb.length];};
+ const n=q.length,i=m.idx;const mb=musicBlock(),cf=mb?.customFirst!==false;const cv=k=>{const j=(i+k+n)%n;return cf?fb[j%fb.length]:(safeUrl(q[j]?.cover)||fb[j%fb.length]);};
  return{c:cv(0),l:cv(-1),r:cv(1),showL:n>2,showR:n>1};}
 function muResultsHTML(){const m=mstate();
  const chips=`<div class="iw-mu-srcs">${SRC.map(s=>`<button class="iw-mu-chip${m.src===s.id?' on':''}" data-mu="src:${s.id}">${s.label}</button>`).join('')}<button class="iw-mu-chip x" data-mu="closeRes">收起</button></div>`;
@@ -376,7 +376,8 @@ function bind(){
   const bs=e.target.closest('[data-bsize]');if(bs){const b=findBlock(selId);if(b){b.size=bs.dataset.bsize;touched();renderPanel();}return;}
   const bm=e.target.closest('[data-bmove]');if(bm){moveBlock(selId,Number(bm.dataset.bmove));return;}
   if(e.target.closest('[data-bdel]')){const s=settings();s.layout=s.layout.filter(b=>b.id!==selId);selId=null;save();renderEditor();renderHome();return;}
-  const br=e.target.closest('[data-btnreset]');if(br){const b=findBlock(selId);if(b){delete b.btnImgs;touched();renderPanel();}return;}
+  const cfb=e.target.closest('[data-cfirst]');if(cfb){const b=findBlock(selId);if(b){b.customFirst=cfb.dataset.cfirst==='1';touched();renderPanel();}return;}
+   const br=e.target.closest('[data-btnreset]');if(br){const b=findBlock(selId);if(b){delete b.btnImgs;touched();renderPanel();}return;}
    const bc=e.target.closest('[data-bclear]');if(bc){const b=findBlock(selId);if(b){b[bc.dataset.bclear]='';touched();renderPanel();}return;}
   const bd=e.target.closest('[data-bimgdel]');if(bd){const b=findBlock(selId);if(b){b.imgs.splice(Number(bd.dataset.bimgdel),1);touched();renderPanel();}return;}
   const manager=e.target.closest('[data-manager]')?.dataset.manager;if(manager==='refresh')renderMgr();if(manager==='top')$('#chat')?.scrollTo({top:0,behavior:'smooth'});
