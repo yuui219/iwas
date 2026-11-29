@@ -138,11 +138,11 @@ function ensure(){
    <div class="iw-label-s" style="margin-top:26px">ACTION · 卡住以后怎么办</div>
    <div class="iw-seg"><button id="iw-ka-a-notice" data-ka="act:notice">提示</button><button id="iw-ka-a-stop" data-ka="act:stop">自动停止</button><button id="iw-ka-a-retry" data-ka="act:retry">重新生成</button></div>
    <p class="iw-hint" id="iw-ka-desc"></p>
-   <div class="iw-label-s" style="margin-top:26px">STATUS · 상태</div>
-   <div class="iw-stat"><span>숨소리<em>声音通道</em></span><b id="iw-ka-a">—</b></div><div class="iw-stat"><span>아직 여기<em>存活信号</em></span><b id="iw-ka-w">—</b></div><div class="iw-stat"><span>연결<em>服务器连接</em></span><b id="iw-ka-n">—</b></div><div class="iw-stat"><span>멈춤 / 재시작 / 먹통<em>挂起 / 重载 / 卡死</em></span><b id="iw-ka-c">0 / 0 / 0</b></div>
-   <div class="iw-label-s" data-ka="logtoggle" style="margin-top:26px;cursor:pointer">LOG · 日志 <span id="iw-ka-arrow">▸</span></div>
+   <div class="iw-label-s" style="margin-top:26px">STATUS · status</div>
+   <div class="iw-stat"><span>Breath<em>声音通道</em></span><b id="iw-ka-a">—</b></div><div class="iw-stat"><span>Still here<em>存活信号</em></span><b id="iw-ka-w">—</b></div><div class="iw-stat"><span>Paused / Reloaded / Stuck<em>挂起 / 重载 / 卡死</em></span><b id="iw-ka-c">0 / 0 / 0</b></div>
+   <div class="iw-log-head"><div class="iw-label-s">LOG · 日志</div><button class="iw-log-tg" data-ka="logtoggle" id="iw-ka-lt" aria-expanded="false"><span id="iw-ka-lt-t">展开</span><i></i></button></div>
    <pre class="iw-ka-log" id="iw-ka-log">（暂无记录）</pre>
-   <div class="iw-seg"><button data-ka="logtoggle" id="iw-ka-lt">펼치기 · 展开</button><button data-ka="copy">复制日志</button><button data-ka="clear">清空</button><button data-ka="restart">重启保活</button></div></section>
+   <div class="iw-seg"><button data-ka="copy">复制日志</button><button data-ka="clear">清空</button><button data-ka="restart">重启保活</button></div></section>
   <section class="iw-view" data-view="backup" hidden>${sub('', '整套配置备份','settings')}<p class="iw-hint">把 iwas 的设置打包成一个文件，换手机、重装酒馆或备份时一键恢复。先勾选要包含的内容（打开＝包含）。</p><div id="iw-bk-body"></div></section>
   <section class="iw-view" data-view="layout" hidden>${sub('', '装饰与布局','settings')}<p class="iw-hint">下方就是侧边栏的完整样子。点卡片选中并编辑文案/图片；拖动卡片右上角的 ⠿ 调整位置，半行卡片会两两并排。点最上方的「顶部栏」可改搜索框文案、两侧图标、宽度和高度。</p><div class="iw-editor-frame" id="iw-editor"></div><div class="iw-add-row"><button data-add="text">${icon('plus')}文字卡</button><button data-add="image">${icon('plus')}图片卡</button><button data-add="gallery">${icon('plus')}图集</button><button data-add="widget">${icon('plus')}小组件</button></div><div id="iw-block-panel"></div></section>
  </div>
@@ -210,6 +210,11 @@ const PATCH_CSS=`
 #iwas-sidebar .iw-recent,#iwas-sidebar .iw-side-scroll,#iwas-sidebar .iw-ka-log{scrollbar-width:none;-ms-overflow-style:none}
 #iwas-sidebar .iw-recent::-webkit-scrollbar,#iwas-sidebar .iw-side-scroll::-webkit-scrollbar,#iwas-sidebar .iw-ka-log::-webkit-scrollbar{display:none;width:0;height:0}
 #iwas-sidebar .iw-ka-log{max-height:44px;overflow:hidden}
+#iwas-sidebar .iw-log-head{display:flex;align-items:center;justify-content:space-between;margin-top:26px}
+#iwas-sidebar .iw-log-head .iw-label-s{margin-top:0;margin-bottom:0}
+#iwas-sidebar .iw-log-tg{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--soft);color:var(--mute);padding:6px 12px;font-size:11px;line-height:1;cursor:pointer;box-shadow:none}
+#iwas-sidebar .iw-log-tg i{width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+#iwas-sidebar .iw-log-tg.open i{transform:translateY(1px) rotate(-135deg)}
 #iwas-sidebar .iw-ka-log.open{max-height:300px;overflow:auto}
 .iw-stat span em{font-style:normal;margin-left:7px;font-size:10px;opacity:.5;letter-spacing:.5px}
 .iw-block .iw-card-cap{background:linear-gradient(transparent,rgba(0,0,0,var(--k-mask,.66)))!important}
@@ -708,8 +713,8 @@ async function importPlaylist(pid,intoId){if(mu.impBusy)return;mu.impBusy=true;m
 /* ---------- v0.5.2 · 保活（独立重写） ---------- */
 const KA_KEY='iwas_keepalive';
 const KA_DESC={notice:'弹出提示，点一下就停止并重新生成（最稳，不会误伤慢速生成）',stop:'自动停止卡住的生成，保留已经出的内容',retry:'自动停止后重新生成（还没出字就重新发送）'};
-const KP={logOpen:false,on:false,bound:false,actx:null,gain:null,sink:null,audioEl:null,clk:null,clkType:'',signalAt:0,netAt:0,reviveAt:0,lockOff:null,
- tickAt:0,savedAt:0,away:0,busyAway:false,net:'—',since:0,poll:null,uiTimer:null,obs:null,obsEl:null,dirty:false,
+const KP={logOpen:false,on:false,bound:false,actx:null,gain:null,sink:null,audioEl:null,clk:null,clkType:'',signalAt:0,reviveAt:0,lockOff:null,
+ tickAt:0,savedAt:0,away:0,busyAway:false,since:0,poll:null,uiTimer:null,obs:null,obsEl:null,dirty:false,
  n:{freeze:0,reload:0,stuck:0},g:{live:false,began:0,lastMove:0,sig:'',first:false,doubt:0,handled:false,sendAt:0},logs:[]};
 const kaCfg=()=>settings().keepAlive;
 const kaClock=()=>{const d=new Date();return[d.getHours(),d.getMinutes(),d.getSeconds()].map(pad2).join(':');};
@@ -758,18 +763,8 @@ function kpLock(){const L=navigator.locks;if(!L||KP.lockOff)return;let off=null,
  L.request('iwas-keepalive',{mode:'shared'},()=>new Promise(r=>{off=r;if(quit)r();})).catch(()=>{}).then(()=>{KP.lockOff=null;});}
 function kpEnsure(){kpAudio();if(kaCfg().useEl)kpPlayer();else kpPlayerOff();kpClock();if(KP.on&&KP.since&&Date.now()-KP.signalAt>8000&&Date.now()-KP.since>8000&&!document.hidden)kpRevive();kpLock();}
 
-/* 服务器连接（顺便看登录有没有掉） */
-async function kpPing(){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),6000);
- try{const r=await fetch(location.origin+'/api/ping?_='+Date.now(),{cache:'no-store',signal:ac.signal});
-  if((r.redirected&&/login/i.test(r.url))||r.status===401||r.status===403)return'login';return r.ok?'ok':'http'+r.status;}
- catch(e){return'fail';}finally{clearTimeout(tm);}}
-
-function kpNetCheck(){KP.netAt=Date.now();return kpPing().then(r=>{const was=KP.net;KP.net=r;
- if(r==='login'){if(was!=='login'){kaLog('登录已失效（服务器要求重新登录）');window.toastr?.error?.('登录已失效，需要重新登录','保活',{timeOut:8000});}}
- else if(r!==was)kaLog('服务器连接：'+(r==='ok'?'正常':r==='fail'?'请求失败/超时':r));});}
 /* 卡死判断：生成中遇到冻结/切后台后，限时内聊天区没有任何新内容就算卡住 */
-function kpDoubt(why){if(!kpBusy())return;const g=KP.g;g.doubt=Date.now();g.handled=false;kaLog('生成中遇到'+why+'，观察 '+kaCfg().graceSec+' 秒');
- kpNetCheck();}
+function kpDoubt(why){if(!kpBusy())return;const g=KP.g;g.doubt=Date.now();g.handled=false;kaLog('生成中遇到'+why+'，观察 '+kaCfg().graceSec+' 秒');}
 function kpObserve(){const el=document.getElementById('chat');if(!el||KP.obsEl===el)return;
  try{KP.obs&&KP.obs.disconnect();KP.obs=new MutationObserver(()=>{KP.dirty=true;});KP.obs.observe(el,{childList:true,subtree:true,characterData:true});KP.obsEl=el;}catch(e){}}
 function kpWatch(now){const g=KP.g,busy=kpBusy(),bg=document.hidden?'（后台）':'';
@@ -793,7 +788,6 @@ function kpRecover(retry){const stop=document.getElementById('mes_stop');if(stop
 function kpTick(){if(!KP.on)return;const now=Date.now(),gap=now-KP.tickAt;KP.tickAt=now;
  if(gap>6000){KP.n.freeze++;kaLog('页面被挂起了 '+kaFmt(gap));kpDoubt('冻结');}
  kpEnsure();kpObserve();kpWatch(now);
- if(now-KP.netAt>30000)kpNetCheck();
  if(now-KP.savedAt>5000){KP.savedAt=now;kaStore({lastAlive:now});}}
 function kaStart(){KP.on=true;KP.since=KP.tickAt=Date.now();KP.signalAt=Date.now();kpBind();kpEnsure();kpObserve();clearInterval(KP.poll);KP.poll=setInterval(kpTick,3000);kaLog('保活已开启');}
 function kaStop(keep){KP.on=false;clearInterval(KP.poll);
@@ -825,15 +819,14 @@ function kaRender(){const v=$('[data-view="keepalive"]');if(!v||v.hidden)return;
  sw('iw-ka-on',on);sw('iw-ka-el',c.useEl);
  const age=Date.now()-KP.signalAt,signalOk=on&&!!KP.clk&&age<5000,audOk=(KP.actx&&KP.actx.state==='running')||(c.useEl&&KP.audioEl&&!KP.audioEl.paused);
  put('iw-ka-sub',!on?'已关闭':(signalOk&&audOk?'运行中 · '+kaFmt(Date.now()-KP.since):'正在恢复…'));
- put('iw-ka-a',!on?'未开启':(c.useEl?(KP.audioEl?(KP.audioEl.paused?'播放器暂停':'播放器播放'):'播放器未开')+' · ':'')+(KP.actx?'WebAudio '+KP.actx.state:'WebAudio 未开'));
+ put('iw-ka-a',!on?'未开启':(c.useEl?(KP.audioEl?(KP.audioEl.paused?'播放器暂停':'播放器播放'):'播放器未开')+' · ':'')+(KP.actx?({running:'breathing',suspended:'resting',closed:'off',interrupted:'interrupted'}[KP.actx.state]||KP.actx.state):'not started'));
  put('iw-ka-w',on&&KP.clk?kaFmt(age)+'前 · 声音节拍'+(KP.clkType==='script'?'（兼容）':''):'未开启');
- put('iw-ka-n',{ok:'正常',fail:'失败/超时',login:'需要登录'}[KP.net]||KP.net);
  put('iw-ka-c',KP.n.freeze+' / '+KP.n.reload+' / '+KP.n.stuck);
  put('iw-ka-g',c.graceSec+' 秒');
  Object.keys(KA_DESC).forEach(k=>$('#iw-ka-a-'+k)?.classList.toggle('active',c.action===k));
  put('iw-ka-desc',KA_DESC[c.action]||'');
  const box=$('#iw-ka-log');if(box){const t=KP.logs.length?KP.logs.join('\n'):'（暂无记录）';box.classList.toggle('open',KP.logOpen);if(box.textContent!==t){const atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-8;box.textContent=t;if(atEnd||!KP.logOpen)box.scrollTop=box.scrollHeight;}else if(!KP.logOpen)box.scrollTop=box.scrollHeight;}
- const ar=$('#iw-ka-arrow');if(ar)ar.textContent=KP.logOpen?'▾':'▸';const lt=$('#iw-ka-lt');if(lt){const tx=KP.logOpen?'접기 · 收起':'펼치기 · 展开';if(lt.textContent!==tx)lt.textContent=tx;}}
+ const lt=$('#iw-ka-lt');if(lt){lt.classList.toggle('open',KP.logOpen);lt.setAttribute('aria-expanded',KP.logOpen);put('iw-ka-lt-t',KP.logOpen?'收起':'展开');}}
 function kaCopy(){const text=KP.logs.join('\n'),ok=()=>window.toastr?.success?.('日志已复制','iwas'),
  fb=()=>{try{const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();ok();}catch(e){}};
  try{navigator.clipboard.writeText(text).then(ok,fb);}catch(e){fb();}}
