@@ -432,17 +432,6 @@ body.iw-hide-optbtn #options_button{display:none!important}
 .iw-hide-row small{font-size:10.5px;line-height:1.5;color:var(--mute)}
 
 /* ===== v0.5.0 · 歌单切换 / 导入 / 每日推荐 ===== */
-.iw-mu-pl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 2px 0}
-.iw-mu-plcur{min-width:0;max-width:200px;flex:1;display:flex;align-items:center;gap:9px;padding:4px 11px 4px 4px;border:1px solid var(--line);border-radius:18px;background:transparent;color:var(--ink);text-align:left}
-.iw-mu-plcur:active{background:var(--soft)}
-.iw-mu-plcur .cv{flex:none;width:26px;height:26px;border-radius:10px;background:var(--soft) center/cover no-repeat;display:grid;place-items:center;color:var(--mute);filter:grayscale(.5)}
-.iw-mu-plcur .cv svg{width:12px;height:12px}
-.iw-mu-plcur .nm{min-width:0;flex:1;font-size:11px;letter-spacing:.6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.iw-mu-plcur>svg{flex:none;width:12px;height:12px;color:var(--mute)}
-.iw-mu-daily{flex:none;display:flex;align-items:center;gap:6px;height:36px;padding:0 15px 0 12px;border:0;border-radius:18px;background:var(--ink);color:var(--card);font-size:11px;letter-spacing:.8px}
-.iw-mu-daily svg{width:14px;height:14px;stroke-width:1.7}
-.iw-mu-daily:active{transform:scale(.96)}
-.iw-mu-daily.busy{animation:iwPulse 1s ease-in-out infinite}
 /* 面板 */
 .iw-mu-queue{max-height:340px}
 .iw-mu-search.sm{height:36px;margin:2px 0 4px}
@@ -466,3 +455,6 @@ body.iw-hide-optbtn #options_button{display:none!important}
 #iwas-sidebar .iw-mu-fld{display:block;width:100%;box-sizing:border-box;height:36px;margin:5px 0 4px;padding:0 14px;border:0!important;outline:0!important;border-radius:18px;background:var(--soft)!important;box-shadow:none!important;color:var(--ink);font-size:12px;font-family:inherit}
 #iwas-sidebar .iw-mu-fld::placeholder{color:var(--mute)}
 .iw-mu-accbody .iw-mu-chip{margin-top:6px}
+.iw-mu-chip.dl{margin-left:auto;display:inline-flex;align-items:center;gap:5px;background:var(--ink);color:var(--card);border-color:var(--ink)}
+.iw-mu-chip.dl svg{width:12px;height:12px;stroke-width:1.7}
+.iw-mu-chip.dl.busy{animation:iwPulse 1s ease-in-out infinite}

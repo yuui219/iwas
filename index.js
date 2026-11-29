@@ -482,7 +482,7 @@ function musicHTML(b,edit){const d=k=>edit?'':`data-mu="${k}"`,sc=stageCovers();
  <div class="iw-mu-queue" ${(!edit&&mu.showQ)?'':'hidden'}>${(!edit&&mu.showQ)?muQueueHTML():''}</div>
  <div class="iw-mu-stage"><button class="iw-mu-arrow l" ${d('prev')} aria-label="上一首">${icon('chev')}</button><div class="iw-mu-card l" ${bgImg(sc.l)} ${sc.showL?'':'hidden'}></div><div class="iw-mu-card r" ${bgImg(sc.r)} ${sc.showR?'':'hidden'}></div><div class="iw-mu-card c" ${bgImg(sc.c)}></div><button class="iw-mu-arrow r" ${d('next')} aria-label="下一首">${icon('chev')}</button></div>
  <div class="iw-mu-row2"><div class="iw-mu-meta"><div class="iw-mu-title">Search a song</div><div class="iw-mu-artist">搜索想听的歌</div></div><div class="iw-mu-ctrl">${sq('prev','prev')}${sq('toggle','play','main')}${sq('next','next')}</div></div>
- <div class="iw-mu-bar"><span class="t cur">0:00</span><input class="iw-mu-range" type="range" min="0" max="1000" value="0" ${edit?'disabled':''}><span class="t dur">0:00</span></div>${plRowHTML(edit)}
+ <div class="iw-mu-bar"><span class="t cur">0:00</span><input class="iw-mu-range" type="range" min="0" max="1000" value="0" ${edit?'disabled':''}><span class="t dur">0:00</span></div>
  </div>`;}
 const muRoot=()=>$('#iw-home-grid .iw-mu');
 function setCard(el,url,show){if(!el)return;el.hidden=!show;if(!show)return;if(el.dataset.u!==url){const first=el.dataset.u===undefined;el.dataset.u=url;el.style.backgroundImage=`url("${String(url||'').replace(/"/g,'%22')}")`;if(!first){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');}}}
@@ -495,7 +495,7 @@ function updateMusicUI(){const r=muRoot();if(!r)return;const m=mstate(),q=m.queu
  r.querySelector('.iw-mu-no').textContent=`MUSIC · NO. ${pad2(q.length?m.idx+1:0)} / ${pad2(q.length)}`;
  r.querySelector('.iw-mu-title').textContent=s?s.name:'Search a song';
  r.querySelector('.iw-mu-artist').textContent=mu.loading?'LOADING…':(mu.msg||(s?s.artist:'搜索想听的歌'));
- syncPl(r);const mb=r.querySelector('.iw-mu-sq.main');if(mb){const u=btnImg(musicBlock(),mu.playing?'pause':'play');if(mb.dataset.u!==u){mb.dataset.u=u;mb.style.backgroundImage=`url("${u.replace(/"/g,'%22')}")`;}mb.setAttribute('aria-label',mu.playing?'暂停':'播放');}
+ const mb=r.querySelector('.iw-mu-sq.main');if(mb){const u=btnImg(musicBlock(),mu.playing?'pause':'play');if(mb.dataset.u!==u){mb.dataset.u=u;mb.style.backgroundImage=`url("${u.replace(/"/g,'%22')}")`;}mb.setAttribute('aria-label',mu.playing?'暂停':'播放');}
   r.querySelectorAll('.iw-mu-arrow').forEach(a=>a.hidden=q.length===1);
  const md=r.querySelector('.iw-mu-ico.mode');if(md){md.innerHTML=icon(MODE_IC[m.mode||0]);md.title=MODES[m.mode||0];}
  if(mu.showQ)renderMuPanels();updateProgress();}
@@ -535,12 +535,6 @@ const nSong=x=>({id:x.id,name:x.name,artist:nmOf(x.ar||x.artists||x.artist),cove
 const parsePlId=s=>{s=String(s||'');const m=s.match(/[?&#\/]id=(\d{4,})/)||s.match(/playlist\/(\d{4,})/)||s.match(/^\s*(\d{4,})\s*$/);return m?m[1]:'';};
 const curList=()=>{const m=mstate();return m.lists.find(l=>l.id===m.active)||m.lists[0];};
 const plIcon=l=>l&&l.daily?'cal':'list';
-function plRowHTML(edit){const l=curList(),d=k=>edit?'':`data-mu="${k}"`;
- return `<div class="iw-mu-pl"><button class="iw-mu-plcur" ${d('lists')} aria-label="切换歌单"><span class="cv" ${bgImg(l.cover)}>${safeUrl(l.cover)?'':icon(plIcon(l))}</span><span class="nm">${esc(l.name)}</span>${icon('down')}</button><button class="iw-mu-daily${mu.dailyBusy?' busy':''}" ${d('daily')} aria-label="每日推荐">${icon('cal')}<span>每日推荐</span></button></div>`;}
-function syncPl(r){const l=curList();if(!l)return;const nm=r.querySelector('.iw-mu-plcur .nm'),cv=r.querySelector('.iw-mu-plcur .cv');
- if(nm&&nm.textContent!==l.name)nm.textContent=l.name;
- if(cv){const u=safeUrl(l.cover),k=u+'|'+plIcon(l);if(cv.dataset.u!==k){cv.dataset.u=k;cv.style.backgroundImage=u?`url("${u.replace(/"/g,'%22')}")`:'';cv.innerHTML=u?'':icon(plIcon(l));}}
- r.querySelector('.iw-mu-daily')?.classList.toggle('busy',!!mu.dailyBusy);}
 let muFocus=null;
 function muKeepForm(q){if(!q)return;const g=s=>q.querySelector(s),a=g('.iw-mu-imp'),b=g('.iw-mu-fapi'),c=g('.iw-mu-fck');
  if(a)mu.imp=a.value;if(b)mu.fapi=b.value;if(c)mu.fck=c.value;
@@ -556,7 +550,7 @@ function muListsHTML(){const m=mstate();
   return `<div class="iw-mu-qrow iw-mu-lrow${l.id===m.active?' on':''}"><button class="iw-mu-qmain" data-mu="swl:${esc(l.id)}"><span class="cv" ${bgImg(cv)}>${cv?'':icon(plIcon(l))}</span><span class="tx"><b>${esc(l.name)}</b><small>${l.queue.length} 首${sub}</small></span></button><button class="iw-mu-x" data-mu="cover:${esc(l.id)}" aria-label="更换封面">${icon('image')}</button>${(l.src||l.daily)?`<button class="iw-mu-x" data-mu="refl:${esc(l.id)}" aria-label="刷新">${icon('refresh')}</button>`:''}<button class="iw-mu-x" data-mu="ren:${esc(l.id)}" aria-label="改名">${icon('edit')}</button><button class="iw-mu-x" data-mu="dell:${esc(l.id)}" aria-label="删除歌单">${icon('close')}</button></div>`;}).join('');
  return imp+`<div class="iw-mu-lhead"><span>PLAYLISTS · ${pad2(m.lists.length)}</span><button class="iw-mu-chip" data-mu="newl">新建</button></div>${rows}${muAccHTML()}`;}
 function muQueueHTML(){const m=mstate(),v=mu.qView==='lists'?'lists':'songs';
- const tabs=`<div class="iw-mu-srcs"><button class="iw-mu-chip${v==='songs'?' on':''}" data-mu="view:songs">歌曲 · ${m.queue.length}</button><button class="iw-mu-chip${v==='lists'?' on':''}" data-mu="view:lists">歌单 · ${m.lists.length}</button></div>`;
+ const tabs=`<div class="iw-mu-srcs"><button class="iw-mu-chip${v==='songs'?' on':''}" data-mu="view:songs">歌曲 · ${m.queue.length}</button><button class="iw-mu-chip${v==='lists'?' on':''}" data-mu="view:lists">歌单 · ${m.lists.length}</button><button class="iw-mu-chip dl${mu.dailyBusy?' busy':''}" data-mu="daily">${icon('cal')}每日推荐</button></div>`;
  return tabs+(v==='lists'?muListsHTML():muSongsHTML());}
 function stopPlay(){playTok++;try{au.pause();}catch(e){}au.dataset.real='0';au.removeAttribute('src');loadedIdx=-1;mu.playing=false;mu.loading=false;mu.msg='';}
 function switchList(id,tip){const m=mstate(),t=m.lists.find(l=>l.id===id);if(!t)return;
@@ -589,14 +583,14 @@ async function fetchDaily(){
  const r=await fetchPlaylist('19723756');
  return r?{songs:r.songs,fallback:true,why}:{songs:[],fallback:true,why};}
 async function dailyAction(force){unlock();if(mu.dailyBusy)return;const m=mstate();let l=m.lists.find(x=>x.daily);
- if(!force&&l&&l.date===todayStr()&&l.queue.length){if(m.active===l.id)toggleMusic();else{switchList(l.id);playIdx(0);}return;}
+ if(!force&&l&&l.date===todayStr()&&l.queue.length){mu.showQ=false;if(m.active===l.id)toggleMusic();else{switchList(l.id);playIdx(0);}renderMuPanels();return;}
  mu.dailyBusy=true;mu.msg='正在获取每日推荐…';updateMusicUI();
  const r=await fetchDaily().catch(()=>null);mu.dailyBusy=false;mu.msg='';
  if(!r||!r.songs.length){updateMusicUI();window.toastr?.warning?.('没取到每日推荐，检查网络，或在歌单里填好接口和登录凭证','iwas');return;}
  if(!l){l={id:'daily',name:'每日推荐',cover:'',idx:0,queue:[],daily:true};m.lists.unshift(l);}
  l.queue.length=0;l.queue.push(...r.songs);l.date=todayStr();l.fallback=!!r.fallback;l.idx=0;
  if(m.active===l.id){m.idx=0;stopPlay();}else switchList(l.id);
- saveSoon();updateMusicUI();renderMuPanels();playIdx(0);
+ mu.showQ=false;saveSoon();updateMusicUI();renderMuPanels();playIdx(0);
  window.toastr?.[r.fallback?'info':'success']?.(r.fallback?`${r.why}，先用「飙升榜」代替每日推荐`:`已载入今日推荐 ${r.songs.length} 首`,'iwas');}
 function importFrom(el){const root=el?.closest?.('.iw-mu'),inp=root?.querySelector('.iw-mu-imp');if(inp)mu.imp=inp.value;
  const pid=parsePlId(mu.imp);if(!pid){mu.impMsg='没认出歌单，请粘贴网易云的歌单链接或歌单 ID';renderMuPanels();return;}
