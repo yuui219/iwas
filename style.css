@@ -459,3 +459,13 @@ body.iw-hide-optbtn #options_button{display:none!important}
 .iw-mu-chip.dl svg{width:12px;height:12px;stroke-width:1.7}
 .iw-mu-chip.dl.busy{animation:iwPulse 1s ease-in-out infinite}
 .iw-mu-qrow,.iw-mu-row{content-visibility:auto;contain-intrinsic-size:auto 50px}
+
+/* ===== v0.5.1 · 保活页 / 歌曲加入歌单 ===== */
+#iwas-sidebar .iw-ka-step{display:flex;align-items:center;gap:4px;flex:none}
+#iwas-sidebar .iw-ka-step button{width:30px;height:30px;padding:0;border:0!important;border-radius:11px!important;background:var(--soft)!important;color:var(--ink);font-size:15px;line-height:1;box-shadow:none!important}
+#iwas-sidebar .iw-ka-step b{min-width:48px;text-align:center;font-size:12px;font-weight:500;color:var(--ink)}
+.iw-stat+.iw-stat{margin-top:8px}
+.iw-stat b{font-size:12px;font-weight:500;text-align:right}
+.iw-ka-log{margin:2px 0 12px;max-height:220px;overflow:auto;padding:12px 14px;border-radius:18px;background:var(--soft);color:var(--mute);font:inherit;font-size:10.5px;line-height:1.8;white-space:pre-wrap;word-break:break-all}
+.iw-mu-cp{margin:8px 0 4px;padding:8px 4px 6px;border:1px dashed var(--line);border-radius:16px}
+.iw-mu-cp .iw-mu-srcs{padding:0 4px}
