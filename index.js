@@ -209,7 +209,7 @@ const PATCH_CSS=`
 .iw-edit-mod .iw-module{pointer-events:none}
 #iwas-sidebar .iw-recent,#iwas-sidebar .iw-side-scroll,#iwas-sidebar .iw-ka-log{scrollbar-width:none;-ms-overflow-style:none}
 #iwas-sidebar .iw-recent::-webkit-scrollbar,#iwas-sidebar .iw-side-scroll::-webkit-scrollbar,#iwas-sidebar .iw-ka-log::-webkit-scrollbar{display:none;width:0;height:0}
-#iwas-sidebar .iw-ka-log{max-height:44px;overflow:hidden}
+#iwas-sidebar .iw-ka-log{max-height:none;overflow:hidden;margin:12px 0 14px}
 #iwas-sidebar .iw-log-head{display:flex;align-items:center;justify-content:space-between;margin-top:26px}
 #iwas-sidebar .iw-log-head .iw-label-s{margin-top:0;margin-bottom:0}
 #iwas-sidebar .iw-log-tg{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--soft);color:var(--mute);padding:6px 12px;font-size:11px;line-height:1;cursor:pointer;box-shadow:none}
@@ -825,7 +825,7 @@ function kaRender(){const v=$('[data-view="keepalive"]');if(!v||v.hidden)return;
  put('iw-ka-g',c.graceSec+' 秒');
  Object.keys(KA_DESC).forEach(k=>$('#iw-ka-a-'+k)?.classList.toggle('active',c.action===k));
  put('iw-ka-desc',KA_DESC[c.action]||'');
- const box=$('#iw-ka-log');if(box){const t=KP.logs.length?KP.logs.join('\n'):'（暂无记录）';box.classList.toggle('open',KP.logOpen);if(box.textContent!==t){const atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-8;box.textContent=t;if(atEnd||!KP.logOpen)box.scrollTop=box.scrollHeight;}else if(!KP.logOpen)box.scrollTop=box.scrollHeight;}
+ const box=$('#iw-ka-log');if(box){const L=KP.logs,t=!L.length?'（暂无记录）':KP.logOpen?L.join('\n'):L[L.length-1];box.classList.toggle('open',KP.logOpen);if(box.textContent!==t){const atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-8;box.textContent=t;if(atEnd||!KP.logOpen)box.scrollTop=box.scrollHeight;}}
  const lt=$('#iw-ka-lt');if(lt){lt.classList.toggle('open',KP.logOpen);lt.setAttribute('aria-expanded',KP.logOpen);put('iw-ka-lt-t',KP.logOpen?'收起':'展开');}}
 function kaCopy(){const text=KP.logs.join('\n'),ok=()=>window.toastr?.success?.('日志已复制','iwas'),
  fb=()=>{try{const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();ok();}catch(e){}};
