@@ -32,7 +32,7 @@ function musicNorm(mm){
  if(mm.lists.some(l=>!l||typeof l!=='object'))mm.lists=mm.lists.filter(l=>l&&typeof l==='object');
  if(!mm.lists.length)mm.lists.push({id:'l'+Date.now().toString(36),name:'我的歌单',cover:'',idx:0,queue:Array.isArray(mm.queue)?mm.queue:[]});
  const seen=new Set();
- mm.lists.forEach(l=>{if(!l.id||seen.has(l.id))l.id='l'+Math.random().toString(36).slice(2,9);seen.add(l.id);if(!Array.isArray(l.queue))l.queue=[];if(typeof l.name!=='string'||!l.name)l.name='歌单';if(typeof l.cover!=='string')l.cover='';if(!(l.idx>=0))l.idx=0;});
+ mm.lists.forEach(l=>{if(!l.id||seen.has(l.id))l.id='l'+Math.random().toString(36).slice(2,9);seen.add(l.id);if(!Array.isArray(l.queue))l.queue=[];if(typeof l.name!=='string'||!l.name)l.name='歌单';if(typeof l.cover!=='string')l.cover='';if(!(l.idx>=0))l.idx=0;if(l.daily&&l.queue.length>50){l.queue.length=50;}if(l.idx>=l.queue.length)l.idx=0;});
  let act=mm.lists.find(l=>l.id===mm.active);if(!act){act=mm.lists[0];mm.active=act.id;}
  const d=Object.getOwnPropertyDescriptor(mm,'queue');
  if(!d||d.enumerable||mm.queue!==act.queue)Object.defineProperty(mm,'queue',{value:act.queue,writable:true,enumerable:false,configurable:true});}
@@ -433,7 +433,7 @@ function renderHide(){const box=$('#iw-hide-body');if(!box)return;const h=settin
 function imageToData(file,max=640,mime='image/jpeg'){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const im=new Image();im.onload=()=>{const scale=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);resolve(c.toDataURL(mime,.82));};im.onerror=reject;im.src=reader.result;};reader.onerror=reject;reader.readAsDataURL(file);});}
 let pendingImageTarget=null;
 function pickImage(t){pendingImageTarget=t;$('#iw-image-input').click();}
-async function handleImage(file){const t=pendingImageTarget;if(!file||!t)return;try{const isDock=t.startsWith('dock:');const data=await imageToData(file,t.startsWith('avatar:')?512:t.startsWith('plist:')?360:t.includes(':btn:')?256:isDock?160:720,isDock?'image/png':'image/jpeg');
+async function handleImage(file){const t=pendingImageTarget;if(!file||!t)return;try{const isDock=t.startsWith('dock:');const data=await imageToData(file,t.startsWith('avatar:')?512:t.startsWith('plist:')?240:t.includes(':btn:')?256:isDock?160:720,isDock?'image/png':'image/jpeg');
  if(isDock){const sd=t.split(':')[1];dockCfg()['img'+sd]=data;save();applyDock();renderEditor();}
  else if(t.startsWith('avatar:')){const key=t.split(':')[1];const d=chatData();d.avatarProfiles[d.activeAvatar][key]=data;saveChat();renderAvatars();renderHome();}
  else if(t.startsWith('plist:')){const l=mstate().lists.find(x=>x.id===t.slice(6));if(!l)return;l.cover=data;l.coverCustom=true;save();renderMuPanels();updateMusicUI();}
@@ -500,7 +500,7 @@ function updateMusicUI(){const r=muRoot();if(!r)return;const m=mstate(),q=m.queu
  const md=r.querySelector('.iw-mu-ico.mode');if(md){md.innerHTML=icon(MODE_IC[m.mode||0]);md.title=MODES[m.mode||0];}
  if(mu.showQ)renderMuPanels();updateProgress();}
 function renderMuPanels(){const r=muRoot();if(!r)return;const rs=r.querySelector('.iw-mu-results'),qq=r.querySelector('.iw-mu-queue');
- rs.hidden=!mu.showRes;rs.innerHTML=mu.showRes?muResultsHTML():'';muKeepForm(qq);qq.hidden=!mu.showQ;qq.innerHTML=mu.showQ?muQueueHTML():'';muRestoreForm(qq);r.querySelector('.iw-mu-ico.queue')?.classList.toggle('on',mu.showQ);}
+ rs.hidden=!mu.showRes;{const h=mu.showRes?muResultsHTML():'';if(rs._h!==h){rs._h=h;rs.innerHTML=h;}}muKeepForm(qq);qq.hidden=!mu.showQ;{const h=mu.showQ?muQueueHTML():'';if(qq._h!==h){qq._h=h;qq.innerHTML=h;muRestoreForm(qq);}else muFocus=null;}r.querySelector('.iw-mu-ico.queue')?.classList.toggle('on',mu.showQ);}
 async function musicSearch(q){q=String(q||'').trim();if(!q)return;mu.q=q;mu.busy=true;mu.showRes=true;mu.showQ=false;mu.smsg='';mu.results=[];renderMuPanels();
  const first=mstate().src,order=[first,...SRC.map(s=>s.id).filter(i=>i!==first)];
  for(const id of order){const s=SRC.find(x=>x.id===id);if(!s)continue;try{const j=await jget(s.search(encodeURIComponent(q)));const list=s.parse(j).filter(x=>x.id!=null&&x.id!==''&&x.name).slice(0,8).map(x=>({...x,api:s.id}));if(list.length){mu.results=list;mu.smsg=id===first?'':`「${SRC.find(x=>x.id===first)?.label}」没有结果，已自动换到「${s.label}」`;break;}}catch(e){console.warn('[iwas] search',id,e);}}
@@ -525,7 +525,7 @@ function addFromResult(i){const r=mu.results[i];if(!r)return;const m=mstate();le
  if(k<0){if(m.queue.length>=QCAP){window.toastr?.info?.(`歌单已满（${QCAP} 首），先移除几首吧`,'iwas');return;}m.queue.push({id:r.id,name:r.name,artist:r.artist,cover:safeUrl(r.cover),picId:r.picId||'',api:r.api});k=m.queue.length-1;fillCover(m.queue[k]);}
  saveSoon();unlock();mu.showRes=false;renderMuPanels();playIdx(k);}
 /* ---------- v0.5.0 · 歌单切换 / 网易云导入 / 每日推荐 ---------- */
-const QCAP=300,MT_N='https://api.i-meto.com/meting/api?server=netease';
+const QCAP=300,DAILY_CAP=50,MT_N='https://api.i-meto.com/meting/api?server=netease';
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());};
 const nApi=()=>String(mstate().api||'').trim().replace(/\/+$/,'');
 const nCk=()=>{const c=String(mstate().cookie||'').trim();if(!c)return'';return /MUSIC_U=/.test(c)?c:'MUSIC_U='+c;};
@@ -578,10 +578,10 @@ async function fetchPlaylist(pid){
  return null;}
 async function fetchDaily(){
  let why='';
- if(nApi()&&nCk()){try{const j=await jget(`${nApi()}/recommend/songs?timestamp=${Date.now()}${ckq()}`,15000);const arr=j?.data?.dailySongs||j?.recommend||[];const songs=arr.map(nSong).filter(x=>x.id&&x.name);if(songs.length)return{songs:songs.slice(0,QCAP),fallback:false};why='登录可能已失效';}catch(e){console.warn('[iwas] daily',e);why='接口没有响应';}}
+ if(nApi()&&nCk()){try{const j=await jget(`${nApi()}/recommend/songs?timestamp=${Date.now()}${ckq()}`,15000);const arr=j?.data?.dailySongs||j?.recommend||[];const songs=arr.map(nSong).filter(x=>x.id&&x.name);if(songs.length)return{songs:songs.slice(0,DAILY_CAP),fallback:false};why='登录可能已失效';}catch(e){console.warn('[iwas] daily',e);why='接口没有响应';}}
  else why='还没设置接口和登录凭证';
  const r=await fetchPlaylist('19723756');
- return r?{songs:r.songs,fallback:true,why}:{songs:[],fallback:true,why};}
+ return r?{songs:r.songs.slice(0,DAILY_CAP),fallback:true,why}:{songs:[],fallback:true,why};}
 async function dailyAction(force){unlock();if(mu.dailyBusy)return;const m=mstate();let l=m.lists.find(x=>x.daily);
  if(!force&&l&&l.date===todayStr()&&l.queue.length){mu.showQ=false;if(m.active===l.id)toggleMusic();else{switchList(l.id);playIdx(0);}renderMuPanels();return;}
  mu.dailyBusy=true;mu.msg='正在获取每日推荐…';updateMusicUI();

@@ -458,3 +458,4 @@ body.iw-hide-optbtn #options_button{display:none!important}
 .iw-mu-chip.dl{margin-left:auto;display:inline-flex;align-items:center;gap:5px;background:var(--ink);color:var(--card);border-color:var(--ink)}
 .iw-mu-chip.dl svg{width:12px;height:12px;stroke-width:1.7}
 .iw-mu-chip.dl.busy{animation:iwPulse 1s ease-in-out infinite}
+.iw-mu-qrow,.iw-mu-row{content-visibility:auto;contain-intrinsic-size:auto 50px}
