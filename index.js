@@ -25,11 +25,21 @@ function defaultLayout(){return [
  {id:'gallery',type:'gallery',title:'FRAGMENTS',imgs:[IMGS[3],IMGS[4],IMGS[5]],size:'full'},
  {id:'widget',type:'widget',title:'WIDGET',size:'full'}
 ];}
-const defaults={headerAvatar:'',headerTitle:'𝗹𝗼𝘃𝗲 𝘂 - ⩊ - 𝗮𝗻𝘆𝘂𝗲',headerSub:'★ :☆あぃしてる :★',recentPeople:[],avatarProfiles:[{name:'默认',char:'',user:''}],activeAvatar:0,quote:{mode:'three',colors:['#d58ca7','#a58acb','#83a9c5'],keepDeco:true,enabled:true},cssProfiles:[],activeCss:0,customCss:'',widgetText:'',widgetCss:'',theme:'light',headScale:1,footScale:1,quoteProfiles:[],dock:{placeholder:'搜索正文聊天记录…',iconL:'sparkle',iconR:'chatheart',imgL:'',imgR:'',h:38,w:100,mt:0,mb:0,r:0},dockFit:{auto:true,extra:0,sel:''},widgetProfiles:[],hide:{wandBtn:false,optBtn:false,wand:[],opt:[]},music:{queue:[],idx:0,mode:0,src:'netease-gd'}};
+const defaults={headerAvatar:'',headerTitle:'𝗹𝗼𝘃𝗲 𝘂 - ⩊ - 𝗮𝗻𝘆𝘂𝗲',headerSub:'★ :☆あぃしてる :★',recentPeople:[],avatarProfiles:[{name:'默认',char:'',user:''}],activeAvatar:0,quote:{mode:'three',colors:['#d58ca7','#a58acb','#83a9c5'],keepDeco:true,enabled:true},cssProfiles:[],activeCss:0,customCss:'',widgetText:'',widgetCss:'',theme:'light',headScale:1,footScale:1,quoteProfiles:[],dock:{placeholder:'搜索正文聊天记录…',iconL:'sparkle',iconR:'chatheart',imgL:'',imgR:'',h:38,w:100,mt:0,mb:0,r:0},dockFit:{auto:true,extra:0,sel:''},widgetProfiles:[],hide:{wandBtn:false,optBtn:false,wand:[],opt:[]},music:{queue:[],idx:0,mode:0,src:'netease-gd',lists:[],active:'',api:'',cookie:''}};
+function musicNorm(mm){
+ if(!Array.isArray(mm.lists))mm.lists=[];
+ if(typeof mm.api!=='string')mm.api='';if(typeof mm.cookie!=='string')mm.cookie='';
+ if(mm.lists.some(l=>!l||typeof l!=='object'))mm.lists=mm.lists.filter(l=>l&&typeof l==='object');
+ if(!mm.lists.length)mm.lists.push({id:'l'+Date.now().toString(36),name:'我的歌单',cover:'',idx:0,queue:Array.isArray(mm.queue)?mm.queue:[]});
+ const seen=new Set();
+ mm.lists.forEach(l=>{if(!l.id||seen.has(l.id))l.id='l'+Math.random().toString(36).slice(2,9);seen.add(l.id);if(!Array.isArray(l.queue))l.queue=[];if(typeof l.name!=='string'||!l.name)l.name='歌单';if(typeof l.cover!=='string')l.cover='';if(!(l.idx>=0))l.idx=0;});
+ let act=mm.lists.find(l=>l.id===mm.active);if(!act){act=mm.lists[0];mm.active=act.id;}
+ const d=Object.getOwnPropertyDescriptor(mm,'queue');
+ if(!d||d.enumerable||mm.queue!==act.queue)Object.defineProperty(mm,'queue',{value:act.queue,writable:true,enumerable:false,configurable:true});}
 function settings(){const c=ctx();c.extensionSettings ||= {};c.extensionSettings[ID] ||= {};const s=c.extensionSettings[ID];for(const [k,v] of Object.entries(defaults))if(s[k]===undefined)s[k]=structuredClone(v);if(!Array.isArray(s.layout)||!s.layout.length||(s.layoutVer||0)<2){s.layout=defaultLayout();s.layoutVer=3;}
  else if((s.layoutVer||0)<3){s.layout.forEach(b=>{if(b.type==='carousel')b.type='music';if(b.type==='switcher'){b.title='';b.sub='';}if(b.id==='avatars'||b.id==='quote')b.size='half';});s.layoutVer=3;}
  if(!Array.isArray(s.widgetProfiles))s.widgetProfiles=[];if(!s.dockFit||typeof s.dockFit!=='object')s.dockFit=structuredClone(defaults.dockFit);if(typeof s.dockFit.extra!=='number')s.dockFit.extra=0;if(typeof s.dockFit.sel!=='string')s.dockFit.sel='';if(!s.hide||typeof s.hide!=='object')s.hide=structuredClone(defaults.hide);for(const k of ['wand','opt'])if(!Array.isArray(s.hide[k]))s.hide[k]=[];
- const mm=s.music;if(!Array.isArray(mm.queue))mm.queue=[];if(!(mm.idx>=0&&mm.idx<mm.queue.length))mm.idx=0;if(![0,1,2,3].includes(mm.mode))mm.mode=0;if(!mm.src)mm.src='netease-gd';
+ const mm=s.music;musicNorm(mm);if(!Array.isArray(mm.queue))mm.queue=[];if(!(mm.idx>=0&&mm.idx<mm.queue.length))mm.idx=0;if(![0,1,2,3].includes(mm.mode))mm.mode=0;if(!mm.src)mm.src='netease-gd';
  return s;}
 function save(){try{ctx().saveSettingsDebounced?.();}catch(e){console.warn('[iwas] save settings',e);}}
 function saveSoon(){clearTimeout(saveT);saveT=setTimeout(save,400);}
@@ -72,6 +82,7 @@ bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 
 user:'<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/>'
 };
 Object.assign(IC,{export:'<path d="M12 15V4M8 8l4-4 4 4M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/>',import:'<path d="M12 4v11M8 11l4 4 4-4M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/>'});
+Object.assign(IC,{cal:'<rect x="4" y="5.5" width="16" height="14.5" rx="4"/><path d="M8 3.5V7M16 3.5V7M4 10.5h16"/>',edit:'<path d="M4.5 19.5l1-4L16 5a2 2 0 0 1 3 3L8.5 18.5Z"/><path d="m14 7 3 3"/>',refresh:'<path d="M19 12a7 7 0 1 1-2.1-5M19 4.5V8h-3.5"/>'});
 const DOCK_ICONS=['sparkle','chatheart','panel','history','grid','layers','face','quote','sliders','list','heart','star','menu','bell','user'];
 function icon(n){return `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]||IC.plus}</svg>`;}
 function avatarOf(ch){const file=ch?.avatar||ch?.avatar_url||'';return file?('/characters/'+encodeURIComponent(file)):'';}
@@ -96,6 +107,7 @@ function ensure(){
     <button class="iw-module" data-view-open="css"><span class="iw-module-icon">${icon('code')}</span><span><b>界面 CSS</b><small>编辑 · 保存 · 切换</small></span>${icon('chev')}</button>
     <button class="iw-module" data-view-open="widget"><span class="iw-module-icon">${icon('grid')}</span><span><b>自定义小组件</b><small>文字 · CSS · 存档 · 导出导入</small></span>${icon('chev')}</button>
     <button class="iw-module" data-view-open="hide"><span class="iw-module-icon">${icon('menu')}</span><span><b>隐藏菜单按钮</b><small>魔法棒 · 主菜单 · 自选隐藏</small></span>${icon('chev')}</button>
+    <button class="iw-module" data-view-open="backup"><span class="iw-module-icon">${icon('swap')}</span><span><b>整套配置备份</b><small>导出 · 导入 · 换机一键恢复</small></span>${icon('chev')}</button>
    </div>
    <div class="iw-label-s" style="margin-top:18px">THEME · 外观</div>
    <div class="iw-seg"><button data-theme="light">${icon('sun')}浅色</button><button data-theme="dark">${icon('moon')}深色</button></div>
@@ -105,15 +117,16 @@ function ensure(){
    <div class="iw-label-s" style="margin-top:26px">WIDGET ARCHIVE · 小组件存档</div><div class="iw-row"><input id="iw-wg-name" placeholder="存档名称"><button data-wga="save">保存当前</button></div><div id="iw-wg-list"></div><p class="iw-hint">点存档名称可载入到上面的编辑框；同名保存会覆盖。</p>
    <div class="iw-label-s" style="margin-top:26px">EXPORT / IMPORT · 导出导入</div><div class="iw-seg"><button data-wga="exportAll">${icon('export')}导出全部存档</button><button data-wga="exportCur">${icon('export')}导出当前内容</button></div><button class="iw-slot-btn" data-wga="copyAll">复制全部存档代码</button><button class="iw-slot-btn" data-wga="importFile">${icon('import')}从文件导入</button><label class="iw-label">或粘贴导出的代码</label><textarea id="iw-wg-paste" spellcheck="false" placeholder="把导出的 JSON 粘贴到这里…"></textarea><button class="iw-primary" data-wga="importPaste">导入粘贴的代码</button><p class="iw-hint">导入的小组件会作为新存档加入，不会覆盖已有存档。</p></section>
   <section class="iw-view" data-view="hide" hidden>${sub('', '隐藏菜单按钮','settings')}<p class="iw-hint">打开开关＝隐藏该按钮，关闭＝显示。设置对所有聊天通用，随时可以回来改。</p><div id="iw-hide-body"></div></section>
+  <section class="iw-view" data-view="backup" hidden>${sub('', '整套配置备份','settings')}<p class="iw-hint">把 iwas 的设置打包成一个文件，换手机、重装酒馆或备份时一键恢复。先勾选要包含的内容（打开＝包含）。</p><div id="iw-bk-body"></div></section>
   <section class="iw-view" data-view="layout" hidden>${sub('', '装饰与布局','settings')}<p class="iw-hint">下方就是侧边栏的完整样子。点卡片选中并编辑文案/图片；拖动卡片右上角的 ⠿ 调整位置，半行卡片会两两并排。点最上方的「顶部栏」可改搜索框文案、两侧图标、宽度和高度。</p><div class="iw-editor-frame" id="iw-editor"></div><div class="iw-add-row"><button data-add="text">${icon('plus')}文字卡</button><button data-add="image">${icon('plus')}图片卡</button><button data-add="gallery">${icon('plus')}图集</button><button data-add="widget">${icon('plus')}小组件</button></div><div id="iw-block-panel"></div></section>
  </div>
  <div class="iw-foot"><button class="iw-now" data-sw-toggle="foot"><img alt=""><span><b id="iw-now-name">—</b><small>当前聊天</small></span></button><button class="iw-gear" data-view-open="settings" aria-label="设置">${icon('sliders')}</button></div>
- <input id="iw-image-input" type="file" accept="image/*" hidden><input id="iw-wg-file" type="file" accept=".json,application/json,text/plain" hidden></aside>`;document.body.append(p);}
+ <input id="iw-image-input" type="file" accept="image/*" hidden><input id="iw-wg-file" type="file" accept=".json,application/json,text/plain" hidden><input id="iw-bk-file" type="file" accept=".json,application/json,text/plain" hidden></aside>`;document.body.append(p);}
  if(!$('#'+MANAGER)){const p=document.createElement('aside');p.id=MANAGER;p.innerHTML=`<div class="iw-manager-head"><div><small>CHAT LIBRARY</small><b>聊天记录</b></div><button data-close="manager" aria-label="关闭">${icon('close')}</button></div><div class="iw-manager-body"><button class="iw-primary" data-new-chat>${icon('plus')}新建聊天</button><div class="iw-label-s">SWITCH · 点击切换聊天</div><div id="iw-mgr-list"></div><div class="iw-stat"><span>当前聊天消息</span><b id="iw-message-count">0</b></div><button data-manager="refresh">刷新列表</button><button data-manager="top">回到聊天顶部</button></div>`;document.body.append(p);}
 }
 function mount(){if($('#'+ROOT))return;const bar=document.createElement('section');bar.id=ROOT;bar.innerHTML=`<button class="iw-tool" data-open="sidebar" aria-label="侧边栏">${icon('sparkle')}</button><label class="iw-search">${icon('search')}<input id="iw-search-input" type="search" placeholder="搜索正文聊天记录…" autocomplete="off"></label><button class="iw-tool" data-open="manager" aria-label="聊天记录管理">${icon('chatheart')}</button><div id="iw-search-results" hidden></div>`;const chat=$('#chat');if(chat?.parentElement)chat.parentElement.insertBefore(bar,chat);else document.body.prepend(bar);applyDock();}
 function panel(which,on){const target=which==='sidebar'?$('#'+SIDE):$('#'+MANAGER);const other=which==='sidebar'?$('#'+MANAGER):$('#'+SIDE);other?.classList.remove('open');target?.classList.toggle('open',on);const visible=!!$('#'+SIDE+'.open')||!!$('#'+MANAGER+'.open');$('#'+BACK)?.classList.toggle('visible',visible);document.body.classList.toggle('iw-panel-open',visible);}
-function view(name){$$('.iw-view').forEach(v=>v.hidden=v.dataset.view!==name);$('.iw-side-scroll')?.scrollTo({top:0});if(name==='home')renderHome();if(name==='avatars')renderAvatars();if(name==='quote')renderQuote();if(name==='css')renderCss();if(name==='widget')renderWidget();if(name==='hide')renderHide();if(name==='layout')renderEditor();if(name==='settings')renderSettings();}
+function view(name){$$('.iw-view').forEach(v=>v.hidden=v.dataset.view!==name);$('.iw-side-scroll')?.scrollTo({top:0});if(name==='home')renderHome();if(name==='avatars')renderAvatars();if(name==='quote')renderQuote();if(name==='css')renderCss();if(name==='widget')renderWidget();if(name==='hide')renderHide();if(name==='backup')renderBackup();if(name==='layout')renderEditor();if(name==='settings')renderSettings();}
 function applyTheme(){const dark=settings().theme==='dark';document.body.classList.toggle('iwas-dark',dark);}
 /* ---------- top dock (搜索栏) 设置 ---------- */
 const clampN=(v,a,b,d)=>{v=Number(v);return isFinite(v)?Math.min(b,Math.max(a,v)):d;};
@@ -336,14 +349,19 @@ function widgetAction(act){const k=act.split(':')[0],v=Number(act.split(':')[1])
  }}
 /* ---------- 顶栏自适应：自动避开美化的顶栏 ---------- */
 const FIT_SKIP=new Set([ROOT,SIDE,MANAGER,BACK,'iw-search-results','chat','form_sheld','send_form']);
-let fitCur=0,fitInfo=null;
+let fitCur=0,fitInfo=null;const fitSeen=new Map(),fitT0=Date.now(),FIT_BAD=/toast|popup|dialog|modal|snack|tooltip|dropdown|drawer-content|loader|select2/i;
 const elName=el=>el.tagName.toLowerCase()+(el.id?'#'+el.id:'')+(el.classList[0]?'.'+el.classList[0]:'');
 function fitScan(sel){const out=[];
  if(sel){try{$$(sel).forEach(el=>{const r=el.getBoundingClientRect();if(r.width>0&&r.height>0)out.push({el,b:r.bottom});});}catch(e){}return out;}
  const roots=new Set([...document.body.children,...Array.from($('#sheld')?.children||[])]);
- roots.forEach(el=>{if(!(el instanceof HTMLElement)||FIT_SKIP.has(el.id))return;const cs=getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||Number(cs.opacity)<.05)return;
+ const now=Date.now();roots.forEach(el=>{if(!(el instanceof HTMLElement)||FIT_SKIP.has(el.id))return;
+  if(FIT_BAD.test(el.id+' '+(typeof el.className==='string'?el.className:''))||/^(alert|status|dialog|alertdialog)$/.test(el.getAttribute('role')||'')||el.hasAttribute('aria-live'))return;
+  const cs=getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||Number(cs.opacity)<.05)return;
   if(!['fixed','absolute','sticky'].includes(cs.position)&&el.id!=='top-bar')return;
-  const r=el.getBoundingClientRect();if(r.width<innerWidth*.5||r.height<14||r.height>260||r.top>70||r.bottom<8||r.bottom>innerHeight*.45)return;out.push({el,b:r.bottom});});
+  const r=el.getBoundingClientRect();if(r.width<innerWidth*.5||r.height<14||r.height>260||r.top>70||r.bottom<8||r.bottom>innerHeight*.45)return;
+  /* 启动 6 秒后才出现、且存在不到 2.5 秒的元素（临时弹窗）不算美化顶栏 */
+  if(!fitSeen.has(el))fitSeen.set(el,now);if(now-fitT0>6000&&now-fitSeen.get(el)<2500)return;out.push({el,b:r.bottom});});
+ if(fitSeen.size>60)for(const k of fitSeen.keys())if(!k.isConnected)fitSeen.delete(k);
  return out;}
 function fitText(){const f=settings().dockFit;if(f.auto===false)return '自动避让已关闭'+(f.extra?`，仅应用手动补偿 ${f.extra}px`:'');return fitInfo?`检测到 ${fitInfo.name}，底边 ${fitInfo.bottom}px；这条已下移 ${fitCur}px`:'没检测到会盖住这条的美化顶栏'+(f.extra?`；手动补偿 ${f.extra}px`:'');}
 function fitDock(){const bar=$('#'+ROOT);if(!bar)return;const f=settings().dockFit,r0=bar.getBoundingClientRect();if(!(r0.height>0))return;
@@ -355,6 +373,51 @@ function fitDock(){const bar=$('#'+ROOT);if(!bar)return;const f=settings().dockF
 function fitPanelHTML(){const f=settings().dockFit,on=f.auto!==false;
  return `<div class="iw-field iw-switch-row" style="margin-top:16px"><span><b class="iw-fl">自动避开美化顶栏</b><small>换美化后，自动把这条下移到美化顶栏下面，不再被盖住一半</small></span><div class="iw-tgl${on?' on':''}" role="switch" aria-checked="${on}" tabindex="0" data-fitauto><i></i></div></div><label class="iw-label">手动补偿 <b data-fv>${f.extra}</b>px（正数下移，负数上移）</label><input type="range" data-fr="extra" min="-40" max="120" step="1" value="${f.extra}"><label class="iw-label">指定美化顶栏（可选，CSS 选择器）</label><input data-ff="sel" value="${esc(f.sel)}" placeholder="例如 #top-bar，留空＝自动识别"><p class="iw-hint" id="iw-fit-info" style="margin:8px 2px 0">${esc(fitText())}</p><button class="iw-slot-btn" data-fitnow>重新检测</button>`;}
 function startFit(){let t=null;const d=()=>{clearTimeout(t);t=setTimeout(fitDock,150);};window.addEventListener('resize',d);window.addEventListener('orientationchange',d);window.visualViewport?.addEventListener('resize',d);[300,1200,3000,6000].forEach(ms=>setTimeout(fitDock,ms));try{new MutationObserver(d).observe(document.head,{childList:true,subtree:true,characterData:true});}catch(e){}setInterval(()=>{if(!document.hidden)fitDock();},2500);}
+/* ---------- 整套配置导出 / 导入 ---------- */
+const BK=[
+ {id:'look',name:'布局与外观',sub:'卡片布局 · 顶部名片 · 顶部栏 · 浅深色',keys:['layout','layoutVer','headerAvatar','headerTitle','headerSub','headScale','footScale','theme','dock','dockFit']},
+ {id:'css',name:'界面 CSS',sub:'当前样式与样式存档',keys:['customCss','cssProfiles','activeCss']},
+ {id:'widget',name:'自定义小组件',sub:'当前内容与小组件存档',keys:['widgetText','widgetCss','widgetProfiles']},
+ {id:'quote',name:'颜色存档',sub:'引号文字颜色存档',keys:['quoteProfiles']},
+ {id:'hide',name:'隐藏菜单设置',sub:'魔法棒 / 菜单按钮的隐藏选择',keys:['hide']},
+ {id:'music',name:'音乐歌单',sub:'歌单、播放模式、音源',keys:['music']},
+ {id:'chat',name:'当前聊天的头像与引号颜色',sub:'头像存档图片较大，只作用于当前聊天',chat:true}
+];
+const bkSel={look:1,css:1,widget:1,quote:1,hide:1,music:1,chat:0};
+let bkUndo=null;
+const bkIds=()=>BK.filter(x=>bkSel[x.id]).map(x=>x.id);
+function bkPack(ids){const s=settings(),sec={};BK.filter(x=>ids.includes(x.id)).forEach(x=>{if(x.chat){const d=chatData();sec.chat={avatarProfiles:d.avatarProfiles,activeAvatar:d.activeAvatar,quote:d.quote};}else{const o={};x.keys.forEach(k=>{if(s[k]!==undefined)o[k]=s[k];});sec[x.id]=o;}});
+ const out=JSON.parse(JSON.stringify({iwas:'config',v:1,ver:'0.5.0',time:Date.now(),sections:sec}));if(out.sections.music)delete out.sections.music.cookie;return out;}
+function bkOk(k,v){if(k==='layout'||/Profiles$/.test(k))return Array.isArray(v);if(k==='layoutVer')return typeof v==='number';const d=defaults[k];if(d===undefined)return true;return typeof v===typeof d&&Array.isArray(v)===Array.isArray(d)&&v!==null;}
+function bkApply(sec){const s=settings();const keepM={api:s.music?.api||'',cookie:s.music?.cookie||''};
+ BK.forEach(x=>{const o=sec[x.id];if(!o||typeof o!=='object')return;
+  if(x.chat){const d=chatData();if(Array.isArray(o.avatarProfiles)&&o.avatarProfiles.length){d.avatarProfiles=o.avatarProfiles;d.activeAvatar=Math.max(0,Math.min(o.avatarProfiles.length-1,Number(o.activeAvatar)||0));}if(o.quote&&typeof o.quote==='object')d.quote=o.quote;saveChat();return;}
+  x.keys.forEach(k=>{if(o[k]!==undefined&&bkOk(k,o[k]))s[k]=structuredClone(o[k]);});});
+ if(sec.music&&s.music&&typeof s.music==='object'){if(!s.music.cookie)s.music.cookie=keepM.cookie;if(!s.music.api)s.music.api=keepM.api;}
+ if(!Array.isArray(s.layout)||!s.layout.length)s.layout=defaultLayout();s.layoutVer=Math.max(3,Number(s.layoutVer)||0);
+ if(sec.music){playTok++;try{au.pause();}catch(e){}au.dataset.real='0';au.removeAttribute('src');loadedIdx=-1;mu.playing=false;mu.loading=false;mu.msg='';}
+ settings();save();selId=null;applyTheme();applyHead();applyDock();applyCss(s.customCss);renderWidgetStyle();applyHide();applyQuoteToMessages();applyAvatars();renderHome();updateMusicUI();}
+function bkImport(raw){let j;try{j=JSON.parse(String(raw||'').trim());}catch(e){window.toastr?.error?.('不是有效的导出内容（JSON 解析失败）','iwas');return;}
+ if(j?.iwas==='widgets'){importWidgets(raw);return;}
+ if(j?.iwas!=='config'||!j.sections||typeof j.sections!=='object'){window.toastr?.error?.('这不是 iwas 整套配置文件','iwas');return;}
+ const ids=BK.filter(x=>bkSel[x.id]&&j.sections[x.id]).map(x=>x.id);
+ if(!ids.length){window.toastr?.info?.('文件里没有你勾选的内容，先勾选要导入的部分','iwas');return;}
+ const names=BK.filter(x=>ids.includes(x.id)).map(x=>x.name).join('、');
+ if(!confirm(`将覆盖当前的：${names}。\n确定导入？（导入后可撤销一次）`))return;
+ bkUndo=bkPack(ids);bkApply(Object.fromEntries(ids.map(id=>[id,j.sections[id]])));renderBackup();window.toastr?.success?.(`已导入：${names}`,'iwas');}
+async function fileOut(t,fname){const d=downloadText(fname,t),c=await copyText(t);const msg=d&&c?'已下载文件，代码也复制到剪贴板':d?'已下载文件':c?'下载失败，代码已复制到剪贴板':'导出失败';(d||c?window.toastr?.success:window.toastr?.error)?.call(window.toastr,msg,'iwas');}
+function renderBackup(){const box=$('#iw-bk-body');if(!box)return;
+ const tgl=id=>`<div class="iw-tgl${bkSel[id]?' on':''}" role="switch" aria-checked="${!!bkSel[id]}" tabindex="0" data-bks="${id}"><i></i></div>`;
+ box.innerHTML=`<div class="iw-label-s">CONTENT · 包含内容</div><div class="iw-hide-list">${BK.map(x=>`<div class="iw-hide-row"><span><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></span>${tgl(x.id)}</div>`).join('')}</div>
+ <div class="iw-label-s" style="margin-top:26px">EXPORT · 导出</div><button class="iw-primary" style="margin-top:0" data-bk="export">${icon('export')}导出所选配置</button><button class="iw-slot-btn" data-bk="copy">复制配置代码</button>
+ <div class="iw-label-s" style="margin-top:26px">IMPORT · 导入</div><button class="iw-slot-btn" style="margin-top:0" data-bk="file">${icon('import')}从文件导入</button><label class="iw-label">或粘贴导出的代码</label><textarea id="iw-bk-paste" spellcheck="false" placeholder="把导出的 JSON 粘贴到这里…"></textarea><button class="iw-primary" data-bk="paste">导入粘贴的代码</button><button class="iw-slot-btn" data-bk="undo">撤销上次导入</button>
+ <p class="iw-hint">导入只会覆盖上面勾选、且文件里有的内容，覆盖前会确认；导入后可撤销一次（刷新页面后失效）。界面 CSS 会直接生效，请只导入自己信任的配置。</p>`;}
+function backupAction(k){switch(k){
+ case 'export':case 'copy':{const ids=bkIds();if(!ids.length){window.toastr?.info?.('先勾选要导出的内容','iwas');return;}const t=JSON.stringify(bkPack(ids),null,1);if(k==='copy')copyText(t).then(ok=>(ok?window.toastr?.success:window.toastr?.error)?.call(window.toastr,ok?'已复制配置代码':'复制失败','iwas'));else{const d=new Date(),p=n=>String(n).padStart(2,'0');fileOut(t,`iwas-config-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`);}break;}
+ case 'file':$('#iw-bk-file')?.click();break;
+ case 'paste':{const t=$('#iw-bk-paste');if(!t.value.trim()){window.toastr?.info?.('先把导出的代码粘贴进来','iwas');return;}bkImport(t.value);break;}
+ case 'undo':{if(!bkUndo){window.toastr?.info?.('没有可撤销的导入','iwas');return;}bkApply(bkUndo.sections);bkUndo=null;window.toastr?.success?.('已撤销上次导入','iwas');break;}
+ }}
 /* ---------- 隐藏菜单 / 魔法棒按钮 ---------- */
 const HIDE_SEL={wand:'#extensionsMenu .list-group-item, #extensionsMenu a',opt:'#options a'};
 function hideItems(g){const seen=new Set(),out=[];const els=$$(HIDE_SEL[g]);els.forEach(el=>{if(els.some(o=>o!==el&&el.contains(o)))return;const label=(el.textContent||'').replace(/\s+/g,' ').trim().slice(0,40);if(!label)return;const key=el.id?('#'+el.id):('t:'+label);if(seen.has(key))return;seen.add(key);out.push({el,key,label});});return out;}
@@ -370,9 +433,10 @@ function renderHide(){const box=$('#iw-hide-body');if(!box)return;const h=settin
 function imageToData(file,max=640,mime='image/jpeg'){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const im=new Image();im.onload=()=>{const scale=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);resolve(c.toDataURL(mime,.82));};im.onerror=reject;im.src=reader.result;};reader.onerror=reject;reader.readAsDataURL(file);});}
 let pendingImageTarget=null;
 function pickImage(t){pendingImageTarget=t;$('#iw-image-input').click();}
-async function handleImage(file){const t=pendingImageTarget;if(!file||!t)return;try{const isDock=t.startsWith('dock:');const data=await imageToData(file,t.startsWith('avatar:')?512:t.includes(':btn:')?256:isDock?160:720,isDock?'image/png':'image/jpeg');
+async function handleImage(file){const t=pendingImageTarget;if(!file||!t)return;try{const isDock=t.startsWith('dock:');const data=await imageToData(file,t.startsWith('avatar:')?512:t.startsWith('plist:')?360:t.includes(':btn:')?256:isDock?160:720,isDock?'image/png':'image/jpeg');
  if(isDock){const sd=t.split(':')[1];dockCfg()['img'+sd]=data;save();applyDock();renderEditor();}
  else if(t.startsWith('avatar:')){const key=t.split(':')[1];const d=chatData();d.avatarProfiles[d.activeAvatar][key]=data;saveChat();renderAvatars();renderHome();}
+ else if(t.startsWith('plist:')){const l=mstate().lists.find(x=>x.id===t.slice(6));if(!l)return;l.cover=data;l.coverCustom=true;save();renderMuPanels();updateMusicUI();}
  else if(t==='head'){settings().headerAvatar=data;save();applyHeaderAvatar();if(!$('#iw-editor')?.closest('[hidden]'))renderEditor();}
  else if(t.startsWith('block:')){const [,id,key,i]=t.split(':');const b=findBlock(id);if(!b)return;if(key==='img')b.img=data;else if(key==='btn'){b.btnImgs ||= {};b.btnImgs[i]=data;}else{b.imgs ||= [];if(i==='new')b.imgs.push(data);else b.imgs[Number(i)]=data;}save();renderEditor();renderHome();}
  window.toastr?.success?.('图片已保存','iwas');}catch(e){window.toastr?.error?.('图片读取失败','iwas');}}
@@ -392,7 +456,7 @@ const SRC=[
  {id:'kugou',label:'酷狗',search:q=>`${MT}&type=search&id=${q}`,parse:j=>(Array.isArray(j)?j:[]).map(x=>({id:x.id,name:x.name,artist:nmOf(x.artist),cover:x.pic||''})),url:id=>`${MT}&type=song&id=${id}`,pick:j=>j?.[0]?.url||j?.url}
 ];
 const au=new Audio();au.preload='none';au.dataset.real='0';
-const mu={playing:false,loading:false,q:'',results:[],showRes:false,showQ:false,busy:false,smsg:'',msg:'',seeking:false,fb:0,fails:0};
+const mu={qView:'songs',imp:'',impMsg:'',impBusy:false,dailyBusy:false,showAcc:false,playing:false,loading:false,q:'',results:[],showRes:false,showQ:false,busy:false,smsg:'',msg:'',seeking:false,fb:0,fails:0};
 let playTok=0,loadedIdx=-1,unlocked=false;
 function unlock(){if(unlocked)return;unlocked=true;try{au.dataset.real='0';au.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';au.play().catch(()=>{});}catch(e){}}
 async function jget(url,ms=9000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal,credentials:'omit'});if(!r.ok)throw new Error('HTTP '+r.status);const txt=await r.text();try{return JSON.parse(txt);}catch(e){return null;}}finally{clearTimeout(t);}}
@@ -406,7 +470,7 @@ function muResultsHTML(){const m=mstate();
  const chips=`<div class="iw-mu-srcs">${SRC.map(s=>`<button class="iw-mu-chip${m.src===s.id?' on':''}" data-mu="src:${s.id}">${s.label}</button>`).join('')}<button class="iw-mu-chip x" data-mu="closeRes">收起</button></div>`;
  const rows=mu.busy?'<p class="iw-mu-note">搜索中…</p>':mu.results.map((r,i)=>`<button class="iw-mu-row" data-mu="add:${i}"><span class="cv" ${bgImg(r.cover)}></span><span class="tx"><b>${esc(r.name)}</b><small>${esc(r.artist)}</small></span><span class="ad">${icon('plus')}</span></button>`).join('');
  return chips+rows+(mu.smsg&&!mu.busy?`<p class="iw-mu-note">${esc(mu.smsg)}</p>`:'');}
-function muQueueHTML(){const m=mstate();if(!m.queue.length)return '<p class="iw-mu-note">歌单还是空的，先搜索一首歌吧</p>';
+function muSongsHTML(){const m=mstate();if(!m.queue.length)return '<p class="iw-mu-note">歌单还是空的，先搜索一首歌吧</p>';
  return m.queue.map((s,i)=>`<div class="iw-mu-qrow${i===m.idx?' on':''}"><button class="iw-mu-qmain" data-mu="play:${i}"><span class="no">${pad2(i+1)}</span><span class="tx"><b>${esc(s.name)}</b><small>${esc(s.artist)}</small></span></button><button class="iw-mu-x" data-mu="del:${i}" aria-label="移除">${icon('close')}</button></div>`).join('');}
 function musicHTML(b,edit){const d=k=>edit?'':`data-mu="${k}"`,sc=stageCovers();
  const search=`<div class="iw-mu-search">${icon('search')}${edit?'<span class="ph">搜索歌曲 / 歌手…</span>':`<input class="iw-mu-q" type="text" placeholder="搜索歌曲 / 歌手…" enterkeyhint="search" autocomplete="off" value="${esc(mu.q)}">`}<button class="iw-mu-go" ${d('search')} aria-label="搜索">${icon('chev')}</button></div>`;
@@ -418,7 +482,7 @@ function musicHTML(b,edit){const d=k=>edit?'':`data-mu="${k}"`,sc=stageCovers();
  <div class="iw-mu-queue" ${(!edit&&mu.showQ)?'':'hidden'}>${(!edit&&mu.showQ)?muQueueHTML():''}</div>
  <div class="iw-mu-stage"><button class="iw-mu-arrow l" ${d('prev')} aria-label="上一首">${icon('chev')}</button><div class="iw-mu-card l" ${bgImg(sc.l)} ${sc.showL?'':'hidden'}></div><div class="iw-mu-card r" ${bgImg(sc.r)} ${sc.showR?'':'hidden'}></div><div class="iw-mu-card c" ${bgImg(sc.c)}></div><button class="iw-mu-arrow r" ${d('next')} aria-label="下一首">${icon('chev')}</button></div>
  <div class="iw-mu-row2"><div class="iw-mu-meta"><div class="iw-mu-title">Search a song</div><div class="iw-mu-artist">搜索想听的歌</div></div><div class="iw-mu-ctrl">${sq('prev','prev')}${sq('toggle','play','main')}${sq('next','next')}</div></div>
- <div class="iw-mu-bar"><span class="t cur">0:00</span><input class="iw-mu-range" type="range" min="0" max="1000" value="0" ${edit?'disabled':''}><span class="t dur">0:00</span></div>
+ <div class="iw-mu-bar"><span class="t cur">0:00</span><input class="iw-mu-range" type="range" min="0" max="1000" value="0" ${edit?'disabled':''}><span class="t dur">0:00</span></div>${plRowHTML(edit)}
  </div>`;}
 const muRoot=()=>$('#iw-home-grid .iw-mu');
 function setCard(el,url,show){if(!el)return;el.hidden=!show;if(!show)return;if(el.dataset.u!==url){const first=el.dataset.u===undefined;el.dataset.u=url;el.style.backgroundImage=`url("${String(url||'').replace(/"/g,'%22')}")`;if(!first){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');}}}
@@ -431,12 +495,12 @@ function updateMusicUI(){const r=muRoot();if(!r)return;const m=mstate(),q=m.queu
  r.querySelector('.iw-mu-no').textContent=`MUSIC · NO. ${pad2(q.length?m.idx+1:0)} / ${pad2(q.length)}`;
  r.querySelector('.iw-mu-title').textContent=s?s.name:'Search a song';
  r.querySelector('.iw-mu-artist').textContent=mu.loading?'LOADING…':(mu.msg||(s?s.artist:'搜索想听的歌'));
- const mb=r.querySelector('.iw-mu-sq.main');if(mb){const u=btnImg(musicBlock(),mu.playing?'pause':'play');if(mb.dataset.u!==u){mb.dataset.u=u;mb.style.backgroundImage=`url("${u.replace(/"/g,'%22')}")`;}mb.setAttribute('aria-label',mu.playing?'暂停':'播放');}
+ syncPl(r);const mb=r.querySelector('.iw-mu-sq.main');if(mb){const u=btnImg(musicBlock(),mu.playing?'pause':'play');if(mb.dataset.u!==u){mb.dataset.u=u;mb.style.backgroundImage=`url("${u.replace(/"/g,'%22')}")`;}mb.setAttribute('aria-label',mu.playing?'暂停':'播放');}
   r.querySelectorAll('.iw-mu-arrow').forEach(a=>a.hidden=q.length===1);
  const md=r.querySelector('.iw-mu-ico.mode');if(md){md.innerHTML=icon(MODE_IC[m.mode||0]);md.title=MODES[m.mode||0];}
  if(mu.showQ)renderMuPanels();updateProgress();}
 function renderMuPanels(){const r=muRoot();if(!r)return;const rs=r.querySelector('.iw-mu-results'),qq=r.querySelector('.iw-mu-queue');
- rs.hidden=!mu.showRes;rs.innerHTML=mu.showRes?muResultsHTML():'';qq.hidden=!mu.showQ;qq.innerHTML=mu.showQ?muQueueHTML():'';r.querySelector('.iw-mu-ico.queue')?.classList.toggle('on',mu.showQ);}
+ rs.hidden=!mu.showRes;rs.innerHTML=mu.showRes?muResultsHTML():'';muKeepForm(qq);qq.hidden=!mu.showQ;qq.innerHTML=mu.showQ?muQueueHTML():'';muRestoreForm(qq);r.querySelector('.iw-mu-ico.queue')?.classList.toggle('on',mu.showQ);}
 async function musicSearch(q){q=String(q||'').trim();if(!q)return;mu.q=q;mu.busy=true;mu.showRes=true;mu.showQ=false;mu.smsg='';mu.results=[];renderMuPanels();
  const first=mstate().src,order=[first,...SRC.map(s=>s.id).filter(i=>i!==first)];
  for(const id of order){const s=SRC.find(x=>x.id===id);if(!s)continue;try{const j=await jget(s.search(encodeURIComponent(q)));const list=s.parse(j).filter(x=>x.id!=null&&x.id!==''&&x.name).slice(0,8).map(x=>({...x,api:s.id}));if(list.length){mu.results=list;mu.smsg=id===first?'':`「${SRC.find(x=>x.id===first)?.label}」没有结果，已自动换到「${s.label}」`;break;}}catch(e){console.warn('[iwas] search',id,e);}}
@@ -458,8 +522,96 @@ function removeSong(i){const m=mstate(),was=i===m.idx;m.queue.splice(i,1);if(i<m
  if(was){playTok++;try{au.pause();}catch(e){}au.dataset.real='0';au.removeAttribute('src');loadedIdx=-1;mu.playing=false;mu.loading=false;mu.msg='';}else if(loadedIdx>i)loadedIdx--;
  saveSoon();updateMusicUI();renderMuPanels();}
 function addFromResult(i){const r=mu.results[i];if(!r)return;const m=mstate();let k=m.queue.findIndex(x=>x.api===r.api&&String(x.id)===String(r.id));
- if(k<0){if(m.queue.length>=60){window.toastr?.info?.('歌单已满（60 首），先移除几首吧','iwas');return;}m.queue.push({id:r.id,name:r.name,artist:r.artist,cover:safeUrl(r.cover),picId:r.picId||'',api:r.api});k=m.queue.length-1;fillCover(m.queue[k]);}
+ if(k<0){if(m.queue.length>=QCAP){window.toastr?.info?.(`歌单已满（${QCAP} 首），先移除几首吧`,'iwas');return;}m.queue.push({id:r.id,name:r.name,artist:r.artist,cover:safeUrl(r.cover),picId:r.picId||'',api:r.api});k=m.queue.length-1;fillCover(m.queue[k]);}
  saveSoon();unlock();mu.showRes=false;renderMuPanels();playIdx(k);}
+/* ---------- v0.5.0 · 歌单切换 / 网易云导入 / 每日推荐 ---------- */
+const QCAP=300,MT_N='https://api.i-meto.com/meting/api?server=netease';
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());};
+const nApi=()=>String(mstate().api||'').trim().replace(/\/+$/,'');
+const nCk=()=>{const c=String(mstate().cookie||'').trim();if(!c)return'';return /MUSIC_U=/.test(c)?c:'MUSIC_U='+c;};
+const ckq=()=>nCk()?'&cookie='+encodeURIComponent(nCk()):'';
+const bigPic=u=>{u=String(u||'').replace(/^http:\/\//i,'https://');if(!safeUrl(u))return'';return /music\.126\.net/.test(u)&&!/[?&]param=/.test(u)?u+(u.includes('?')?'&':'?')+'param=300y300':u;};
+const nSong=x=>({id:x.id,name:x.name,artist:nmOf(x.ar||x.artists||x.artist),cover:bigPic(x.al?.picUrl||x.album?.picUrl||x.picUrl),picId:'',api:'netease-gd'});
+const parsePlId=s=>{s=String(s||'');const m=s.match(/[?&#\/]id=(\d{4,})/)||s.match(/playlist\/(\d{4,})/)||s.match(/^\s*(\d{4,})\s*$/);return m?m[1]:'';};
+const curList=()=>{const m=mstate();return m.lists.find(l=>l.id===m.active)||m.lists[0];};
+const plIcon=l=>l&&l.daily?'cal':'list';
+function plRowHTML(edit){const l=curList(),d=k=>edit?'':`data-mu="${k}"`;
+ return `<div class="iw-mu-pl"><button class="iw-mu-plcur" ${d('lists')} aria-label="切换歌单"><span class="cv" ${bgImg(l.cover)}>${safeUrl(l.cover)?'':icon(plIcon(l))}</span><span class="nm">${esc(l.name)}</span>${icon('down')}</button><button class="iw-mu-daily${mu.dailyBusy?' busy':''}" ${d('daily')} aria-label="每日推荐">${icon('cal')}<span>每日推荐</span></button></div>`;}
+function syncPl(r){const l=curList();if(!l)return;const nm=r.querySelector('.iw-mu-plcur .nm'),cv=r.querySelector('.iw-mu-plcur .cv');
+ if(nm&&nm.textContent!==l.name)nm.textContent=l.name;
+ if(cv){const u=safeUrl(l.cover),k=u+'|'+plIcon(l);if(cv.dataset.u!==k){cv.dataset.u=k;cv.style.backgroundImage=u?`url("${u.replace(/"/g,'%22')}")`:'';cv.innerHTML=u?'':icon(plIcon(l));}}
+ r.querySelector('.iw-mu-daily')?.classList.toggle('busy',!!mu.dailyBusy);}
+let muFocus=null;
+function muKeepForm(q){if(!q)return;const g=s=>q.querySelector(s),a=g('.iw-mu-imp'),b=g('.iw-mu-fapi'),c=g('.iw-mu-fck');
+ if(a)mu.imp=a.value;if(b)mu.fapi=b.value;if(c)mu.fck=c.value;
+ const ae=document.activeElement;muFocus=null;if(ae&&q.contains(ae)&&ae.matches?.('.iw-mu-imp,.iw-mu-fapi,.iw-mu-fck'))muFocus=['iw-mu-imp','iw-mu-fapi','iw-mu-fck'].find(c2=>ae.classList.contains(c2))||null;}
+function muRestoreForm(q){if(!muFocus||!q)return;const e=q.querySelector('.'+muFocus);muFocus=null;if(e){e.focus();try{const n=e.value.length;e.setSelectionRange(n,n);}catch(x){}}}
+function muAccHTML(){const m=mstate(),open=mu.showAcc,ok=m.api&&m.cookie;
+ const head=`<button class="iw-mu-acc" data-mu="acc">${icon('user')}<span class="tx"><b>网易云账号 · 接口</b><small>${ok?'已设置 · 每日推荐可用':'未设置 · 每日推荐暂用飙升榜代替'}</small></span>${icon(open?'up':'down')}</button>`;
+ if(!open)return head;
+ return head+`<div class="iw-mu-accbody"><label>接口地址（自己部署的 NeteaseCloudMusicApi）</label><input class="iw-mu-fld iw-mu-fapi" type="text" autocomplete="off" spellcheck="false" placeholder="https://你的接口地址" value="${esc(mu.fapi??m.api)}"><label>登录凭证 MUSIC_U</label><input class="iw-mu-fld iw-mu-fck" type="text" autocomplete="off" spellcheck="false" placeholder="粘贴 MUSIC_U 的值" value="${esc(mu.fck??m.cookie)}"><p class="iw-mu-note" style="text-align:left">电脑浏览器登录 music.163.com 后，在开发者工具的 Cookies 里复制 MUSIC_U。填好后，导入歌单和每日推荐都会优先走你的接口。凭证只存在本机扩展设置里，导出整套配置时不会带上。</p><button class="iw-mu-chip on" data-mu="accsave">保存</button></div>`;}
+function muListsHTML(){const m=mstate();
+ const imp=`<div class="iw-mu-search sm">${icon('import')}<input class="iw-mu-imp" type="text" placeholder="粘贴网易云歌单链接或 ID" enterkeyhint="go" autocomplete="off" value="${esc(mu.imp||'')}"><button class="iw-mu-go" data-mu="import" aria-label="导入">${icon('chev')}</button></div>${mu.impMsg?`<p class="iw-mu-note">${esc(mu.impMsg)}</p>`:''}`;
+ const rows=m.lists.map(l=>{const cv=safeUrl(l.cover),sub=l.daily?(l.fallback?' · 飙升榜代替':(l.date?' · '+l.date:'')):(l.src?' · 网易云':'');
+  return `<div class="iw-mu-qrow iw-mu-lrow${l.id===m.active?' on':''}"><button class="iw-mu-qmain" data-mu="swl:${esc(l.id)}"><span class="cv" ${bgImg(cv)}>${cv?'':icon(plIcon(l))}</span><span class="tx"><b>${esc(l.name)}</b><small>${l.queue.length} 首${sub}</small></span></button><button class="iw-mu-x" data-mu="cover:${esc(l.id)}" aria-label="更换封面">${icon('image')}</button>${(l.src||l.daily)?`<button class="iw-mu-x" data-mu="refl:${esc(l.id)}" aria-label="刷新">${icon('refresh')}</button>`:''}<button class="iw-mu-x" data-mu="ren:${esc(l.id)}" aria-label="改名">${icon('edit')}</button><button class="iw-mu-x" data-mu="dell:${esc(l.id)}" aria-label="删除歌单">${icon('close')}</button></div>`;}).join('');
+ return imp+`<div class="iw-mu-lhead"><span>PLAYLISTS · ${pad2(m.lists.length)}</span><button class="iw-mu-chip" data-mu="newl">新建</button></div>${rows}${muAccHTML()}`;}
+function muQueueHTML(){const m=mstate(),v=mu.qView==='lists'?'lists':'songs';
+ const tabs=`<div class="iw-mu-srcs"><button class="iw-mu-chip${v==='songs'?' on':''}" data-mu="view:songs">歌曲 · ${m.queue.length}</button><button class="iw-mu-chip${v==='lists'?' on':''}" data-mu="view:lists">歌单 · ${m.lists.length}</button></div>`;
+ return tabs+(v==='lists'?muListsHTML():muSongsHTML());}
+function stopPlay(){playTok++;try{au.pause();}catch(e){}au.dataset.real='0';au.removeAttribute('src');loadedIdx=-1;mu.playing=false;mu.loading=false;mu.msg='';}
+function switchList(id,tip){const m=mstate(),t=m.lists.find(l=>l.id===id);if(!t)return;
+ if(t.id!==m.active){const cur=m.lists.find(l=>l.id===m.active);if(cur)cur.idx=m.idx;stopPlay();m.active=t.id;Object.defineProperty(m,'queue',{value:t.queue,writable:true,enumerable:false,configurable:true});m.idx=(t.idx>=0&&t.idx<t.queue.length)?t.idx:0;saveSoon();}
+ updateMusicUI();renderMuPanels();if(tip)window.toastr?.info?.(`已切换到「${t.name}」`,'iwas');}
+function askText(msg,def){try{const v=window.prompt(msg,def||'');return v===null?null:String(v).trim();}catch(e){return null;}}
+function newListPrompt(){const n=askText('新歌单名称','');if(!n)return;const m=mstate(),l={id:'l'+Date.now().toString(36),name:n.slice(0,24),cover:'',idx:0,queue:[]};m.lists.push(l);mu.qView='songs';switchList(l.id);saveSoon();}
+function renameList(id){const l=mstate().lists.find(x=>x.id===id);if(!l)return;const n=askText('歌单名称',l.name);if(!n)return;l.name=n.slice(0,24);l.named=true;saveSoon();updateMusicUI();renderMuPanels();}
+function delList(id){const m=mstate(),k=m.lists.findIndex(l=>l.id===id);if(k<0)return;
+ if(m.lists.length<=1){window.toastr?.info?.('至少要保留一个歌单','iwas');return;}
+ const l=m.lists[k];let ok=true;try{ok=window.confirm(`删除歌单「${l.name}」？里面的 ${l.queue.length} 首歌也会一起移除。`);}catch(e){}
+ if(!ok)return;if(id===m.active)switchList(m.lists[k===0?1:0].id);
+ m.lists.splice(m.lists.findIndex(x=>x.id===id),1);saveSoon();updateMusicUI();renderMuPanels();}
+async function fetchPlaylist(pid){
+ const base=nApi();
+ if(base){try{const t=Date.now();
+   const [d,tr]=await Promise.all([jget(`${base}/playlist/detail?id=${pid}&timestamp=${t}${ckq()}`,15000).catch(()=>null),jget(`${base}/playlist/track/all?id=${pid}&limit=${QCAP}&offset=0&timestamp=${t}${ckq()}`,20000)]);
+   const songs=(tr?.songs||[]).map(nSong).filter(x=>x.id&&x.name);
+   if(songs.length)return{name:d?.playlist?.name||'',cover:bigPic(d?.playlist?.coverImgUrl)||songs[0].cover||'',songs:songs.slice(0,QCAP)};
+  }catch(e){console.warn('[iwas] playlist api',e);}}
+ try{const j=await jget(`${MT_N}&type=playlist&id=${pid}`,20000);
+  const songs=(Array.isArray(j)?j:[]).map(x=>{let id='';try{id=new URL(x.url,location.href).searchParams.get('id')||'';}catch(e){}return{id,name:x.name||x.title,artist:nmOf(x.artist||x.author),cover:safeUrl(x.pic),picId:'',api:'netease-gd'};}).filter(x=>x.id&&x.name);
+  if(songs.length)return{name:'',cover:songs[0].cover||'',songs:songs.slice(0,QCAP)};
+ }catch(e){console.warn('[iwas] playlist meting',e);}
+ return null;}
+async function fetchDaily(){
+ let why='';
+ if(nApi()&&nCk()){try{const j=await jget(`${nApi()}/recommend/songs?timestamp=${Date.now()}${ckq()}`,15000);const arr=j?.data?.dailySongs||j?.recommend||[];const songs=arr.map(nSong).filter(x=>x.id&&x.name);if(songs.length)return{songs:songs.slice(0,QCAP),fallback:false};why='登录可能已失效';}catch(e){console.warn('[iwas] daily',e);why='接口没有响应';}}
+ else why='还没设置接口和登录凭证';
+ const r=await fetchPlaylist('19723756');
+ return r?{songs:r.songs,fallback:true,why}:{songs:[],fallback:true,why};}
+async function dailyAction(force){unlock();if(mu.dailyBusy)return;const m=mstate();let l=m.lists.find(x=>x.daily);
+ if(!force&&l&&l.date===todayStr()&&l.queue.length){if(m.active===l.id)toggleMusic();else{switchList(l.id);playIdx(0);}return;}
+ mu.dailyBusy=true;mu.msg='正在获取每日推荐…';updateMusicUI();
+ const r=await fetchDaily().catch(()=>null);mu.dailyBusy=false;mu.msg='';
+ if(!r||!r.songs.length){updateMusicUI();window.toastr?.warning?.('没取到每日推荐，检查网络，或在歌单里填好接口和登录凭证','iwas');return;}
+ if(!l){l={id:'daily',name:'每日推荐',cover:'',idx:0,queue:[],daily:true};m.lists.unshift(l);}
+ l.queue.length=0;l.queue.push(...r.songs);l.date=todayStr();l.fallback=!!r.fallback;l.idx=0;
+ if(m.active===l.id){m.idx=0;stopPlay();}else switchList(l.id);
+ saveSoon();updateMusicUI();renderMuPanels();playIdx(0);
+ window.toastr?.[r.fallback?'info':'success']?.(r.fallback?`${r.why}，先用「飙升榜」代替每日推荐`:`已载入今日推荐 ${r.songs.length} 首`,'iwas');}
+function importFrom(el){const root=el?.closest?.('.iw-mu'),inp=root?.querySelector('.iw-mu-imp');if(inp)mu.imp=inp.value;
+ const pid=parsePlId(mu.imp);if(!pid){mu.impMsg='没认出歌单，请粘贴网易云的歌单链接或歌单 ID';renderMuPanels();return;}
+ unlock();return importPlaylist(pid);}
+async function importPlaylist(pid,intoId){if(mu.impBusy)return;mu.impBusy=true;mu.impMsg='导入中，歌多的话要等一会儿…';renderMuPanels();
+ const r=await fetchPlaylist(pid).catch(()=>null);mu.impBusy=false;
+ if(!r){mu.impMsg=nApi()?'导入失败：你的接口没有返回歌曲，检查地址是否可用，或歌单是否设为隐私':'导入失败：公共接口暂时不可用，可以在下面「网易云账号 · 接口」填你自己的接口地址再试';renderMuPanels();return;}
+ const m=mstate();let l=intoId?m.lists.find(x=>x.id===intoId):m.lists.find(x=>x.src===pid&&!x.daily);
+ if(!l){l={id:'l'+Date.now().toString(36),name:r.name||`网易云歌单 ${pid.slice(-4)}`,cover:r.cover||'',idx:0,queue:[],src:pid};m.lists.push(l);}
+ else{if(r.name&&!l.named)l.name=r.name.slice(0,24);if(r.cover&&!l.coverCustom)l.cover=r.cover;l.src=pid;}
+ l.queue.length=0;l.queue.push(...r.songs);l.idx=0;
+ if(m.active===l.id){m.idx=0;stopPlay();}else switchList(l.id);
+ mu.imp='';mu.impMsg=`已导入「${l.name}」· ${r.songs.length} 首`;saveSoon();updateMusicUI();renderMuPanels();
+ window.toastr?.success?.(mu.impMsg,'iwas');}
+
 function musicAction(act,el){const k=act.split(':')[0],v=act.split(':').slice(1).join(':');
  switch(k){
   case 'search':musicSearch(el.closest('.iw-mu')?.querySelector('.iw-mu-q')?.value);break;
@@ -472,7 +624,19 @@ function musicAction(act,el){const k=act.split(':')[0],v=act.split(':').slice(1)
   case 'prev':stepMusic(-1);break;
   case 'next':stepMusic(1);break;
   case 'mode':{const m=mstate();m.mode=((m.mode||0)+1)%4;saveSoon();updateMusicUI();window.toastr?.info?.(MODES[m.mode],'iwas');break;}
-  case 'queue':mu.showQ=!mu.showQ;if(mu.showQ)mu.showRes=false;renderMuPanels();break;
+  case 'queue':mu.showQ=!mu.showQ;if(mu.showQ){mu.showRes=false;mu.qView='songs';}renderMuPanels();break;
+  case 'lists':{if(mu.showQ&&mu.qView==='lists')mu.showQ=false;else{mu.showQ=true;mu.qView='lists';mu.showRes=false;}renderMuPanels();if(mu.showQ)setTimeout(()=>muRoot()?.querySelector('.iw-mu-queue')?.scrollIntoView({block:'center',behavior:'smooth'}),30);break;}
+  case 'view':mu.qView=v==='lists'?'lists':'songs';renderMuPanels();break;
+  case 'daily':dailyAction(false);break;
+  case 'import':importFrom(el);break;
+  case 'swl':switchList(v,true);break;
+  case 'cover':pickImage('plist:'+v);break;
+  case 'ren':renameList(v);break;
+  case 'dell':delList(v);break;
+  case 'newl':newListPrompt();break;
+  case 'refl':{const l=mstate().lists.find(x=>x.id===v);if(!l)break;if(l.daily)dailyAction(true);else if(l.src)importPlaylist(l.src,l.id);break;}
+  case 'acc':muKeepForm(el.closest('.iw-mu-queue'));mu.showAcc=!mu.showAcc;renderMuPanels();break;
+  case 'accsave':{const q=el.closest('.iw-mu-queue'),a=q?.querySelector('.iw-mu-fapi'),c=q?.querySelector('.iw-mu-fck'),m=mstate();m.api=(a?.value||'').trim().replace(/\/+$/,'');m.cookie=(c?.value||'').trim();mu.fapi=m.api;mu.fck=m.cookie;save();renderMuPanels();window.toastr?.success?.('已保存','iwas');break;}
  }}
 function onMusicFail(){mu.fails++;mu.loading=false;mu.playing=false;mu.msg='播放失败';updateMusicUI();if(mu.fails<3&&mstate().queue.length>1)setTimeout(()=>stepMusic(1),600);}
 function initMusic(){
@@ -505,6 +669,8 @@ function bind(){
   const mua=e.target.closest('[data-mu]');if(mua){musicAction(mua.dataset.mu,mua);return;}
   if(e.target.closest('[data-fitauto]')){const f=settings().dockFit;f.auto=f.auto===false;save();fitDock();renderPanel();return;}
   if(e.target.closest('[data-fitnow]')){fitDock();window.toastr?.info?.(fitText(),'iwas');return;}
+  const bks=e.target.closest('[data-bks]');if(bks){const id=bks.dataset.bks;bkSel[id]=bkSel[id]?0:1;bks.classList.toggle('on',!!bkSel[id]);bks.setAttribute('aria-checked',!!bkSel[id]);return;}
+  const bka=e.target.closest('[data-bk]');if(bka){backupAction(bka.dataset.bk);return;}
   const wpk=e.target.closest('[data-wgpick]');if(wpk){const b=findBlock(selId);if(b){b.wg=wpk.dataset.wgpick==='live'?'':wpk.dataset.wgpick;touched();renderPanel();}return;}
   const wga=e.target.closest('[data-wga]');if(wga){widgetAction(wga.dataset.wga);return;}
   const hb=e.target.closest('[data-hb]');if(hb){const h=settings().hide,k=hb.dataset.hb+'Btn';h[k]=!h[k];save();applyHide();hb.classList.toggle('on',h[k]);hb.setAttribute('aria-checked',h[k]);return;}
@@ -564,8 +730,8 @@ function bind(){
   if(t.dataset?.fr){const v=Number(t.value);settings().dockFit.extra=v;const o=$('[data-fv]');if(o)o.textContent=v;saveSoon();fitDock();}
   if(t.dataset?.ff){settings().dockFit.sel=t.value;saveSoon();fitDock();}
   if(t.dataset?.hf){settings()[t.dataset.hf]=t.value;saveSoon();applyHead();renderEditorFrame();}});
- document.addEventListener('change',e=>{if(e.target.id==='iw-wg-file'){const f=e.target.files?.[0];e.target.value='';if(f)f.text().then(importWidgets).catch(()=>window.toastr?.error?.('文件读取失败','iwas'));return;}if(e.target.id==='iw-image-input'){handleImage(e.target.files?.[0]);e.target.value='';}if(e.target.classList?.contains('iw-mu-range')){const dur=isFinite(au.duration)?au.duration:0;if(dur&&au.dataset.real==='1')au.currentTime=dur*e.target.value/1000;mu.seeking=false;updateProgress();}});
- document.addEventListener('keydown',e=>{if(e.target.classList?.contains('iw-mu-q')&&e.key==='Enter'){e.preventDefault();musicSearch(e.target.value);return;}if(e.target.id==='iw-search-input'&&e.key==='Enter'){e.preventDefault();if(results.length)jump(e.shiftKey?active-1:active+1);}if(e.key==='Escape'){panel('sidebar',false);panel('manager',false);}});
+ document.addEventListener('change',e=>{if(e.target.id==='iw-bk-file'){const f=e.target.files?.[0];e.target.value='';if(f)f.text().then(bkImport).catch(()=>window.toastr?.error?.('文件读取失败','iwas'));return;}if(e.target.id==='iw-wg-file'){const f=e.target.files?.[0];e.target.value='';if(f)f.text().then(importWidgets).catch(()=>window.toastr?.error?.('文件读取失败','iwas'));return;}if(e.target.id==='iw-image-input'){handleImage(e.target.files?.[0]);e.target.value='';}if(e.target.classList?.contains('iw-mu-range')){const dur=isFinite(au.duration)?au.duration:0;if(dur&&au.dataset.real==='1')au.currentTime=dur*e.target.value/1000;mu.seeking=false;updateProgress();}});
+ document.addEventListener('keydown',e=>{if(e.target.classList?.contains('iw-mu-q')&&e.key==='Enter'){e.preventDefault();musicSearch(e.target.value);return;}if(e.target.classList?.contains('iw-mu-imp')&&e.key==='Enter'){e.preventDefault();importFrom(e.target);return;}if(e.target.id==='iw-search-input'&&e.key==='Enter'){e.preventDefault();if(results.length)jump(e.shiftKey?active-1:active+1);}if(e.key==='Escape'){panel('sidebar',false);panel('manager',false);}});
  document.addEventListener('focusin',e=>{if(e.target.id==='iw-search-input'&&resDismissed){resDismissed=false;renderResults();}});
  document.addEventListener('pointerdown',dragStart,{passive:false});
  document.addEventListener('pointermove',dragMove,{passive:false});
@@ -577,7 +743,7 @@ function init(){if(initialized)return;initialized=true;initMusic();ensure();moun
  if(observer)observer.disconnect();
  const chat=$('#chat');
  if(chat){let t=null;observer=new MutationObserver(()=>{if(t)clearTimeout(t);t=setTimeout(()=>{if(!chat.isConnected)return;observer.disconnect();try{applyAvatars();applyQuoteToMessages();}catch(error){console.warn('[iwas] chat decoration skipped',error);}finally{if(chat.isConnected)observer.observe(chat,{childList:true,subtree:true});}},450);});observer.observe(chat,{childList:true,subtree:true});}
- console.log('[iwas] v0.4.11 loaded');
+ console.log('[iwas] v0.5.0 loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
