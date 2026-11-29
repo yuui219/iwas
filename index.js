@@ -118,7 +118,7 @@ function ensure(){
     <button class="iw-module" data-view-open="css"><span class="iw-module-icon">${icon('code')}</span><span><b>界面 CSS</b><small>编辑 · 保存 · 切换</small></span>${icon('chev')}</button>
     <button class="iw-module" data-view-open="widget"><span class="iw-module-icon">${icon('grid')}</span><span><b>自定义小组件</b><small>文字 · CSS · 存档 · 导出导入</small></span>${icon('chev')}</button>
     <button class="iw-module" data-view-open="hide"><span class="iw-module-icon">${icon('menu')}</span><span><b>隐藏菜单按钮</b><small>魔法棒 · 主菜单 · 自选隐藏</small></span>${icon('chev')}</button>
-    <button class="iw-module" data-view-open="keepalive"><span class="iw-module-icon">${icon('shield')}</span><span><b>保活</b><small>切后台不断连 · 卡住自动处理 · 时间线</small></span>${icon('chev')}</button>
+    <button class="iw-module" data-view-open="keepalive"><span class="iw-module-icon">${icon('shield')}</span><span><b>保活</b><small>切后台不断连 · 卡住自动处理 · 日志</small></span>${icon('chev')}</button>
     <button class="iw-module" data-view-open="backup"><span class="iw-module-icon">${icon('swap')}</span><span><b>整套配置备份</b><small>导出 · 导入 · 换机一键恢复</small></span>${icon('chev')}</button>
    </div>
    <div class="iw-label-s" style="margin-top:18px">THEME · 外观</div>
@@ -140,7 +140,7 @@ function ensure(){
    <p class="iw-hint" id="iw-ka-desc"></p>
    <div class="iw-label-s" style="margin-top:26px">STATUS · 상태</div>
    <div class="iw-stat"><span>숨소리<em>声音通道</em></span><b id="iw-ka-a">—</b></div><div class="iw-stat"><span>아직 여기<em>存活信号</em></span><b id="iw-ka-w">—</b></div><div class="iw-stat"><span>연결<em>服务器连接</em></span><b id="iw-ka-n">—</b></div><div class="iw-stat"><span>멈춤 / 재시작 / 먹통<em>挂起 / 重载 / 卡死</em></span><b id="iw-ka-c">0 / 0 / 0</b></div>
-   <div class="iw-label-s" style="margin-top:26px">LOG · 时间线</div>
+   <div class="iw-label-s" data-ka="logtoggle" style="margin-top:26px;cursor:pointer">LOG · 日志 <span id="iw-ka-arrow">▸</span></div>
    <pre class="iw-ka-log" id="iw-ka-log">（暂无记录）</pre>
    <div class="iw-seg"><button data-ka="logtoggle" id="iw-ka-lt">펼치기 · 展开</button><button data-ka="copy">复制日志</button><button data-ka="clear">清空</button><button data-ka="restart">重启保活</button></div></section>
   <section class="iw-view" data-view="backup" hidden>${sub('', '整套配置备份','settings')}<p class="iw-hint">把 iwas 的设置打包成一个文件，换手机、重装酒馆或备份时一键恢复。先勾选要包含的内容（打开＝包含）。</p><div id="iw-bk-body"></div></section>
@@ -209,7 +209,7 @@ const PATCH_CSS=`
 .iw-edit-mod .iw-module{pointer-events:none}
 #iwas-sidebar .iw-recent,#iwas-sidebar .iw-side-scroll,#iwas-sidebar .iw-ka-log{scrollbar-width:none;-ms-overflow-style:none}
 #iwas-sidebar .iw-recent::-webkit-scrollbar,#iwas-sidebar .iw-side-scroll::-webkit-scrollbar,#iwas-sidebar .iw-ka-log::-webkit-scrollbar{display:none;width:0;height:0}
-#iwas-sidebar .iw-ka-log{max-height:94px;overflow:hidden}
+#iwas-sidebar .iw-ka-log{max-height:44px;overflow:hidden}
 #iwas-sidebar .iw-ka-log.open{max-height:300px;overflow:auto}
 .iw-stat span em{font-style:normal;margin-left:7px;font-size:10px;opacity:.5;letter-spacing:.5px}
 .iw-block .iw-card-cap{background:linear-gradient(transparent,rgba(0,0,0,var(--k-mask,.66)))!important}
@@ -833,7 +833,7 @@ function kaRender(){const v=$('[data-view="keepalive"]');if(!v||v.hidden)return;
  Object.keys(KA_DESC).forEach(k=>$('#iw-ka-a-'+k)?.classList.toggle('active',c.action===k));
  put('iw-ka-desc',KA_DESC[c.action]||'');
  const box=$('#iw-ka-log');if(box){const t=KP.logs.length?KP.logs.join('\n'):'（暂无记录）';box.classList.toggle('open',KP.logOpen);if(box.textContent!==t){const atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-8;box.textContent=t;if(atEnd||!KP.logOpen)box.scrollTop=box.scrollHeight;}else if(!KP.logOpen)box.scrollTop=box.scrollHeight;}
- const lt=$('#iw-ka-lt');if(lt){const tx=KP.logOpen?'접기 · 收起':'펼치기 · 展开';if(lt.textContent!==tx)lt.textContent=tx;}}
+ const ar=$('#iw-ka-arrow');if(ar)ar.textContent=KP.logOpen?'▾':'▸';const lt=$('#iw-ka-lt');if(lt){const tx=KP.logOpen?'접기 · 收起':'펼치기 · 展开';if(lt.textContent!==tx)lt.textContent=tx;}}
 function kaCopy(){const text=KP.logs.join('\n'),ok=()=>window.toastr?.success?.('日志已复制','iwas'),
  fb=()=>{try{const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();ok();}catch(e){}};
  try{navigator.clipboard.writeText(text).then(ok,fb);}catch(e){fb();}}
