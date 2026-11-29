@@ -469,3 +469,11 @@ body.iw-hide-optbtn #options_button{display:none!important}
 .iw-ka-log{margin:2px 0 12px;max-height:220px;overflow:auto;padding:12px 14px;border-radius:18px;background:var(--soft);color:var(--mute);font:inherit;font-size:10.5px;line-height:1.8;white-space:pre-wrap;word-break:break-all}
 .iw-mu-cp{margin:8px 0 4px;padding:8px 4px 6px;border:1px dashed var(--line);border-radius:16px}
 .iw-mu-cp .iw-mu-srcs{padding:0 4px}
+
+/* ===== v0.5.2 · 设置页功能框更紧凑 ===== */
+.iw-module-list{gap:9px}
+.iw-module{padding:9px 14px;gap:12px;border-radius:20px}
+.iw-module-icon{width:34px;height:34px;border-radius:12px}
+.iw-module-icon svg{width:17px;height:17px}
+.iw-module>span:nth-child(2){gap:1px}
+.iw-module small{margin-top:0;line-height:1.3}
