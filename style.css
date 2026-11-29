@@ -339,7 +339,7 @@ body.iwas-dark #iwas-sidebar,body.iwas-dark #iwas-manager{--bg:#121213;--soft:#2
  position:sticky!important;top:0!important;box-sizing:border-box;display:flex;align-items:center;
  width:var(--dk-w)!important;max-width:100%!important;
  height:var(--dk-h)!important;min-height:var(--dk-h)!important;max-height:var(--dk-h)!important;
- margin:var(--dk-mt) auto var(--dk-mb)!important;padding:4px 8px!important;gap:8px!important;
+ margin:calc(var(--dk-mt) + var(--dk-auto,0px)) auto var(--dk-mb)!important;top:var(--dk-auto,0px)!important;padding:4px 8px!important;gap:8px!important;
  background:var(--card);border:0!important;border-bottom:1px solid var(--line)!important;border-radius:var(--dk-r)!important;box-shadow:none!important}
 #iwas-top-dock .iw-tool{width:var(--dk-t)!important;height:var(--dk-t)!important;flex:0 0 var(--dk-t)!important;border-radius:50%;background:var(--soft);color:var(--mute);overflow:hidden}
 #iwas-top-dock .iw-tool svg{width:calc(var(--dk-t)*.52);height:calc(var(--dk-t)*.52);stroke-width:1.4}

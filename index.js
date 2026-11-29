@@ -25,10 +25,10 @@ function defaultLayout(){return [
  {id:'gallery',type:'gallery',title:'FRAGMENTS',imgs:[IMGS[3],IMGS[4],IMGS[5]],size:'full'},
  {id:'widget',type:'widget',title:'WIDGET',size:'full'}
 ];}
-const defaults={headerAvatar:'',headerTitle:'𝗹𝗼𝘃𝗲 𝘂 - ⩊ - 𝗮𝗻𝘆𝘂𝗲',headerSub:'★ :☆あぃしてる :★',recentPeople:[],avatarProfiles:[{name:'默认',char:'',user:''}],activeAvatar:0,quote:{mode:'three',colors:['#d58ca7','#a58acb','#83a9c5'],keepDeco:true,enabled:true},cssProfiles:[],activeCss:0,customCss:'',widgetText:'',widgetCss:'',theme:'light',headScale:1,footScale:1,quoteProfiles:[],dock:{placeholder:'搜索正文聊天记录…',iconL:'sparkle',iconR:'chatheart',imgL:'',imgR:'',h:38,w:100,mt:0,mb:0,r:0},widgetProfiles:[],hide:{wandBtn:false,optBtn:false,wand:[],opt:[]},music:{queue:[],idx:0,mode:0,src:'netease-gd'}};
+const defaults={headerAvatar:'',headerTitle:'𝗹𝗼𝘃𝗲 𝘂 - ⩊ - 𝗮𝗻𝘆𝘂𝗲',headerSub:'★ :☆あぃしてる :★',recentPeople:[],avatarProfiles:[{name:'默认',char:'',user:''}],activeAvatar:0,quote:{mode:'three',colors:['#d58ca7','#a58acb','#83a9c5'],keepDeco:true,enabled:true},cssProfiles:[],activeCss:0,customCss:'',widgetText:'',widgetCss:'',theme:'light',headScale:1,footScale:1,quoteProfiles:[],dock:{placeholder:'搜索正文聊天记录…',iconL:'sparkle',iconR:'chatheart',imgL:'',imgR:'',h:38,w:100,mt:0,mb:0,r:0},dockFit:{auto:true,extra:0,sel:''},widgetProfiles:[],hide:{wandBtn:false,optBtn:false,wand:[],opt:[]},music:{queue:[],idx:0,mode:0,src:'netease-gd'}};
 function settings(){const c=ctx();c.extensionSettings ||= {};c.extensionSettings[ID] ||= {};const s=c.extensionSettings[ID];for(const [k,v] of Object.entries(defaults))if(s[k]===undefined)s[k]=structuredClone(v);if(!Array.isArray(s.layout)||!s.layout.length||(s.layoutVer||0)<2){s.layout=defaultLayout();s.layoutVer=3;}
  else if((s.layoutVer||0)<3){s.layout.forEach(b=>{if(b.type==='carousel')b.type='music';if(b.type==='switcher'){b.title='';b.sub='';}if(b.id==='avatars'||b.id==='quote')b.size='half';});s.layoutVer=3;}
- if(!Array.isArray(s.widgetProfiles))s.widgetProfiles=[];if(!s.hide||typeof s.hide!=='object')s.hide=structuredClone(defaults.hide);for(const k of ['wand','opt'])if(!Array.isArray(s.hide[k]))s.hide[k]=[];
+ if(!Array.isArray(s.widgetProfiles))s.widgetProfiles=[];if(!s.dockFit||typeof s.dockFit!=='object')s.dockFit=structuredClone(defaults.dockFit);if(typeof s.dockFit.extra!=='number')s.dockFit.extra=0;if(typeof s.dockFit.sel!=='string')s.dockFit.sel='';if(!s.hide||typeof s.hide!=='object')s.hide=structuredClone(defaults.hide);for(const k of ['wand','opt'])if(!Array.isArray(s.hide[k]))s.hide[k]=[];
  const mm=s.music;if(!Array.isArray(mm.queue))mm.queue=[];if(!(mm.idx>=0&&mm.idx<mm.queue.length))mm.idx=0;if(![0,1,2,3].includes(mm.mode))mm.mode=0;if(!mm.src)mm.src='netease-gd';
  return s;}
 function save(){try{ctx().saveSettingsDebounced?.();}catch(e){console.warn('[iwas] save settings',e);}}
@@ -122,7 +122,7 @@ function dockIconHTML(d,side){const im=safeUrl(d['img'+side]);return im?`<img sr
 function applyDock(){const bar=$('#'+ROOT);if(!bar)return;const d=dockCfg(),st=bar.style;
  st.setProperty('--dk-h',clampN(d.h,28,64,38)+'px');st.setProperty('--dk-w',clampN(d.w,50,100,100)+'%');st.setProperty('--dk-mt',clampN(d.mt,0,24,0)+'px');st.setProperty('--dk-mb',clampN(d.mb,-12,24,0)+'px');st.setProperty('--dk-r',clampN(d.r,0,32,0)+'px');
  const inp=$('#iw-search-input');if(inp){const ph=d.placeholder||'';if(inp.getAttribute('placeholder')!==ph)inp.setAttribute('placeholder',ph);}
- [['[data-open="sidebar"]','L'],['[data-open="manager"]','R']].forEach(([sel,side])=>{const b=$(sel,bar);if(!b)return;const key=(safeUrl(d['img'+side])||'')+'|'+d['icon'+side];if(b.dataset.k!==key){b.dataset.k=key;b.innerHTML=dockIconHTML(d,side);}});}
+ [['[data-open="sidebar"]','L'],['[data-open="manager"]','R']].forEach(([sel,side])=>{const b=$(sel,bar);if(!b)return;const key=(safeUrl(d['img'+side])||'')+'|'+d['icon'+side];if(b.dataset.k!==key){b.dataset.k=key;b.innerHTML=dockIconHTML(d,side);}});fitDock();}
 function renderSettings(){const t=settings().theme;$$('[data-theme]').forEach(b=>b.classList.toggle('active',b.dataset.theme===t));}
 function applyScales(){const s=settings();const h=$('#iw-head'),f=$('.iw-foot');if(h)h.style.zoom=(Number(s.headScale)||1)===1?'':s.headScale;if(f)f.style.zoom=(Number(s.footScale)||1)===1?'':s.footScale;}
 function applyHead(){applyScales();const s=settings();const t=$('#iw-head-title'),u=$('#iw-head-sub');if(t)t.textContent=s.headerTitle||'';if(u)u.textContent=s.headerSub||'';applyHeaderAvatar();}
@@ -156,7 +156,7 @@ function renderPanel(){const box=$('#iw-block-panel');if(!box)return;
  if(selId==='dock'){const d=dockCfg();
   const pick=side=>`<div class="iw-icon-pick">${DOCK_ICONS.map(n=>`<button data-dockicon="${side}:${n}" class="${!safeUrl(d['img'+side])&&d['icon'+side]===n?'on':''}">${icon(n)}</button>`).join('')}</div><div class="iw-slot-row" style="margin-top:8px"><button class="iw-slot-thumb" data-img="dock:${side}" ${bgImg(d['img'+side])}>${safeUrl(d['img'+side])?'':icon('image')}</button><button class="iw-slot-btn" style="margin-top:0" data-img="dock:${side}">${icon('image')}从相册上传自定义图标</button>${safeUrl(d['img'+side])?`<button class="iw-slot-btn" style="margin-top:0;width:auto;padding:9px 12px" data-dockclear="${side}">清除</button>`:''}</div>`;
   const rng=(k,label,min,max,unit)=>`<label class="iw-label">${label} <b data-dv="${k}">${d[k]}</b>${unit}</label><input type="range" data-dr="${k}" min="${min}" max="${max}" step="1" value="${d[k]}">`;
-  box.innerHTML=`<div class="iw-panel"><b>顶部搜索栏</b><label class="iw-label">搜索框占位文案</label><input data-df="placeholder" value="${esc(d.placeholder)}" placeholder="搜索正文聊天记录…"><label class="iw-label">左侧图标（点击侧边栏）</label>${pick('L')}<label class="iw-label">右侧图标（点击聊天记录管理）</label>${pick('R')}${rng('h','高度',28,64,'px')}${rng('w','宽度',50,100,'%')}${rng('mt','上方间距',0,24,'px')}${rng('mb','下方间距（负数可贴紧下方内容）',-12,24,'px')}${rng('r','圆角',0,32,'px')}<button class="iw-slot-btn" data-dockreset>恢复顶部栏默认</button></div>`;return;}
+  box.innerHTML=`<div class="iw-panel"><b>顶部搜索栏</b><label class="iw-label">搜索框占位文案</label><input data-df="placeholder" value="${esc(d.placeholder)}" placeholder="搜索正文聊天记录…"><label class="iw-label">左侧图标（点击侧边栏）</label>${pick('L')}<label class="iw-label">右侧图标（点击聊天记录管理）</label>${pick('R')}${rng('h','高度',28,64,'px')}${rng('w','宽度',50,100,'%')}${rng('mt','上方间距',0,24,'px')}${rng('mb','下方间距（负数可贴紧下方内容）',-12,24,'px')}${rng('r','圆角',0,32,'px')}${fitPanelHTML()}<button class="iw-slot-btn" data-dockreset>恢复顶部栏默认</button></div>`;return;}
  if(selId==='head'){const s=settings();box.innerHTML=`<div class="iw-panel"><b>顶部名片</b><label class="iw-label">主标题</label><input data-hf="headerTitle" value="${esc(s.headerTitle)}"><label class="iw-label">副标题</label><input data-hf="headerSub" value="${esc(s.headerSub)}"><button class="iw-slot-btn" data-img="head">${icon('image')}从相册更换头像</button><label class="iw-label">顶部名片大小 ${Math.round((Number(s.headScale)||1)*100)}%</label><div class="iw-seg"><button data-hscale="head:-1">缩小</button><button data-hscale="head:1">放大</button><button data-hscale="head:0">重置</button></div><label class="iw-label">底部栏大小 ${Math.round((Number(s.footScale)||1)*100)}%</label><div class="iw-seg"><button data-hscale="foot:-1">缩小</button><button data-hscale="foot:1">放大</button><button data-hscale="foot:0">重置</button></div></div>`;return;}
  const b=findBlock(selId);if(!b){box.innerHTML='';return;}
  const fixed=FIXED.includes(b.type);const hasImg=['image','text','avatars','quote'].includes(b.type);
@@ -334,6 +334,27 @@ function widgetAction(act){const k=act.split(':')[0],v=Number(act.split(':')[1])
   case 'importFile':$('#iw-wg-file')?.click();break;
   case 'importPaste':{const t=$('#iw-wg-paste');if(!t.value.trim()){window.toastr?.info?.('先把导出的代码粘贴进来','iwas');break;}importWidgets(t.value);t.value='';break;}
  }}
+/* ---------- 顶栏自适应：自动避开美化的顶栏 ---------- */
+const FIT_SKIP=new Set([ROOT,SIDE,MANAGER,BACK,'iw-search-results','chat','form_sheld','send_form']);
+let fitCur=0,fitInfo=null;
+const elName=el=>el.tagName.toLowerCase()+(el.id?'#'+el.id:'')+(el.classList[0]?'.'+el.classList[0]:'');
+function fitScan(sel){const out=[];
+ if(sel){try{$$(sel).forEach(el=>{const r=el.getBoundingClientRect();if(r.width>0&&r.height>0)out.push({el,b:r.bottom});});}catch(e){}return out;}
+ const roots=new Set([...document.body.children,...Array.from($('#sheld')?.children||[])]);
+ roots.forEach(el=>{if(!(el instanceof HTMLElement)||FIT_SKIP.has(el.id))return;const cs=getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden'||Number(cs.opacity)<.05)return;
+  if(!['fixed','absolute','sticky'].includes(cs.position)&&el.id!=='top-bar')return;
+  const r=el.getBoundingClientRect();if(r.width<innerWidth*.5||r.height<14||r.height>260||r.top>70||r.bottom<8||r.bottom>innerHeight*.45)return;out.push({el,b:r.bottom});});
+ return out;}
+function fitText(){const f=settings().dockFit;if(f.auto===false)return '自动避让已关闭'+(f.extra?`，仅应用手动补偿 ${f.extra}px`:'');return fitInfo?`检测到 ${fitInfo.name}，底边 ${fitInfo.bottom}px；这条已下移 ${fitCur}px`:'没检测到会盖住这条的美化顶栏'+(f.extra?`；手动补偿 ${f.extra}px`:'');}
+function fitDock(){const bar=$('#'+ROOT);if(!bar)return;const f=settings().dockFit,r0=bar.getBoundingClientRect();if(!(r0.height>0))return;
+ let auto=0;fitInfo=null;
+ if(f.auto!==false){const c=fitScan(String(f.sel||'').trim());if(c.length){const m=c.reduce((a,b)=>b.b>a.b?b:a);auto=Math.max(0,Math.round(m.b-(r0.top-fitCur)));fitInfo={name:elName(m.el),bottom:Math.round(m.b)};}}
+ const v=clampN(Math.round(auto+clampN(f.extra,-40,120,0)),0,220,0);
+ if(v!==fitCur||!bar.style.getPropertyValue('--dk-auto')){fitCur=v;bar.style.setProperty('--dk-auto',v+'px');}
+ const o=$('#iw-fit-info');if(o)o.textContent=fitText();}
+function fitPanelHTML(){const f=settings().dockFit,on=f.auto!==false;
+ return `<div class="iw-field iw-switch-row" style="margin-top:16px"><span><b class="iw-fl">自动避开美化顶栏</b><small>换美化后，自动把这条下移到美化顶栏下面，不再被盖住一半</small></span><div class="iw-tgl${on?' on':''}" role="switch" aria-checked="${on}" tabindex="0" data-fitauto><i></i></div></div><label class="iw-label">手动补偿 <b data-fv>${f.extra}</b>px（正数下移，负数上移）</label><input type="range" data-fr="extra" min="-40" max="120" step="1" value="${f.extra}"><label class="iw-label">指定美化顶栏（可选，CSS 选择器）</label><input data-ff="sel" value="${esc(f.sel)}" placeholder="例如 #top-bar，留空＝自动识别"><p class="iw-hint" id="iw-fit-info" style="margin:8px 2px 0">${esc(fitText())}</p><button class="iw-slot-btn" data-fitnow>重新检测</button>`;}
+function startFit(){let t=null;const d=()=>{clearTimeout(t);t=setTimeout(fitDock,150);};window.addEventListener('resize',d);window.addEventListener('orientationchange',d);window.visualViewport?.addEventListener('resize',d);[300,1200,3000,6000].forEach(ms=>setTimeout(fitDock,ms));try{new MutationObserver(d).observe(document.head,{childList:true,subtree:true,characterData:true});}catch(e){}setInterval(()=>{if(!document.hidden)fitDock();},2500);}
 /* ---------- 隐藏菜单 / 魔法棒按钮 ---------- */
 const HIDE_SEL={wand:'#extensionsMenu .list-group-item, #extensionsMenu a',opt:'#options a'};
 function hideItems(g){const seen=new Set(),out=[];const els=$$(HIDE_SEL[g]);els.forEach(el=>{if(els.some(o=>o!==el&&el.contains(o)))return;const label=(el.textContent||'').replace(/\s+/g,' ').trim().slice(0,40);if(!label)return;const key=el.id?('#'+el.id):('t:'+label);if(seen.has(key))return;seen.add(key);out.push({el,key,label});});return out;}
@@ -482,6 +503,8 @@ function bind(){
    if(e.target.closest('[data-docksel]')){select('dock');return;}
    if(e.target.closest('[data-headsel]')){if(imgEl&&selId==='head'){pickImage('head');return;}select('head');return;}return;}
   const mua=e.target.closest('[data-mu]');if(mua){musicAction(mua.dataset.mu,mua);return;}
+  if(e.target.closest('[data-fitauto]')){const f=settings().dockFit;f.auto=f.auto===false;save();fitDock();renderPanel();return;}
+  if(e.target.closest('[data-fitnow]')){fitDock();window.toastr?.info?.(fitText(),'iwas');return;}
   const wpk=e.target.closest('[data-wgpick]');if(wpk){const b=findBlock(selId);if(b){b.wg=wpk.dataset.wgpick==='live'?'':wpk.dataset.wgpick;touched();renderPanel();}return;}
   const wga=e.target.closest('[data-wga]');if(wga){widgetAction(wga.dataset.wga);return;}
   const hb=e.target.closest('[data-hb]');if(hb){const h=settings().hide,k=hb.dataset.hb+'Btn';h[k]=!h[k];save();applyHide();hb.classList.toggle('on',h[k]);hb.setAttribute('aria-checked',h[k]);return;}
@@ -514,7 +537,7 @@ function bind(){
   if(e.target.closest('[data-widget-save]')){const s=settings();s.widgetText=$('#iw-widget-text').value;s.widgetCss=$('#iw-widget-css').value;save();renderWidgetStyle();renderHome();window.toastr?.success?.('小组件已保存','iwas');return;}
   const dki=e.target.closest('[data-dockicon]');if(dki){const [sd,nm]=dki.dataset.dockicon.split(':');const d=dockCfg();d['icon'+sd]=nm;d['img'+sd]='';save();applyDock();renderEditor();return;}
   const dkc=e.target.closest('[data-dockclear]');if(dkc){dockCfg()['img'+dkc.dataset.dockclear]='';save();applyDock();renderEditor();return;}
-  if(e.target.closest('[data-dockreset]')){settings().dock=structuredClone(defaults.dock);save();applyDock();renderEditor();return;}
+  if(e.target.closest('[data-dockreset]')){settings().dock=structuredClone(defaults.dock);settings().dockFit=structuredClone(defaults.dockFit);save();applyDock();renderEditor();return;}
   const th=e.target.closest('[data-theme]');if(th){settings().theme=th.dataset.theme;save();applyTheme();renderSettings();return;}
   if(e.target.closest('[data-layout-reset]')){if(confirm('恢复默认布局？自定义卡片会被清除。')){const s=settings();s.layout=defaultLayout();save();selId=null;renderHome();}return;}
   const add=e.target.closest('[data-add]');if(add){addBlock(add.dataset.add);return;}
@@ -538,6 +561,8 @@ function bind(){
   if(t.dataset?.bf){const b=findBlock(selId);if(b){b[t.dataset.bf]=t.dataset.bf==='img'?safeUrl(t.value):t.value;touched();}}
   if(t.dataset?.df){dockCfg()[t.dataset.df]=t.value;saveSoon();applyDock();renderEditorFrame();}
   if(t.dataset?.dr){const v=Number(t.value);dockCfg()[t.dataset.dr]=v;const o=$(`[data-dv="${t.dataset.dr}"]`);if(o)o.textContent=v;saveSoon();applyDock();renderEditorFrame();}
+  if(t.dataset?.fr){const v=Number(t.value);settings().dockFit.extra=v;const o=$('[data-fv]');if(o)o.textContent=v;saveSoon();fitDock();}
+  if(t.dataset?.ff){settings().dockFit.sel=t.value;saveSoon();fitDock();}
   if(t.dataset?.hf){settings()[t.dataset.hf]=t.value;saveSoon();applyHead();renderEditorFrame();}});
  document.addEventListener('change',e=>{if(e.target.id==='iw-wg-file'){const f=e.target.files?.[0];e.target.value='';if(f)f.text().then(importWidgets).catch(()=>window.toastr?.error?.('文件读取失败','iwas'));return;}if(e.target.id==='iw-image-input'){handleImage(e.target.files?.[0]);e.target.value='';}if(e.target.classList?.contains('iw-mu-range')){const dur=isFinite(au.duration)?au.duration:0;if(dur&&au.dataset.real==='1')au.currentTime=dur*e.target.value/1000;mu.seeking=false;updateProgress();}});
  document.addEventListener('keydown',e=>{if(e.target.classList?.contains('iw-mu-q')&&e.key==='Enter'){e.preventDefault();musicSearch(e.target.value);return;}if(e.target.id==='iw-search-input'&&e.key==='Enter'){e.preventDefault();if(results.length)jump(e.shiftKey?active-1:active+1);}if(e.key==='Escape'){panel('sidebar',false);panel('manager',false);}});
@@ -546,13 +571,13 @@ function bind(){
  document.addEventListener('pointermove',dragMove,{passive:false});
  document.addEventListener('pointerup',dragEnd);document.addEventListener('pointercancel',dragEnd);
 }
-function init(){if(initialized)return;initialized=true;initMusic();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyCss(settings().customCss);renderWidgetStyle();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
+function init(){if(initialized)return;initialized=true;initMusic();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyCss(settings().customCss);renderWidgetStyle();startFit();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
  const c=ctx();const ev=c.event_types||c.eventTypes;if(c.eventSource&&ev){['CHAT_CHANGED','MESSAGE_RECEIVED','MESSAGE_SENT','MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED'].forEach(k=>{if(ev[k])c.eventSource.on(ev[k],()=>{if(k==='CHAT_CHANGED'){rememberCurrent();renderHome();}renderManager();applyAvatars();applyQuoteToMessages();if($('#iw-search-input')?.value)search($('#iw-search-input').value);});});}
  try{watchAvatars();}catch(e){console.warn('[iwas] watchAvatars',e);}
  if(observer)observer.disconnect();
  const chat=$('#chat');
  if(chat){let t=null;observer=new MutationObserver(()=>{if(t)clearTimeout(t);t=setTimeout(()=>{if(!chat.isConnected)return;observer.disconnect();try{applyAvatars();applyQuoteToMessages();}catch(error){console.warn('[iwas] chat decoration skipped',error);}finally{if(chat.isConnected)observer.observe(chat,{childList:true,subtree:true});}},450);});observer.observe(chat,{childList:true,subtree:true});}
- console.log('[iwas] v0.4.10 loaded');
+ console.log('[iwas] v0.4.11 loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
