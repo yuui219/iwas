@@ -216,7 +216,8 @@ async function renderMgr(){const box=$('#iw-mgr-list');if(!box)return;renderMana
 function rememberCurrent(){const s=settings();const item=currentItem();if(item){s.recentPeople=(s.recentPeople||[]).filter(x=>!(x.type===item.type&&String(x.id)===String(item.id)));s.recentPeople.unshift(item);s.recentPeople=s.recentPeople.slice(0,12);save();}updateFoot();renderHome();}
 function clickNativeCharacter(type,id){const selectors=type==='group'?[`#group_list [data-group-id="${CSS.escape(String(id))}"]`,`#group_list .group_select[data-id="${CSS.escape(String(id))}"]`]:[`#rm_print [data-chid="${CSS.escape(String(id))}"]`,`#rm_print .character_select[data-chid="${CSS.escape(String(id))}"]`,`#character-list [data-chid="${CSS.escape(String(id))}"]`];for(const sel of selectors){const el=$(sel);if(el){el.click();return true;}}const opener=$('#rm_button');if(opener)opener.click();window.toastr?.info?.('已打开酒馆角色列表，请在原生列表中选择角色。','iwas');return false;}
 function renderManager(){const el=$('#iw-message-count');if(el)el.textContent=String(currentChat().length);}
-function renderResults(){const box=$('#iw-search-results');if(!box)return;const input=$('#iw-search-input');if(!results.length){box.hidden=!(input?.value.trim());box.innerHTML=input?.value.trim()?'<div class="iw-no-result">没有找到匹配内容</div>':'';return;}box.hidden=false;box.innerHTML=results.slice(0,80).map((r,i)=>`<button data-result="${i}"><b>${esc(r.name)}</b><small>第 ${r.index+1} 楼</small><span>${esc(r.preview)}</span></button>`).join('');}
+let resDismissed=false;
+function renderResults(){const box=$('#iw-search-results');if(!box)return;const input=$('#iw-search-input');if(!results.length){box.hidden=!(input?.value.trim());box.innerHTML=input?.value.trim()?'<div class="iw-no-result">没有找到匹配内容</div>':'';return;}box.hidden=false;box.innerHTML=results.slice(0,80).map((r,i)=>`<button data-result="${i}"><b>${esc(r.name)}</b><small>第 ${r.index+1} 楼</small><span>${esc(r.preview)}</span></button>`).join('');if(resDismissed)box.hidden=true;}
 function search(q){const v=String(q||'').trim().toLowerCase();results=[];active=-1;if(v)currentChat().forEach((m,i)=>{const t=msgText(m);if(t.toLowerCase().includes(v))results.push({index:i,name:m.name||(m.is_user?'我':'角色'),preview:t.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,100)});});active=results.length?0:-1;renderResults();}
 function jump(i){if(!results.length)return;active=(i+results.length)%results.length;const r=results[active];const el=$(`#chat .mes[mesid="${r.index}"]`)||$(`#chat .mes[data-mesid="${r.index}"]`);renderResults();if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('iw-flash');setTimeout(()=>el.classList.remove('iw-flash'),1500);}else window.toastr?.info?.(`第 ${r.index+1} 楼暂未加载到页面中。`,'iwas');}
 function hex2hsl(hex){let h=String(hex||'#aaaaaa').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const r=parseInt(h.slice(0,2),16)/255,g=parseInt(h.slice(2,4),16)/255,b=parseInt(h.slice(4,6),16)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let hh=0,ss=0;if(mx!==mn){const d=mx-mn;ss=l>.5?d/(2-mx-mn):d/(mx+mn);hh=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;hh*=60;}return[hh,ss*100,l*100];}
@@ -491,7 +492,7 @@ function bind(){
   const v=e.target.closest('[data-view-open]');if(v){view(v.dataset.viewOpen);return;}
   const back=e.target.closest('[data-back]');if(back){view(back.dataset.back||'home');return;}
   const im=e.target.closest('[data-img]');if(im){pickImage(im.dataset.img);return;}
-  const res=e.target.closest('[data-result]');if(res){jump(Number(res.dataset.result));return;}
+  const res=e.target.closest('[data-result]');if(res){jump(Number(res.dataset.result));resDismissed=true;renderResults();$('#iw-search-input')?.blur();return;}
   const native=e.target.closest('[data-open-native-chats]');if(native){const el=$('#past_chat')||$('#past_chat_button')||$('#chat-history-button');if(el)el.click();else window.toastr?.info?.('请从酒馆原生聊天记录入口切换聊天。','iwas');return;}
   const pick=e.target.closest('[data-pick-type]');if(pick){clickNativeCharacter(pick.dataset.pickType,pick.dataset.pickId);setTimeout(()=>{rememberCurrent();renderSwitcher();},650);return;}
   const chatPick=e.target.closest('[data-chat-value]');if(chatPick){const nat=$('#past_chat');if(nat?.tagName==='SELECT'){nat.value=chatPick.dataset.chatValue;nat.dispatchEvent(new Event('change',{bubbles:true}));setTimeout(renderSwitcher,500);}return;}
@@ -529,7 +530,7 @@ function bind(){
   const manager=e.target.closest('[data-manager]')?.dataset.manager;if(manager==='refresh')renderMgr();if(manager==='top')$('#chat')?.scrollTo({top:0,behavior:'smooth'});
  });
  document.addEventListener('input',e=>{const t=e.target;
-  if(t.id==='iw-search-input'){clearTimeout(timer);timer=setTimeout(()=>search(t.value),120);}
+  if(t.id==='iw-search-input'){resDismissed=false;clearTimeout(timer);timer=setTimeout(()=>search(t.value),120);}
   if(t.classList?.contains('iw-mu-q'))mu.q=t.value;
   if(t.classList?.contains('iw-mu-range')){mu.seeking=true;const dur=isFinite(au.duration)?au.duration:0;t.style.setProperty('--p',(t.value/10)+'%');const c=t.closest('.iw-mu')?.querySelector('.cur');if(c)c.textContent=ft(dur*t.value/1000);}
   if(t.dataset?.adj){const i=Number(t.dataset.adj.split(':')[0]),row=t.closest('.iw-color'),c=qCols();if(i>0&&c[i]&&c[i-1]){c[i].value=shiftHex(c[i-1].value,Number(row.querySelector('[data-adj$=":h"]').value),Number(row.querySelector('[data-adj$=":l"]').value));}}
@@ -540,6 +541,7 @@ function bind(){
   if(t.dataset?.hf){settings()[t.dataset.hf]=t.value;saveSoon();applyHead();renderEditorFrame();}});
  document.addEventListener('change',e=>{if(e.target.id==='iw-wg-file'){const f=e.target.files?.[0];e.target.value='';if(f)f.text().then(importWidgets).catch(()=>window.toastr?.error?.('文件读取失败','iwas'));return;}if(e.target.id==='iw-image-input'){handleImage(e.target.files?.[0]);e.target.value='';}if(e.target.classList?.contains('iw-mu-range')){const dur=isFinite(au.duration)?au.duration:0;if(dur&&au.dataset.real==='1')au.currentTime=dur*e.target.value/1000;mu.seeking=false;updateProgress();}});
  document.addEventListener('keydown',e=>{if(e.target.classList?.contains('iw-mu-q')&&e.key==='Enter'){e.preventDefault();musicSearch(e.target.value);return;}if(e.target.id==='iw-search-input'&&e.key==='Enter'){e.preventDefault();if(results.length)jump(e.shiftKey?active-1:active+1);}if(e.key==='Escape'){panel('sidebar',false);panel('manager',false);}});
+ document.addEventListener('focusin',e=>{if(e.target.id==='iw-search-input'&&resDismissed){resDismissed=false;renderResults();}});
  document.addEventListener('pointerdown',dragStart,{passive:false});
  document.addEventListener('pointermove',dragMove,{passive:false});
  document.addEventListener('pointerup',dragEnd);document.addEventListener('pointercancel',dragEnd);
@@ -550,7 +552,7 @@ function init(){if(initialized)return;initialized=true;initMusic();ensure();moun
  if(observer)observer.disconnect();
  const chat=$('#chat');
  if(chat){let t=null;observer=new MutationObserver(()=>{if(t)clearTimeout(t);t=setTimeout(()=>{if(!chat.isConnected)return;observer.disconnect();try{applyAvatars();applyQuoteToMessages();}catch(error){console.warn('[iwas] chat decoration skipped',error);}finally{if(chat.isConnected)observer.observe(chat,{childList:true,subtree:true});}},450);});observer.observe(chat,{childList:true,subtree:true});}
- console.log('[iwas] v0.4.9 loaded');
+ console.log('[iwas] v0.4.10 loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
