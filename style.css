@@ -404,3 +404,29 @@ body.iwas-dark .iw-mu-card.c{box-shadow:0 0 0 1px #ffffff30,0 8px 22px #00000050
 .iw-mu-card.c{border-color:#fff;box-shadow:0 0 0 1px #fff,0 8px 22px #0000001a}
 body.iwas-dark .iw-mu-card.c{border-color:#fff;box-shadow:0 0 0 1px #fff,0 8px 22px #00000050}
 .iw-mu-sq.img,.iw-mu-sq.img.main{box-shadow:none!important}
+
+/* ===== v0.4.9：小组件存档 / 导出导入 / 隐藏菜单按钮 ===== */
+.iw-x-hide{display:none!important}
+body.iw-hide-wandbtn #extensionsMenuButton{display:none!important}
+body.iw-hide-optbtn #options_button{display:none!important}
+#iw-wg-list{display:flex;flex-direction:column;gap:8px;margin-bottom:4px}
+#iw-wg-list .iw-qp{width:100%}
+#iwas-sidebar #iw-wg-list .iw-qp-main{flex:1;min-width:0;justify-content:flex-start;text-align:left}
+#iw-wg-list .iw-qp-main b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iw-wg-dot{flex:none;width:26px;height:26px;border-radius:10px;background:var(--soft);display:flex;align-items:center;justify-content:center}
+.iw-wg-dot svg{width:14px;height:14px}
+#iwas-sidebar .iw-qp-x svg{width:14px;height:14px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#iw-wg-paste{width:100%;min-height:90px;resize:vertical;border:1px solid var(--line);border-radius:14px;padding:11px;background:var(--card);color:var(--ink);font:12px/1.5 monospace;outline:0;box-sizing:border-box}
+.iw-seg+.iw-slot-btn{margin-top:10px}
+.iw-wg-pick{display:flex;flex-direction:column;gap:10px}
+.iw-wgp{border:1px solid var(--line);border-radius:20px;padding:12px 14px 14px;background:var(--bg);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.iw-wgp.on{border-color:var(--ink)}
+.iw-wgp>small{display:flex;justify-content:space-between;gap:8px;font-size:10px;letter-spacing:1.5px;color:var(--mute)}
+.iw-wgp>small span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iw-wgp .iw-wgs{max-height:120px;overflow:hidden;pointer-events:none}
+.iw-wgp .iw-widget-box{margin-top:10px}
+.iw-hide-list{display:flex;flex-direction:column;gap:8px}
+.iw-hide-row{display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid var(--line);border-radius:20px;background:var(--card)}
+.iw-hide-row>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.iw-hide-row b{font-size:12.5px;font-weight:500;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iw-hide-row small{font-size:10.5px;line-height:1.5;color:var(--mute)}

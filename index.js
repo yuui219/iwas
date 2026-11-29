@@ -25,9 +25,10 @@ function defaultLayout(){return [
  {id:'gallery',type:'gallery',title:'FRAGMENTS',imgs:[IMGS[3],IMGS[4],IMGS[5]],size:'full'},
  {id:'widget',type:'widget',title:'WIDGET',size:'full'}
 ];}
-const defaults={headerAvatar:'',headerTitle:'𝗹𝗼𝘃𝗲 𝘂 - ⩊ - 𝗮𝗻𝘆𝘂𝗲',headerSub:'★ :☆あぃしてる :★',recentPeople:[],avatarProfiles:[{name:'默认',char:'',user:''}],activeAvatar:0,quote:{mode:'three',colors:['#d58ca7','#a58acb','#83a9c5'],keepDeco:true,enabled:true},cssProfiles:[],activeCss:0,customCss:'',widgetText:'',widgetCss:'',theme:'light',headScale:1,footScale:1,quoteProfiles:[],dock:{placeholder:'搜索正文聊天记录…',iconL:'sparkle',iconR:'chatheart',imgL:'',imgR:'',h:38,w:100,mt:0,mb:0,r:0},music:{queue:[],idx:0,mode:0,src:'netease-gd'}};
+const defaults={headerAvatar:'',headerTitle:'𝗹𝗼𝘃𝗲 𝘂 - ⩊ - 𝗮𝗻𝘆𝘂𝗲',headerSub:'★ :☆あぃしてる :★',recentPeople:[],avatarProfiles:[{name:'默认',char:'',user:''}],activeAvatar:0,quote:{mode:'three',colors:['#d58ca7','#a58acb','#83a9c5'],keepDeco:true,enabled:true},cssProfiles:[],activeCss:0,customCss:'',widgetText:'',widgetCss:'',theme:'light',headScale:1,footScale:1,quoteProfiles:[],dock:{placeholder:'搜索正文聊天记录…',iconL:'sparkle',iconR:'chatheart',imgL:'',imgR:'',h:38,w:100,mt:0,mb:0,r:0},widgetProfiles:[],hide:{wandBtn:false,optBtn:false,wand:[],opt:[]},music:{queue:[],idx:0,mode:0,src:'netease-gd'}};
 function settings(){const c=ctx();c.extensionSettings ||= {};c.extensionSettings[ID] ||= {};const s=c.extensionSettings[ID];for(const [k,v] of Object.entries(defaults))if(s[k]===undefined)s[k]=structuredClone(v);if(!Array.isArray(s.layout)||!s.layout.length||(s.layoutVer||0)<2){s.layout=defaultLayout();s.layoutVer=3;}
  else if((s.layoutVer||0)<3){s.layout.forEach(b=>{if(b.type==='carousel')b.type='music';if(b.type==='switcher'){b.title='';b.sub='';}if(b.id==='avatars'||b.id==='quote')b.size='half';});s.layoutVer=3;}
+ if(!Array.isArray(s.widgetProfiles))s.widgetProfiles=[];if(!s.hide||typeof s.hide!=='object')s.hide=structuredClone(defaults.hide);for(const k of ['wand','opt'])if(!Array.isArray(s.hide[k]))s.hide[k]=[];
  const mm=s.music;if(!Array.isArray(mm.queue))mm.queue=[];if(!(mm.idx>=0&&mm.idx<mm.queue.length))mm.idx=0;if(![0,1,2,3].includes(mm.mode))mm.mode=0;if(!mm.src)mm.src='netease-gd';
  return s;}
 function save(){try{ctx().saveSettingsDebounced?.();}catch(e){console.warn('[iwas] save settings',e);}}
@@ -70,6 +71,7 @@ menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
 bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
 user:'<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/>'
 };
+Object.assign(IC,{export:'<path d="M12 15V4M8 8l4-4 4 4M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/>',import:'<path d="M12 4v11M8 11l4 4 4-4M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/>'});
 const DOCK_ICONS=['sparkle','chatheart','panel','history','grid','layers','face','quote','sliders','list','heart','star','menu','bell','user'];
 function icon(n){return `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]||IC.plus}</svg>`;}
 function avatarOf(ch){const file=ch?.avatar||ch?.avatar_url||'';return file?('/characters/'+encodeURIComponent(file)):'';}
@@ -92,22 +94,26 @@ function ensure(){
    <div class="iw-module-list">
     <button class="iw-module" data-view-open="layout"><span class="iw-module-icon">${icon('layers')}</span><span><b>装饰与布局</b><small>完整预览 · 拖动卡片 · 文案与图片</small></span>${icon('chev')}</button>
     <button class="iw-module" data-view-open="css"><span class="iw-module-icon">${icon('code')}</span><span><b>界面 CSS</b><small>编辑 · 保存 · 切换</small></span>${icon('chev')}</button>
-    <button class="iw-module" data-view-open="widget"><span class="iw-module-icon">${icon('grid')}</span><span><b>自定义小组件</b><small>文字内容与小组件 CSS</small></span>${icon('chev')}</button>
+    <button class="iw-module" data-view-open="widget"><span class="iw-module-icon">${icon('grid')}</span><span><b>自定义小组件</b><small>文字 · CSS · 存档 · 导出导入</small></span>${icon('chev')}</button>
+    <button class="iw-module" data-view-open="hide"><span class="iw-module-icon">${icon('menu')}</span><span><b>隐藏菜单按钮</b><small>魔法棒 · 主菜单 · 自选隐藏</small></span>${icon('chev')}</button>
    </div>
    <div class="iw-label-s" style="margin-top:18px">THEME · 外观</div>
    <div class="iw-seg"><button data-theme="light">${icon('sun')}浅色</button><button data-theme="dark">${icon('moon')}深色</button></div>
    <button class="iw-danger" data-layout-reset>恢复默认布局</button></section>
   <section class="iw-view" data-view="css" hidden>${sub('', '界面样式 CSS','settings')}<div class="iw-row"><input id="iw-css-name" placeholder="样式名称"><button data-css-action="save">保存</button></div><div class="iw-row"><select id="iw-css-select"></select><button data-css-action="apply">切换</button><button data-css-action="delete">删除</button></div><textarea id="iw-css-editor" spellcheck="false" placeholder="在这里编写界面 CSS…"></textarea><button class="iw-primary" data-css-action="apply-editor">应用当前编辑内容</button></section>
-  <section class="iw-view" data-view="widget" hidden>${sub('', '自定义小组件','settings')}<label class="iw-label">小组件文字 / 内容</label><textarea id="iw-widget-text" placeholder="写一点想放在侧边栏里的内容…"></textarea><label class="iw-label">小组件 CSS（作用于 .iw-widget-box）</label><textarea id="iw-widget-css" placeholder=".iw-widget-box{ ... }"></textarea><button class="iw-primary" data-widget-save>保存小组件</button><p class="iw-hint">小组件在「装饰与布局」里放置位置。</p></section>
+  <section class="iw-view" data-view="widget" hidden>${sub('', '自定义小组件','settings')}<label class="iw-label">小组件文字 / 内容</label><textarea id="iw-widget-text" placeholder="写一点想放在侧边栏里的内容…"></textarea><label class="iw-label">小组件 CSS（作用于 .iw-widget-box）</label><textarea id="iw-widget-css" placeholder=".iw-widget-box{ ... }"></textarea><button class="iw-primary" data-widget-save>保存小组件</button><p class="iw-hint">保存后显示在侧边栏。想放哪张卡片、用哪个存档，到「装饰与布局」选中小组件卡片即可预览切换。</p>
+   <div class="iw-label-s" style="margin-top:26px">WIDGET ARCHIVE · 小组件存档</div><div class="iw-row"><input id="iw-wg-name" placeholder="存档名称"><button data-wga="save">保存当前</button></div><div id="iw-wg-list"></div><p class="iw-hint">点存档名称可载入到上面的编辑框；同名保存会覆盖。</p>
+   <div class="iw-label-s" style="margin-top:26px">EXPORT / IMPORT · 导出导入</div><div class="iw-seg"><button data-wga="exportAll">${icon('export')}导出全部存档</button><button data-wga="exportCur">${icon('export')}导出当前内容</button></div><button class="iw-slot-btn" data-wga="copyAll">复制全部存档代码</button><button class="iw-slot-btn" data-wga="importFile">${icon('import')}从文件导入</button><label class="iw-label">或粘贴导出的代码</label><textarea id="iw-wg-paste" spellcheck="false" placeholder="把导出的 JSON 粘贴到这里…"></textarea><button class="iw-primary" data-wga="importPaste">导入粘贴的代码</button><p class="iw-hint">导入的小组件会作为新存档加入，不会覆盖已有存档。</p></section>
+  <section class="iw-view" data-view="hide" hidden>${sub('', '隐藏菜单按钮','settings')}<p class="iw-hint">打开开关＝隐藏该按钮，关闭＝显示。设置对所有聊天通用，随时可以回来改。</p><div id="iw-hide-body"></div></section>
   <section class="iw-view" data-view="layout" hidden>${sub('', '装饰与布局','settings')}<p class="iw-hint">下方就是侧边栏的完整样子。点卡片选中并编辑文案/图片；拖动卡片右上角的 ⠿ 调整位置，半行卡片会两两并排。点最上方的「顶部栏」可改搜索框文案、两侧图标、宽度和高度。</p><div class="iw-editor-frame" id="iw-editor"></div><div class="iw-add-row"><button data-add="text">${icon('plus')}文字卡</button><button data-add="image">${icon('plus')}图片卡</button><button data-add="gallery">${icon('plus')}图集</button><button data-add="widget">${icon('plus')}小组件</button></div><div id="iw-block-panel"></div></section>
  </div>
  <div class="iw-foot"><button class="iw-now" data-sw-toggle="foot"><img alt=""><span><b id="iw-now-name">—</b><small>当前聊天</small></span></button><button class="iw-gear" data-view-open="settings" aria-label="设置">${icon('sliders')}</button></div>
- <input id="iw-image-input" type="file" accept="image/*" hidden></aside>`;document.body.append(p);}
+ <input id="iw-image-input" type="file" accept="image/*" hidden><input id="iw-wg-file" type="file" accept=".json,application/json,text/plain" hidden></aside>`;document.body.append(p);}
  if(!$('#'+MANAGER)){const p=document.createElement('aside');p.id=MANAGER;p.innerHTML=`<div class="iw-manager-head"><div><small>CHAT LIBRARY</small><b>聊天记录</b></div><button data-close="manager" aria-label="关闭">${icon('close')}</button></div><div class="iw-manager-body"><button class="iw-primary" data-new-chat>${icon('plus')}新建聊天</button><div class="iw-label-s">SWITCH · 点击切换聊天</div><div id="iw-mgr-list"></div><div class="iw-stat"><span>当前聊天消息</span><b id="iw-message-count">0</b></div><button data-manager="refresh">刷新列表</button><button data-manager="top">回到聊天顶部</button></div>`;document.body.append(p);}
 }
 function mount(){if($('#'+ROOT))return;const bar=document.createElement('section');bar.id=ROOT;bar.innerHTML=`<button class="iw-tool" data-open="sidebar" aria-label="侧边栏">${icon('sparkle')}</button><label class="iw-search">${icon('search')}<input id="iw-search-input" type="search" placeholder="搜索正文聊天记录…" autocomplete="off"></label><button class="iw-tool" data-open="manager" aria-label="聊天记录管理">${icon('chatheart')}</button><div id="iw-search-results" hidden></div>`;const chat=$('#chat');if(chat?.parentElement)chat.parentElement.insertBefore(bar,chat);else document.body.prepend(bar);applyDock();}
 function panel(which,on){const target=which==='sidebar'?$('#'+SIDE):$('#'+MANAGER);const other=which==='sidebar'?$('#'+MANAGER):$('#'+SIDE);other?.classList.remove('open');target?.classList.toggle('open',on);const visible=!!$('#'+SIDE+'.open')||!!$('#'+MANAGER+'.open');$('#'+BACK)?.classList.toggle('visible',visible);document.body.classList.toggle('iw-panel-open',visible);}
-function view(name){$$('.iw-view').forEach(v=>v.hidden=v.dataset.view!==name);$('.iw-side-scroll')?.scrollTo({top:0});if(name==='home')renderHome();if(name==='avatars')renderAvatars();if(name==='quote')renderQuote();if(name==='css')renderCss();if(name==='widget')renderWidget();if(name==='layout')renderEditor();if(name==='settings')renderSettings();}
+function view(name){$$('.iw-view').forEach(v=>v.hidden=v.dataset.view!==name);$('.iw-side-scroll')?.scrollTo({top:0});if(name==='home')renderHome();if(name==='avatars')renderAvatars();if(name==='quote')renderQuote();if(name==='css')renderCss();if(name==='widget')renderWidget();if(name==='hide')renderHide();if(name==='layout')renderEditor();if(name==='settings')renderSettings();}
 function applyTheme(){const dark=settings().theme==='dark';document.body.classList.toggle('iwas-dark',dark);}
 /* ---------- top dock (搜索栏) 设置 ---------- */
 const clampN=(v,a,b,d)=>{v=Number(v);return isFinite(v)?Math.min(b,Math.max(a,v)):d;};
@@ -133,7 +139,7 @@ function blockHTML(b,edit){
  else if(b.type==='carousel'){inner=carHTML(b,edit);}
  else if(b.type==='image'){inner=`<div class="iw-hero" ${bgImg(b.img)} ${im('img')}><div class="iw-hero-cap"><small>${esc(b.sub||'')}</small><b>${esc(b.title||'')}</b></div></div>`;}
  else if(b.type==='gallery'){inner=`<div class="iw-card-label">${esc(b.title||'')}</div><div class="iw-gal">${(b.imgs||[]).map((u,i)=>`<div class="iw-gal-i" ${bgImg(u)} ${im('imgs:'+i)}></div>`).join('')||'<span class="iw-hint">还没有图片</span>'}</div>`;}
- else if(b.type==='widget'){inner=`<div class="iw-card-label">${esc(b.title||'WIDGET')}</div><div class="iw-widget-box">${(s.widgetText?esc(s.widgetText):'<span class="iw-widget-empty">· 这里还空着 ·</span>')}</div>`;}
+ else if(b.type==='widget'){const w=wgOf(b);inner=`<div class="iw-wgs" data-wg="${w.id}"><div class="iw-card-label">${esc(b.title||'WIDGET')}</div><div class="iw-widget-box">${(w.text?esc(w.text):'<span class="iw-widget-empty">· 这里还空着 ·</span>')}</div></div>`;}
  else {inner=`<div class="iw-text-wrap"><div class="iw-text-main"><div class="iw-card-label">${esc(b.sub||'')}</div><div class="iw-card-title">${esc(b.title||'')}</div><p>${esc(b.text||'')}</p></div>${b.img?`<div class="iw-text-img" ${bgImg(b.img)} ${im('img')}></div>`:''}</div>`;}
  const handle=edit?`<span class="iw-handle" data-handle="${b.id}">${icon('grip')}</span>`:'';
  return `<div class="iw-block iw-${size} iw-t-${b.type}${edit&&selId===b.id?' selected':''}" data-block="${b.id}" ${attr}${sc!==1?` style="zoom:${sc}"`:''}>${handle}${inner}</div>`;
@@ -161,6 +167,7 @@ function renderPanel(){const box=$('#iw-block-panel');if(!box)return;
  if(hasImg)h+=`<label class="iw-label">图片</label><div class="iw-slot-row"><button class="iw-slot-thumb" data-img="block:${b.id}:img" ${bgImg(b.img)}>${b.img?'':icon('image')}</button><input data-bf="img" placeholder="或粘贴图片链接" value="${esc(String(b.img||'').startsWith('data:')?'':b.img||'')}"></div><button class="iw-slot-btn" data-bclear="img">清除图片</button>`;
  if(b.type==='gallery'||b.type==='carousel'||b.type==='music'){h+=`<label class="iw-label">${b.type==='music'?'自定义封面图（点击更换；按上面选项决定是否优先显示）':'图集（点击更换）'}</label><div class="iw-slot-row wrap">${(b.imgs||[]).map((u,i)=>`<span class="iw-gal-edit"><button class="iw-slot-thumb" data-img="block:${b.id}:imgs:${i}" ${bgImg(u)}></button><button class="iw-x" data-bimgdel="${i}">×</button></span>`).join('')}${(b.imgs||[]).length<9?`<button class="iw-slot-thumb" data-img="block:${b.id}:imgs:new">${icon('plus')}</button>`:''}</div>`;}
  if(b.type==='music'){h+=`<label class="iw-label">歌曲封面</label><div class="iw-seg"><button data-cfirst="1" class="${b.customFirst!==false?'active':''}">优先自定义图片</button><button data-cfirst="0" class="${b.customFirst===false?'active':''}">优先歌曲封面</button></div><label class="iw-label">播放按钮图片（方形圆角，点击更换）</label><div class="iw-slot-row wrap">${['prev','play','pause','next'].map(k=>`<span class="iw-btn-edit"><button class="iw-slot-thumb" data-img="block:${b.id}:btn:${k}" style="background-image:url('${esc(btnImg(b,k))}')"></button><small>${BTN_LABEL[k]}</small></span>`).join('')}</div><button class="iw-slot-btn" data-btnreset>恢复默认按钮图片</button>`;}
+  if(b.type==='widget')h+=`<label class="iw-label">小组件内容（预览 · 点击切换）</label><div class="iw-wg-pick">${wgPickHTML(b)}</div>${settings().widgetProfiles.length?'':'<p class="iw-hint" style="margin:8px 2px 0">还没有存档。到「设置 → 自定义小组件」保存后，这里就能预览选择。</p>'}`;
   const cs=['half','third','twothird'].includes(b.size)?b.size:'full';h+=`<label class="iw-label">宽度</label><div class="iw-seg"><button data-bsize="third" class="${cs==='third'?'active':''}">1/3</button><button data-bsize="half" class="${cs==='half'?'active':''}">1/2</button><button data-bsize="twothird" class="${cs==='twothird'?'active':''}">2/3</button><button data-bsize="full" class="${cs==='full'?'active':''}">整行</button></div><label class="iw-label">整体大小 ${Math.round((Number(b.scale)||1)*100)}%</label><div class="iw-seg"><button data-bscale="-1">缩小</button><button data-bscale="1">放大</button><button data-bscale="0">重置</button></div><div class="iw-seg" style="margin-top:8px"><button data-bmove="-1">${icon('up')}上移</button><button data-bmove="1">${icon('down')}下移</button></div>`;
  if(!fixed)h+=`<button class="iw-danger" data-bdel>${icon('trash')}删除此卡片</button>`;
  box.innerHTML=h+'</div>';}
@@ -282,8 +289,62 @@ function renderAvatars(){const d=chatData(),wrap=$('#iw-avatar-profiles');if(!wr
  wrap.innerHTML=`<div class="iw-post"><div class="iw-post-head"><span class="iw-post-av" ${bgImg(cur.char)}></span><span><b>${esc(cur.name||'存档')}</b><small>@当前聊天 · ${idx+1}/${d.avatarProfiles.length}</small></span></div><div class="iw-avatar-edit"><button class="iw-avatar-slot" data-avatar-slot="char"><span class="iw-slot-img" ${bgImg(cur.char)}>${cur.char?'':icon('image')}</span><b>角色头像</b><small>点击从相册导入</small></button><button class="iw-avatar-slot" data-avatar-slot="user"><span class="iw-slot-img" ${bgImg(cur.user)}>${cur.user?'':icon('image')}</span><b>我的头像</b><small>点击从相册导入</small></button></div><div class="iw-thumbs">${d.avatarProfiles.map((p,i)=>`<button class="iw-thumb${i===idx?' active':''}" data-profile="${i}" title="${esc(p.name)}" ${bgImg(p.char||p.user)}>${p.char||p.user?'':esc((p.name||'?').slice(0,1))}</button>`).join('')}</div></div><button class="iw-primary" data-avatar-action="apply">应用到当前聊天</button><button class="iw-danger" data-avatar-action="delete">删除当前存档</button>`;}
 function renderCss(){const d=settings();$('#iw-css-editor').value=d.customCss||'';const sel=$('#iw-css-select');sel.innerHTML=(d.cssProfiles||[]).map((p,i)=>`<option value="${i}">${esc(p.name||'样式 '+(i+1))}</option>`).join('');if(sel.options.length)sel.value=String(d.activeCss||0);}
 function applyCss(css){let style=$('#iwas-user-css');if(!style){style=document.createElement('style');style.id='iwas-user-css';document.head.append(style);}style.textContent=String(css||'');}
-function renderWidget(){const s=settings();$('#iw-widget-text').value=s.widgetText||'';$('#iw-widget-css').value=s.widgetCss||'';}
-function renderWidgetStyle(){const s=settings();let st=$('#iw-widget-style');if(!st){st=document.createElement('style');st.id='iw-widget-style';document.head.append(st);}st.textContent=s.widgetCss||'';}
+function renderWidget(){const s=settings();$('#iw-widget-text').value=s.widgetText||'';$('#iw-widget-css').value=s.widgetCss||'';renderWgList();}
+/* ---------- 小组件存档 / 导出导入 ---------- */
+const WG_MAX=40;
+const wgList=()=>settings().widgetProfiles;
+const wgId=()=>'w'+Math.random().toString(36).slice(2,8);
+function wgOf(b){const s=settings(),p=b?.wg?s.widgetProfiles.find(x=>x.id===b.wg):null;return p?{id:p.id,text:p.text||''}:{id:'live',text:s.widgetText||''};}
+function scopeSel(sel,sc){if(!sel)return sel;if(/^(#|body\b|html\b|:root)/i.test(sel))return sel;return sc+' '+sel;}
+function scopeRules(css,sc){let i=0,res='';while(i<css.length){const j=css.slice(i).search(/[{;}]/);if(j<0)break;const p=i+j,ch=css[p];if(ch==='}'){i=p+1;continue;}if(ch===';'){res+=css.slice(i,p+1);i=p+1;continue;}
+  const pre=css.slice(i,p).trim();let d=1,k=p+1;while(k<css.length&&d>0){if(css[k]==='{')d++;else if(css[k]==='}')d--;k++;}const body=css.slice(p+1,k-1);
+  if(/^@(media|supports|container|layer)\b/i.test(pre))res+=pre+'{'+scopeRules(body,sc)+'}';else if(pre[0]==='@')res+=pre+'{'+body+'}';else res+=pre.split(',').map(x=>scopeSel(x.trim(),sc)).join(',')+'{'+body+'}';i=k;}return res;}
+function scopeCss(css,id){const clean=String(css||'').replace(/\/\*[\s\S]*?\*\//g,'').replace(/@import[^;]*;?/gi,'');return scopeRules(clean,`.iw-wgs[data-wg="${id}"]`);}
+function renderWidgetStyle(){const s=settings();let st=$('#iw-widget-style');if(!st){st=document.createElement('style');st.id='iw-widget-style';document.head.append(st);}
+ const css=[scopeCss(s.widgetCss,'live'),...s.widgetProfiles.map(p=>scopeCss(p.css,p.id))].join('\n');if(st.textContent!==css)st.textContent=css;}
+function wgPickHTML(b){const s=settings(),cur=(b.wg&&s.widgetProfiles.some(p=>p.id===b.wg))?b.wg:'live';
+ const card=(id,name,text)=>`<div class="iw-wgp${cur===id?' on':''}" role="button" data-wgpick="${id}"><small><span>${esc(name)}</span><span>${cur===id?'使用中':'点击使用'}</span></small><div class="iw-wgs" data-wg="${id}"><div class="iw-widget-box">${text?esc(text):'<span class="iw-widget-empty">· 这里还空着 ·</span>'}</div></div></div>`;
+ return card('live','当前编辑内容',s.widgetText)+s.widgetProfiles.map(p=>card(p.id,p.name,p.text)).join('');}
+function renderWgList(){const box=$('#iw-wg-list');if(!box)return;const list=wgList();
+ box.innerHTML=list.length?list.map((p,i)=>`<div class="iw-qp"><button class="iw-qp-main" data-wga="load:${i}"><span class="iw-wg-dot">${icon('grid')}</span><b>${esc(p.name)}</b></button><button class="iw-qp-x" data-wga="exp:${i}" aria-label="导出">${icon('export')}</button><button class="iw-qp-x" data-wga="del:${i}" aria-label="删除">×</button></div>`).join(''):'<p class="iw-hint" style="margin:4px 2px">还没有存档，写好内容后点「保存当前」。</p>';}
+function wgPack(items){return JSON.stringify({iwas:'widgets',v:1,widgets:items.map(p=>({name:String(p.name||'小组件'),text:String(p.text||''),css:String(p.css||'')}))},null,1);}
+function downloadText(name,text){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);return true;}catch(e){return false;}}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true;}catch(e){try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0;left:-999px';document.body.append(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return !!ok;}catch(e2){return false;}}}
+async function wgExport(items,fname){if(!items.length){window.toastr?.info?.('还没有可导出的存档','iwas');return;}const t=wgPack(items);const d=downloadText(fname,t),c=await copyText(t);
+ const msg=d&&c?'已下载文件，代码也复制到剪贴板':d?'已下载文件':c?'下载失败，代码已复制到剪贴板':'导出失败';(d||c?window.toastr?.success:window.toastr?.error)?.call(window.toastr,msg,'iwas');}
+function importWidgets(raw){let j;try{j=JSON.parse(String(raw||'').trim());}catch(e){window.toastr?.error?.('不是有效的导出内容（JSON 解析失败）','iwas');return;}
+ let arr=Array.isArray(j?.widgets)?j.widgets:Array.isArray(j)?j:(j&&typeof j==='object'&&('css' in j||'text' in j)?[j]:[]);
+ arr=arr.filter(x=>x&&typeof x==='object'&&(x.css!==undefined||x.text!==undefined));
+ if(!arr.length){window.toastr?.error?.('没有找到可导入的小组件','iwas');return;}
+ const list=wgList();let n=0;
+ for(const x of arr){if(list.length>=WG_MAX){window.toastr?.info?.(`存档已满（${WG_MAX} 个）`,'iwas');break;}let name=String(x.name||'导入的小组件').slice(0,30);const base=name;let k=2;while(list.some(p=>p.name===name))name=`${base} ${k++}`;list.push({id:wgId(),name,text:String(x.text||'').slice(0,5000),css:String(x.css||'').slice(0,20000)});n++;}
+ save();renderWgList();renderWidgetStyle();renderHome();if(selId)renderPanel();window.toastr?.success?.(`已导入 ${n} 个小组件`,'iwas');}
+function widgetAction(act){const k=act.split(':')[0],v=Number(act.split(':')[1]),list=wgList();
+ switch(k){
+  case 'save':{const nm=$('#iw-wg-name'),name=(nm.value.trim()||`小组件 ${list.length+1}`).slice(0,30),text=$('#iw-widget-text').value,css=$('#iw-widget-css').value;const ex=list.find(p=>p.name===name);
+   if(ex){ex.text=text;ex.css=css;window.toastr?.success?.('已覆盖同名存档','iwas');}else{if(list.length>=WG_MAX){window.toastr?.info?.(`存档已满（${WG_MAX} 个）`,'iwas');return;}list.push({id:wgId(),name,text,css});window.toastr?.success?.('小组件已存档','iwas');}
+   nm.value='';save();renderWgList();renderWidgetStyle();renderHome();break;}
+  case 'load':{const p=list[v];if(!p)return;$('#iw-widget-text').value=p.text||'';$('#iw-widget-css').value=p.css||'';$('#iw-wg-name').value=p.name;window.toastr?.info?.('已载入到编辑框，点「保存小组件」可设为当前内容','iwas');break;}
+  case 'del':{const p=list[v];if(p&&confirm(`删除存档「${p.name}」？`)){list.splice(v,1);save();renderWgList();renderWidgetStyle();renderHome();if(selId)renderPanel();}break;}
+  case 'exp':{const p=list[v];if(p)wgExport([p],`iwas-widget-${p.name.replace(/[^\w\u4e00-\u9fa5-]+/g,'_')}.json`);break;}
+  case 'exportAll':wgExport(list,'iwas-widgets.json');break;
+  case 'exportCur':wgExport([{name:'当前小组件',text:$('#iw-widget-text').value,css:$('#iw-widget-css').value}],'iwas-widget-current.json');break;
+  case 'copyAll':{if(!list.length){window.toastr?.info?.('还没有可导出的存档','iwas');break;}copyText(wgPack(list)).then(ok=>(ok?window.toastr?.success:window.toastr?.error)?.call(window.toastr,ok?'已复制全部存档代码':'复制失败','iwas'));break;}
+  case 'importFile':$('#iw-wg-file')?.click();break;
+  case 'importPaste':{const t=$('#iw-wg-paste');if(!t.value.trim()){window.toastr?.info?.('先把导出的代码粘贴进来','iwas');break;}importWidgets(t.value);t.value='';break;}
+ }}
+/* ---------- 隐藏菜单 / 魔法棒按钮 ---------- */
+const HIDE_SEL={wand:'#extensionsMenu .list-group-item, #extensionsMenu a',opt:'#options a'};
+function hideItems(g){const seen=new Set(),out=[];const els=$$(HIDE_SEL[g]);els.forEach(el=>{if(els.some(o=>o!==el&&el.contains(o)))return;const label=(el.textContent||'').replace(/\s+/g,' ').trim().slice(0,40);if(!label)return;const key=el.id?('#'+el.id):('t:'+label);if(seen.has(key))return;seen.add(key);out.push({el,key,label});});return out;}
+function applyHide(){const h=settings().hide;document.body.classList.toggle('iw-hide-wandbtn',!!h.wandBtn);document.body.classList.toggle('iw-hide-optbtn',!!h.optBtn);
+ ['wand','opt'].forEach(g=>{const keys=new Set(h[g]);$$(HIDE_SEL[g]).forEach(el=>{const label=(el.textContent||'').replace(/\s+/g,' ').trim().slice(0,40);if(!label)return;const key=el.id?('#'+el.id):('t:'+label);const hide=keys.has(key);el.classList.toggle('iw-x-hide',hide);const box=el.parentElement;if(box?.classList.contains('extension_container'))box.classList.toggle('iw-x-hide',hide&&box.children.length===1);});});}
+let hideObs=null;
+function watchHide(){hideObs?.disconnect();let t=null;hideObs=new MutationObserver(()=>{clearTimeout(t);t=setTimeout(applyHide,200);});['#extensionsMenu','#options'].forEach(sel=>{const el=$(sel);if(el)hideObs.observe(el,{childList:true,subtree:true});});}
+function renderHide(){const box=$('#iw-hide-body');if(!box)return;const h=settings().hide;
+ const tgl=(on,attrs)=>`<div class="iw-tgl${on?' on':''}" role="switch" aria-checked="${on}" tabindex="0" ${attrs}><i></i></div>`;
+ const grp=(g,tag,title)=>{const items=hideItems(g),keys=new Set(h[g]);
+  return `<div class="iw-label-s" style="margin-top:26px">${tag}</div><div class="iw-seg"><button data-hall="${g}:1">全部隐藏</button><button data-hall="${g}:0">全部显示</button></div><div class="iw-hide-list" style="margin-top:12px">${items.length?items.map(x=>`<div class="iw-hide-row"><span><b>${esc(x.label)}</b></span>${tgl(keys.has(x.key),`data-hg="${g}" data-hk="${esc(x.key)}"`)}</div>`).join(''):`<p class="iw-hint" style="margin:4px 2px">还没读取到${title}里的按钮，稍等酒馆加载完成后重新打开此页。</p>`}</div>`;};
+ box.innerHTML=`<div class="iw-label-s">ENTRY · 入口按钮</div><div class="iw-hide-list"><div class="iw-hide-row"><span><b>魔法棒按钮</b><small>隐藏输入框旁的魔法棒入口</small></span>${tgl(h.wandBtn,'data-hb="wand"')}</div><div class="iw-hide-row"><span><b>菜单按钮</b><small>隐藏输入框旁的 ☰ 菜单入口</small></span>${tgl(h.optBtn,'data-hb="opt"')}</div></div>${grp('wand','WAND · 魔法棒里的按钮','魔法棒')}${grp('opt','MENU · 菜单里的按钮','菜单')}<button class="iw-danger" data-hreset>全部恢复显示</button>`;}
 function imageToData(file,max=640,mime='image/jpeg'){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const im=new Image();im.onload=()=>{const scale=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);resolve(c.toDataURL(mime,.82));};im.onerror=reject;im.src=reader.result;};reader.onerror=reject;reader.readAsDataURL(file);});}
 let pendingImageTarget=null;
 function pickImage(t){pendingImageTarget=t;$('#iw-image-input').click();}
@@ -420,6 +481,12 @@ function bind(){
    if(e.target.closest('[data-docksel]')){select('dock');return;}
    if(e.target.closest('[data-headsel]')){if(imgEl&&selId==='head'){pickImage('head');return;}select('head');return;}return;}
   const mua=e.target.closest('[data-mu]');if(mua){musicAction(mua.dataset.mu,mua);return;}
+  const wpk=e.target.closest('[data-wgpick]');if(wpk){const b=findBlock(selId);if(b){b.wg=wpk.dataset.wgpick==='live'?'':wpk.dataset.wgpick;touched();renderPanel();}return;}
+  const wga=e.target.closest('[data-wga]');if(wga){widgetAction(wga.dataset.wga);return;}
+  const hb=e.target.closest('[data-hb]');if(hb){const h=settings().hide,k=hb.dataset.hb+'Btn';h[k]=!h[k];save();applyHide();hb.classList.toggle('on',h[k]);hb.setAttribute('aria-checked',h[k]);return;}
+  const hk=e.target.closest('[data-hk]');if(hk){const arr=settings().hide[hk.dataset.hg],key=hk.dataset.hk,i=arr.indexOf(key);if(i<0)arr.push(key);else arr.splice(i,1);save();applyHide();hk.classList.toggle('on',i<0);hk.setAttribute('aria-checked',i<0);return;}
+  const hall=e.target.closest('[data-hall]');if(hall){const [g,m]=hall.dataset.hall.split(':');settings().hide[g]=m==='1'?hideItems(g).map(x=>x.key):[];save();applyHide();renderHide();return;}
+  if(e.target.closest('[data-hreset]')){const h=settings().hide;h.wandBtn=false;h.optBtn=false;h.wand=[];h.opt=[];save();applyHide();renderHide();window.toastr?.success?.('已全部恢复显示','iwas');return;}
   const swt=e.target.closest('[data-sw-toggle]');if(swt){toggleSw(swt.dataset.swToggle==='foot');return;}
   const v=e.target.closest('[data-view-open]');if(v){view(v.dataset.viewOpen);return;}
   const back=e.target.closest('[data-back]');if(back){view(back.dataset.back||'home');return;}
@@ -471,19 +538,19 @@ function bind(){
   if(t.dataset?.df){dockCfg()[t.dataset.df]=t.value;saveSoon();applyDock();renderEditorFrame();}
   if(t.dataset?.dr){const v=Number(t.value);dockCfg()[t.dataset.dr]=v;const o=$(`[data-dv="${t.dataset.dr}"]`);if(o)o.textContent=v;saveSoon();applyDock();renderEditorFrame();}
   if(t.dataset?.hf){settings()[t.dataset.hf]=t.value;saveSoon();applyHead();renderEditorFrame();}});
- document.addEventListener('change',e=>{if(e.target.id==='iw-image-input'){handleImage(e.target.files?.[0]);e.target.value='';}if(e.target.classList?.contains('iw-mu-range')){const dur=isFinite(au.duration)?au.duration:0;if(dur&&au.dataset.real==='1')au.currentTime=dur*e.target.value/1000;mu.seeking=false;updateProgress();}});
+ document.addEventListener('change',e=>{if(e.target.id==='iw-wg-file'){const f=e.target.files?.[0];e.target.value='';if(f)f.text().then(importWidgets).catch(()=>window.toastr?.error?.('文件读取失败','iwas'));return;}if(e.target.id==='iw-image-input'){handleImage(e.target.files?.[0]);e.target.value='';}if(e.target.classList?.contains('iw-mu-range')){const dur=isFinite(au.duration)?au.duration:0;if(dur&&au.dataset.real==='1')au.currentTime=dur*e.target.value/1000;mu.seeking=false;updateProgress();}});
  document.addEventListener('keydown',e=>{if(e.target.classList?.contains('iw-mu-q')&&e.key==='Enter'){e.preventDefault();musicSearch(e.target.value);return;}if(e.target.id==='iw-search-input'&&e.key==='Enter'){e.preventDefault();if(results.length)jump(e.shiftKey?active-1:active+1);}if(e.key==='Escape'){panel('sidebar',false);panel('manager',false);}});
  document.addEventListener('pointerdown',dragStart,{passive:false});
  document.addEventListener('pointermove',dragMove,{passive:false});
  document.addEventListener('pointerup',dragEnd);document.addEventListener('pointercancel',dragEnd);
 }
-function init(){if(initialized)return;initialized=true;initMusic();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyCss(settings().customCss);renderWidgetStyle();renderManager();applyAvatars();applyQuoteToMessages();
+function init(){if(initialized)return;initialized=true;initMusic();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyCss(settings().customCss);renderWidgetStyle();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
  const c=ctx();const ev=c.event_types||c.eventTypes;if(c.eventSource&&ev){['CHAT_CHANGED','MESSAGE_RECEIVED','MESSAGE_SENT','MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED'].forEach(k=>{if(ev[k])c.eventSource.on(ev[k],()=>{if(k==='CHAT_CHANGED'){rememberCurrent();renderHome();}renderManager();applyAvatars();applyQuoteToMessages();if($('#iw-search-input')?.value)search($('#iw-search-input').value);});});}
  try{watchAvatars();}catch(e){console.warn('[iwas] watchAvatars',e);}
  if(observer)observer.disconnect();
  const chat=$('#chat');
  if(chat){let t=null;observer=new MutationObserver(()=>{if(t)clearTimeout(t);t=setTimeout(()=>{if(!chat.isConnected)return;observer.disconnect();try{applyAvatars();applyQuoteToMessages();}catch(error){console.warn('[iwas] chat decoration skipped',error);}finally{if(chat.isConnected)observer.observe(chat,{childList:true,subtree:true});}},450);});observer.observe(chat,{childList:true,subtree:true});}
- console.log('[iwas] v0.4.8 loaded');
+ console.log('[iwas] v0.4.9 loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
