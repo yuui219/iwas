@@ -118,7 +118,7 @@ function ensure(){
     <button class="iw-module" data-view-open="css"><span class="iw-module-icon">${icon('code')}</span><span><b>界面 CSS</b><small>编辑 · 保存 · 切换</small></span>${icon('chev')}</button>
     <button class="iw-module" data-view-open="widget"><span class="iw-module-icon">${icon('grid')}</span><span><b>自定义小组件</b><small>文字 · CSS · 存档 · 导出导入</small></span>${icon('chev')}</button>
     <button class="iw-module" data-view-open="hide"><span class="iw-module-icon">${icon('menu')}</span><span><b>隐藏菜单按钮</b><small>魔法棒 · 主菜单 · 自选隐藏</small></span>${icon('chev')}</button>
-    <button class="iw-module" data-view-open="keepalive"><span class="iw-module-icon">${icon('shield')}</span><span><b>保活 · 防卡死</b><small>切后台不断连 · 卡住自动处理 · 时间线</small></span>${icon('chev')}</button>
+    <button class="iw-module" data-view-open="keepalive"><span class="iw-module-icon">${icon('shield')}</span><span><b>保活</b><small>切后台不断连 · 卡住自动处理 · 时间线</small></span>${icon('chev')}</button>
     <button class="iw-module" data-view-open="backup"><span class="iw-module-icon">${icon('swap')}</span><span><b>整套配置备份</b><small>导出 · 导入 · 换机一键恢复</small></span>${icon('chev')}</button>
    </div>
    <div class="iw-label-s" style="margin-top:18px">THEME · 外观</div>
@@ -129,7 +129,7 @@ function ensure(){
    <div class="iw-label-s" style="margin-top:26px">WIDGET ARCHIVE · 小组件存档</div><div class="iw-row"><input id="iw-wg-name" placeholder="存档名称"><button data-wga="save">保存当前</button></div><div id="iw-wg-list"></div><p class="iw-hint">点存档名称可载入到上面的编辑框；同名保存会覆盖。</p>
    <div class="iw-label-s" style="margin-top:26px">EXPORT / IMPORT · 导出导入</div><div class="iw-seg"><button data-wga="exportAll">${icon('export')}导出全部存档</button><button data-wga="exportCur">${icon('export')}导出当前内容</button></div><button class="iw-slot-btn" data-wga="copyAll">复制全部存档代码</button><button class="iw-slot-btn" data-wga="importFile">${icon('import')}从文件导入</button><label class="iw-label">或粘贴导出的代码</label><textarea id="iw-wg-paste" spellcheck="false" placeholder="把导出的 JSON 粘贴到这里…"></textarea><button class="iw-primary" data-wga="importPaste">导入粘贴的代码</button><p class="iw-hint">导入的小组件会作为新存档加入，不会覆盖已有存档。</p></section>
   <section class="iw-view" data-view="hide" hidden>${sub('', '隐藏菜单按钮','settings')}<p class="iw-hint">打开开关＝隐藏该按钮，关闭＝显示。设置对所有聊天通用，随时可以回来改。</p><div id="iw-hide-body"></div></section>
-  <section class="iw-view" data-view="keepalive" hidden>${sub('', '保活 · 防卡死','settings')}<p class="iw-hint">手机切到后台时，酒馆页面容易被系统冻结，正在生成的回复就卡住不动。打开后会用静音音频、存活信号和占位锁尽量保持页面活着；回到前台发现生成卡住时，按下面的方式处理，并记录从发送到出字的时间线。</p>
+  <section class="iw-view" data-view="keepalive" hidden>${sub('', '保活','settings')}<p class="iw-hint">手机切到后台时，酒馆页面容易被系统冻结，正在生成的回复就卡住不动。打开后会用静音音频、存活信号和占位锁尽量保持页面活着；回到前台发现生成卡住时，按下面的方式处理，并记录从发送到出字的时间线。</p>
    <div class="iw-hide-list">
     <div class="iw-hide-row"><span><b>保活开关</b><small id="iw-ka-sub">已关闭</small></span><div class="iw-tgl" id="iw-ka-on" role="switch" aria-checked="false" tabindex="0" data-ka="toggle"><i></i></div></div>
     <div class="iw-hide-row"><span><b>隐藏播放器</b><small>额外循环播放一段静音音频，后台更不容易被冻结；可能占用系统的媒体控制</small></span><div class="iw-tgl" id="iw-ka-el" role="switch" aria-checked="false" tabindex="0" data-ka="useel"><i></i></div></div>
@@ -164,7 +164,7 @@ function applyDock(){const bar=$('#'+ROOT);if(!bar)return;const d=dockCfg(),st=b
  [['[data-open="sidebar"]','L'],['[data-open="manager"]','R']].forEach(([sel,side])=>{const b=$(sel,bar);if(!b)return;const key=(safeUrl(d['img'+side])||'')+'|'+d['icon'+side];if(b.dataset.k!==key){b.dataset.k=key;b.innerHTML=dockIconHTML(d,side);}});fitDock();}
 function renderSettings(){const t=settings().theme;$$('[data-theme]').forEach(b=>b.classList.toggle('active',b.dataset.theme===t));}
 function applyScales(){const s=settings();const h=$('#iw-head'),f=$('.iw-foot');if(h)h.style.zoom=(Number(s.headScale)||1)===1?'':s.headScale;if(f)f.style.zoom=(Number(s.footScale)||1)===1?'':s.footScale;}
-function applyHead(){applyScales();applyHeadTx();const s=settings();const t=$('#iw-head-title'),u=$('#iw-head-sub');if(t)t.textContent=s.headerTitle||'';if(u)u.textContent=s.headerSub||'';applyHeaderAvatar();}
+function applyHead(){applyScales();applyHeadTx();applyModBox();const s=settings();const t=$('#iw-head-title'),u=$('#iw-head-sub');if(t)t.textContent=s.headerTitle||'';if(u)u.textContent=s.headerSub||'';applyHeaderAvatar();}
 function updateFoot(){const it=currentItem();const n=$('#iw-now-name');if(n)n.textContent=it?.name||ctx().name2||'未选择角色';const im=$('.iw-now img');if(im){if(it?.avatar){im.src=it.avatar;im.style.display='block';}else im.style.display='none';}}
 /* ---------- blocks ---------- */
 function stackHTML(list,n){return list.slice(0,n).map(x=>`<img src="${esc(x.avatar)}" alt="" onerror="this.style.opacity='.2'">`).join('');}
@@ -195,13 +195,18 @@ function applyHeadTx(){const el=$('#iw-head');if(!el)return;const o=settings().h
  ['ts','tc','ss','sc','bs','bc'].forEach(k=>el.style.removeProperty('--k-'+k));
  const T=txStyle(o);T.cls.trim().split(/\s+/).filter(Boolean).forEach(c=>el.classList.add(c));
  T.st.split(';').filter(Boolean).forEach(kv=>{const i=kv.indexOf(':');el.style.setProperty(kv.slice(0,i),kv.slice(i+1));});}
+function modCfg(){const s=settings(),d={py:11,gap:9,ic:36};if(!s.modBox||typeof s.modBox!=='object')s.modBox={};for(const k in d){const v=Number(s.modBox[k]);s.modBox[k]=(s.modBox[k]!=null&&Number.isFinite(v))?v:d[k];}return s.modBox;}
+function applyModBox(){const el=$('#'+SIDE);if(!el)return;const m=modCfg();el.style.setProperty('--mod-py',m.py+'px');el.style.setProperty('--mod-gap',m.gap+'px');el.style.setProperty('--mod-ic',m.ic+'px');}
 const PATCH_CSS=`
-#iwas-sidebar .iw-module-list{gap:7px}
-#iwas-sidebar .iw-module{padding:6px 14px;gap:12px;border-radius:18px}
-#iwas-sidebar .iw-module-icon{width:30px;height:30px;border-radius:11px}
-#iwas-sidebar .iw-module-icon svg{width:16px;height:16px}
-#iwas-sidebar .iw-module>span:nth-child(2){gap:0}
-#iwas-sidebar .iw-module small{margin-top:0;line-height:1.25}
+#iwas-sidebar .iw-module-list{gap:var(--mod-gap,9px)}
+#iwas-sidebar .iw-module{padding:var(--mod-py,11px) 14px;gap:13px;border-radius:20px}
+#iwas-sidebar .iw-module-icon{width:var(--mod-ic,36px);height:var(--mod-ic,36px);border-radius:13px;flex:none}
+#iwas-sidebar .iw-module-icon svg{width:17px;height:17px}
+#iwas-sidebar .iw-module>span:nth-child(2){gap:2px}
+#iwas-sidebar .iw-module small{margin-top:0;line-height:1.3}
+.iw-edit-mod{margin:12px 0 4px;border-radius:20px;cursor:pointer}
+.iw-edit-mod.selected{outline:2px solid var(--ink);outline-offset:1px}
+.iw-edit-mod .iw-module{pointer-events:none}
 #iwas-sidebar .iw-recent,#iwas-sidebar .iw-side-scroll,#iwas-sidebar .iw-ka-log{scrollbar-width:none;-ms-overflow-style:none}
 #iwas-sidebar .iw-recent::-webkit-scrollbar,#iwas-sidebar .iw-side-scroll::-webkit-scrollbar,#iwas-sidebar .iw-ka-log::-webkit-scrollbar{display:none;width:0;height:0}
 #iwas-sidebar .iw-ka-log{max-height:94px;overflow:hidden}
@@ -252,13 +257,15 @@ function carHTML(b,edit){const a=(b.imgs||[]).filter(Boolean),n=a.length;if(!n)r
 function renderHome(){const g=$('#iw-home-grid');if(!g)return;g.innerHTML=settings().layout.map(b=>blockHTML(b,false)).join('');updateMusicUI();if(swOpen)renderSwitcher();}
 /* ---------- layout editor ---------- */
 function findBlock(id){return settings().layout.find(b=>b.id===id);}
-function renderEditorFrame(){const f=$('#iw-editor');if(!f)return;const s=settings();const dk=dockCfg(),dh=clampN(dk.h,28,64,38);f.innerHTML=`<div class="iw-edit-dock${selId==='dock'?' selected':''}" data-docksel><div class="iw-edd" style="--t:${dh-8}px;height:${dh}px;width:${clampN(dk.w,50,100,100)}%;border-radius:${clampN(dk.r,0,32,0)}px"><span class="iw-edd-t">${dockIconHTML(dk,'L')}</span><span class="iw-edd-s">${icon('search')}<em>${esc(dk.placeholder)}</em></span><span class="iw-edd-t">${dockIconHTML(dk,'R')}</span></div></div><div class="iw-head iw-edit-head${selId==='head'?' selected':''}" data-headsel style="zoom:${Number(s.headScale)||1}"><div class="iw-brand-avatar" ${bgImg(s.headerAvatar)} ${selId==='head'?'data-img="head"':''}>${s.headerAvatar?'':'<span>＋</span>'}</div><div class="iw-brand-copy"><b>${esc(s.headerTitle)}</b><small>${esc(s.headerSub)}</small></div></div><div class="iw-grid iw-editing">${s.layout.map(b=>blockHTML(b,true)).join('')}</div><div class="iw-edit-foot" style="zoom:${Number(s.footScale)||1}"><span>当前角色</span><i>${icon('sliders')}</i></div>`;}
+function renderEditorFrame(){const f=$('#iw-editor');if(!f)return;const s=settings();const dk=dockCfg(),dh=clampN(dk.h,28,64,38);f.innerHTML=`<div class="iw-edit-dock${selId==='dock'?' selected':''}" data-docksel><div class="iw-edd" style="--t:${dh-8}px;height:${dh}px;width:${clampN(dk.w,50,100,100)}%;border-radius:${clampN(dk.r,0,32,0)}px"><span class="iw-edd-t">${dockIconHTML(dk,'L')}</span><span class="iw-edd-s">${icon('search')}<em>${esc(dk.placeholder)}</em></span><span class="iw-edd-t">${dockIconHTML(dk,'R')}</span></div></div><div class="iw-head iw-edit-head${selId==='head'?' selected':''}" data-headsel style="zoom:${Number(s.headScale)||1}"><div class="iw-brand-avatar" ${bgImg(s.headerAvatar)} ${selId==='head'?'data-img="head"':''}>${s.headerAvatar?'':'<span>＋</span>'}</div><div class="iw-brand-copy"><b>${esc(s.headerTitle)}</b><small>${esc(s.headerSub)}</small></div></div><div class="iw-grid iw-editing">${s.layout.map(b=>blockHTML(b,true)).join('')}</div><div class="iw-edit-mod${selId==='mod'?' selected':''}" data-modsel><div class="iw-module"><span class="iw-module-icon">${icon('sliders')}</span><span><b>设置页功能框</b><small>点这里调整上下高度</small></span>${icon('chev')}</div></div><div class="iw-edit-foot" style="zoom:${Number(s.footScale)||1}"><span>当前角色</span><i>${icon('sliders')}</i></div>`;}
 function renderPanel(){const box=$('#iw-block-panel');if(!box)return;
  if(!selId){box.innerHTML='<p class="iw-hint">点击上方任意卡片进行编辑。</p>';return;}
  if(selId==='dock'){const d=dockCfg();
   const pick=side=>`<div class="iw-icon-pick">${DOCK_ICONS.map(n=>`<button data-dockicon="${side}:${n}" class="${!safeUrl(d['img'+side])&&d['icon'+side]===n?'on':''}">${icon(n)}</button>`).join('')}</div><div class="iw-slot-row" style="margin-top:8px"><button class="iw-slot-thumb" data-img="dock:${side}" ${bgImg(d['img'+side])}>${safeUrl(d['img'+side])?'':icon('image')}</button><button class="iw-slot-btn" style="margin-top:0" data-img="dock:${side}">${icon('image')}从相册上传自定义图标</button>${safeUrl(d['img'+side])?`<button class="iw-slot-btn" style="margin-top:0;width:auto;padding:9px 12px" data-dockclear="${side}">清除</button>`:''}</div>`;
   const rng=(k,label,min,max,unit)=>`<label class="iw-label">${label} <b data-dv="${k}">${d[k]}</b>${unit}</label><input type="range" data-dr="${k}" min="${min}" max="${max}" step="1" value="${d[k]}">`;
   box.innerHTML=`<div class="iw-panel"><b>顶部搜索栏</b><label class="iw-label">搜索框占位文案</label><input data-df="placeholder" value="${esc(d.placeholder)}" placeholder="搜索正文聊天记录…"><label class="iw-label">左侧图标（点击侧边栏）</label>${pick('L')}<label class="iw-label">右侧图标（点击聊天记录管理）</label>${pick('R')}${rng('h','高度',28,64,'px')}${rng('w','宽度',50,100,'%')}${rng('mt','上方间距',0,24,'px')}${rng('mb','下方间距（负数可贴紧下方内容）',-12,24,'px')}${rng('r','圆角',0,32,'px')}${fitPanelHTML()}<button class="iw-slot-btn" data-dockreset>恢复顶部栏默认</button></div>`;return;}
+ if(selId==='mod'){const m=modCfg();const rng=(k,label,min,max)=>`<label class="iw-label">${label} <b data-mv="${k}">${m[k]}</b>px</label><input type="range" data-mr="${k}" min="${min}" max="${max}" step="1" value="${m[k]}">`;
+  box.innerHTML=`<div class="iw-panel"><b>设置页功能框</b>${rng('py','上下高度（越大越高）',2,26)}${rng('gap','框与框的间距',4,24)}${rng('ic','图标大小',26,48)}<button class="iw-slot-btn" data-modreset>恢复默认</button></div>`;return;}
  if(selId==='head'){const s=settings();box.innerHTML=`<div class="iw-panel"><b>顶部名片</b><label class="iw-label">主标题</label><input data-hf="headerTitle" value="${esc(s.headerTitle)}"><label class="iw-label">副标题</label><input data-hf="headerSub" value="${esc(s.headerSub)}"><button class="iw-slot-btn" data-img="head">${icon('image')}从相册更换头像</button><label class="iw-label">顶部名片大小 ${Math.round((Number(s.headScale)||1)*100)}%</label><div class="iw-seg"><button data-hscale="head:-1">缩小</button><button data-hscale="head:1">放大</button><button data-hscale="head:0">重置</button></div><label class="iw-label">底部栏大小 ${Math.round((Number(s.footScale)||1)*100)}%</label><div class="iw-seg"><button data-hscale="foot:-1">缩小</button><button data-hscale="foot:1">放大</button><button data-hscale="foot:0">重置</button></div>${txPanelHTML('head',[['t','主标题'],['s','副标题']],s.headTx)}</div>`;return;}
  const b=findBlock(selId);if(!b){box.innerHTML='';return;}
  const fixed=FIXED.includes(b.type);const hasImg=['image','text','avatars','quote'].includes(b.type);
@@ -698,7 +705,7 @@ async function importPlaylist(pid,intoId){if(mu.impBusy)return;mu.impBusy=true;m
  mu.imp='';mu.impMsg=`已导入「${l.name}」· ${r.songs.length} 首`;saveSoon();updateMusicUI();renderMuPanels();
  window.toastr?.success?.(mu.impMsg,'iwas');}
 
-/* ---------- v0.5.2 · 保活 / 防卡死（独立重写） ---------- */
+/* ---------- v0.5.2 · 保活（独立重写） ---------- */
 const KA_KEY='iwas_keepalive';
 const KA_DESC={notice:'弹出提示，点一下就停止并重新生成（最稳，不会误伤慢速生成）',stop:'自动停止卡住的生成，保留已经出的内容',retry:'自动停止后重新生成（还没出字就重新发送）'};
 const KP={logOpen:false,on:false,bound:false,actx:null,gain:null,sink:null,audioEl:null,clk:null,clkType:'',signalAt:0,netAt:0,reviveAt:0,lockOff:null,
@@ -914,6 +921,7 @@ function bind(){
   if(ed){const imgEl=e.target.closest('[data-img]');if(e.target.closest('[data-handle]'))return;const blk=e.target.closest('.iw-block');
    if(blk){if(imgEl&&selId===blk.dataset.block){pickImage(imgEl.dataset.img);return;}select(blk.dataset.block);return;}
    if(e.target.closest('[data-docksel]')){select('dock');return;}
+    if(e.target.closest('[data-modsel]')){select('mod');return;}
    if(e.target.closest('[data-headsel]')){if(imgEl&&selId==='head'){pickImage('head');return;}select('head');return;}return;}
   const mua=e.target.closest('[data-mu]');if(mua){musicAction(mua.dataset.mu,mua);return;}
   if(e.target.closest('[data-fitauto]')){const f=settings().dockFit;f.auto=f.auto===false;save();fitDock();renderPanel();return;}
@@ -954,6 +962,7 @@ function bind(){
   if(e.target.closest('[data-widget-save]')){const s=settings();s.widgetText=$('#iw-widget-text').value;s.widgetCss=$('#iw-widget-css').value;save();renderWidgetStyle();renderHome();window.toastr?.success?.('小组件已保存','iwas');return;}
   const dki=e.target.closest('[data-dockicon]');if(dki){const [sd,nm]=dki.dataset.dockicon.split(':');const d=dockCfg();d['icon'+sd]=nm;d['img'+sd]='';save();applyDock();renderEditor();return;}
   const dkc=e.target.closest('[data-dockclear]');if(dkc){dockCfg()['img'+dkc.dataset.dockclear]='';save();applyDock();renderEditor();return;}
+  if(e.target.closest('[data-modreset]')){settings().modBox={};save();applyModBox();renderEditor();return;}
   if(e.target.closest('[data-dockreset]')){settings().dock=structuredClone(defaults.dock);settings().dockFit=structuredClone(defaults.dockFit);save();applyDock();renderEditor();return;}
   const th=e.target.closest('[data-theme]');if(th){settings().theme=th.dataset.theme;save();applyTheme();renderSettings();return;}
   if(e.target.closest('[data-layout-reset]')){if(confirm('恢复默认布局？自定义卡片会被清除。')){const s=settings();s.layout=defaultLayout();save();selId=null;renderHome();}return;}
@@ -983,6 +992,7 @@ function bind(){
    if(v)o[k]=v;else delete o[k];const rb=$(`[data-txreset="${sc}:${k[0]}"]`);if(rb)rb.classList.remove('dim');
    if(sc==='head'){saveSoon();applyHeadTx();}else{saveSoon();renderEditorFrame();renderHome();}}}
   if(t.dataset?.bmask!==undefined){const b=findBlock(selId);if(b){const v=Number(t.value);b.mask=v/100;const lb=$('[data-maskv]');if(lb)lb.textContent=v;saveSoon();renderEditorFrame();renderHome();}}
+  if(t.dataset?.mr){const m=modCfg();m[t.dataset.mr]=Number(t.value);const o=$(`[data-mv="${t.dataset.mr}"]`);if(o)o.textContent=t.value;saveSoon();applyModBox();renderEditorFrame();}
   if(t.dataset?.dr){const v=Number(t.value);dockCfg()[t.dataset.dr]=v;const o=$(`[data-dv="${t.dataset.dr}"]`);if(o)o.textContent=v;saveSoon();applyDock();renderEditorFrame();}
   if(t.dataset?.fr){const v=Number(t.value);settings().dockFit.extra=v;const o=$('[data-fv]');if(o)o.textContent=v;saveSoon();fitDock();}
   if(t.dataset?.ff){settings().dockFit.sel=t.value;saveSoon();fitDock();}
