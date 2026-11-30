@@ -626,12 +626,15 @@ function ucReset(ids){const st=ucStore();ids.forEach(i=>delete st[i]);applyUiCol
 let ucUndo=null;
 function ucProfs(){const s=settings();if(!Array.isArray(s.uiColorProfiles))s.uiColorProfiles=[];return s.uiColorProfiles;}
 function ucSnap(){ucStore();const u=settings().uiColor;return{light:structuredClone(u.light),dark:structuredClone(u.dark)};}
-function ucProfHTML(){const ps=ucProfs();return `<div class="iw-panel iw-uc-profbox"><b>配色存档</b><div class="iw-row"><input id="iw-uc-name" placeholder="存档名称"><button data-ucprof="save">保存当前</button></div>${ps.length?`<div class="iw-uc-profs">${ps.map((p,i)=>`<div class="iw-uc-prof"><span class="iw-uc-pn">${esc(p.name)}</span><button data-ucprof="apply:${i}">应用</button><button data-ucprof="over:${i}">覆盖</button><button data-ucprof="del:${i}">删除</button></div>`).join('')}</div>`:'<p class="iw-hint" style="margin:8px 2px 0">还没有存档。调好颜色后起个名字保存，之后可随时切换。</p>'}${ucUndo?'<button class="iw-slot-btn" data-ucprof="undo">撤销上一次切换</button>':''}</div>`;}
+function ucProfHTML(){const ps=ucProfs(),cur=JSON.stringify(ucSnap());
+ const rows=ps.map((p,i)=>{const on=JSON.stringify({light:p.light||{},dark:p.dark||{}})===cur,d=new Date(p.t||0),dt=isNaN(d)||!p.t?'':` · ${d.getMonth()+1}/${d.getDate()}`,n=Object.keys(p.light||{}).length+Object.keys(p.dark||{}).length;
+  return `<div class="iw-ls-row"><button class="iw-ls-main" data-ucprof="apply:${i}"><span class="iw-ls-no">${pad2(i+1)}</span><span class="iw-ls-tx"><b>${on?'<i></i>':''}${esc(p.name)}</b><small>${n} 项自定义${dt}${on?' · 当前':''}</small></span></button><button class="iw-mu-x" data-ucprof="over:${i}" aria-label="用当前配色覆盖">${icon('refresh')}</button><button class="iw-mu-x" data-ucprof="del:${i}" aria-label="删除">${icon('close')}</button></div>`;}).join('');
+ return `<div class="iw-label-s" style="margin-top:18px">COLORS · 配色存档</div><div class="iw-ls-card"><div class="iw-ls-new"><input id="iw-uc-name" maxlength="16" placeholder="给当前配色起个名字…" spellcheck="false"><button class="iw-ls-add" data-ucprof="save" aria-label="保存当前配色">${icon('plus')}</button></div>${rows||'<p class="iw-ls-empty">还没有存档。调好颜色后起个名字保存，之后可随时切换。</p>'}</div>${ucUndo?'<button class="iw-mu-chip iw-ls-undo" data-ucprof="undo">撤销上次切换</button>':''}`;}
 function ucProfAct(a){const ps=ucProfs(),[k,n]=a.split(':'),i=Number(n),s=settings();
- if(k==='save'){const inp=$('#iw-uc-name');const name=(inp?.value||'').trim()||`配色 ${ps.length+1}`;ps.push({name,...ucSnap()});save();renderUiColor();return;}
+ if(k==='save'){const inp=$('#iw-uc-name');const name=(inp?.value||'').trim()||`配色 ${ps.length+1}`;ps.push({name,t:Date.now(),...ucSnap()});save();renderUiColor();return;}
  const p=ps[i];
  if(k==='apply'&&p){ucUndo=ucSnap();s.uiColor={light:structuredClone(p.light||{}),dark:structuredClone(p.dark||{})};applyUiColors();save();renderUiColor();return;}
- if(k==='over'&&p){if(window.confirm(`用当前配色覆盖「${p.name}」？`)){Object.assign(p,ucSnap());save();renderUiColor();}return;}
+ if(k==='over'&&p){if(window.confirm(`用当前配色覆盖「${p.name}」？`)){Object.assign(p,ucSnap(),{t:Date.now()});save();renderUiColor();}return;}
  if(k==='del'&&p){if(window.confirm(`删除配色存档「${p.name}」？`)){ps.splice(i,1);save();renderUiColor();}return;}
  if(k==='undo'&&ucUndo){s.uiColor=ucUndo;ucUndo=null;applyUiColors();save();renderUiColor();}}
 function renderWidget(){const s=settings();$('#iw-widget-text').value=s.widgetText||'';$('#iw-widget-css').value=s.widgetCss||'';renderWgList();}
