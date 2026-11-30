@@ -209,6 +209,11 @@ const PATCH_CSS=`
 .iw-edit-mod .iw-module{pointer-events:none}
 #iwas-sidebar .iw-recent,#iwas-sidebar .iw-side-scroll,#iwas-sidebar .iw-ka-log{scrollbar-width:none;-ms-overflow-style:none}
 #iwas-sidebar .iw-recent::-webkit-scrollbar,#iwas-sidebar .iw-side-scroll::-webkit-scrollbar,#iwas-sidebar .iw-ka-log::-webkit-scrollbar{display:none;width:0;height:0}
+#iwas-sidebar .iw-mu-queue,#iwas-sidebar .iw-mu-results{scrollbar-width:none;-ms-overflow-style:none}
+#iwas-sidebar .iw-mu-queue::-webkit-scrollbar,#iwas-sidebar .iw-mu-results::-webkit-scrollbar{display:none;width:0;height:0}
+#iwas-sidebar .iw-recent{padding:8px 6px 14px;margin:-6px -4px 0;scroll-padding:0 6px}
+#iwas-sidebar .iw-mu-x .iw-mu-dot{display:block;width:8px;height:8px;border-radius:50%;background:var(--line);box-shadow:0 0 0 3px transparent;transition:background .15s,box-shadow .15s}
+#iwas-sidebar .iw-mu-x:active .iw-mu-dot{background:var(--mute);box-shadow:0 0 0 3px var(--soft)}
 #iwas-sidebar .iw-ka-log{max-height:none;overflow:hidden;margin:12px 0 14px}
 #iwas-sidebar .iw-log-head{display:flex;align-items:center;justify-content:space-between;margin-top:26px}
 #iwas-sidebar .iw-log-head .iw-label-s{margin-top:0;margin-bottom:0}
@@ -575,7 +580,7 @@ function muResultsHTML(){const m=mstate();
  const rows=mu.busy?'<p class="iw-mu-note">搜索中…</p>':mu.results.map((r,i)=>`<button class="iw-mu-row" data-mu="add:${i}"><span class="cv" ${bgImg(r.cover)}></span><span class="tx"><b>${esc(r.name)}</b><small>${esc(r.artist)}</small></span><span class="ad">${icon('plus')}</span></button>`).join('');
  return chips+rows+(mu.smsg&&!mu.busy?`<p class="iw-mu-note">${esc(mu.smsg)}</p>`:'');}
 function muSongsHTML(){const m=mstate();if(!m.queue.length)return '<p class="iw-mu-note">歌单还是空的，先搜索一首歌吧</p>';
- return m.queue.map((s,i)=>`<div class="iw-mu-qrow${i===m.idx?' on':''}"><button class="iw-mu-qmain" data-mu="play:${i}"><span class="no">${pad2(i+1)}</span><span class="tx"><b>${esc(s.name)}</b><small>${esc(s.artist)}</small></span></button><button class="iw-mu-x" data-mu="cp:${i}" aria-label="加入其他歌单">${icon('plus')}</button><button class="iw-mu-x" data-mu="del:${i}" aria-label="移除">${icon('close')}</button></div>`).join('');}
+ return m.queue.map((s,i)=>`<div class="iw-mu-qrow${i===m.idx?' on':''}"><button class="iw-mu-qmain" data-mu="play:${i}"><span class="no">${pad2(i+1)}</span><span class="tx"><b>${esc(s.name)}</b><small>${esc(s.artist)}</small></span></button><button class="iw-mu-x" data-mu="cp:${i}" aria-label="加入其他歌单"><i class="iw-mu-dot"></i></button><button class="iw-mu-x" data-mu="del:${i}" aria-label="移除">${icon('close')}</button></div>`).join('');}
 function musicHTML(b,edit){const d=k=>edit?'':`data-mu="${k}"`,sc=stageCovers();
  const search=`<div class="iw-mu-search">${icon('search')}${edit?'<span class="ph">搜索歌曲 / 歌手…</span>':`<input class="iw-mu-q" type="text" placeholder="搜索歌曲 / 歌手…" enterkeyhint="search" autocomplete="off" value="${esc(mu.q)}">`}<button class="iw-mu-go" ${d('search')} aria-label="搜索">${icon('chev')}</button></div>`;
  const sq=(k,ic,cls='')=>{const key=k==='toggle'?(mu.playing?'pause':'play'):k;const u=btnImg(b,key);return `<button class="iw-mu-sq img ${cls}" ${d(k)} aria-label="${BTN_LABEL[key]}" style="background-image:url('${esc(u)}')"></button>`;};
