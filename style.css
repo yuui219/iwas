@@ -518,3 +518,7 @@ body.iw-hide-optbtn #options_button{display:none!important}
 #iwas-sidebar .iw-mu-range::-moz-range-track{background:var(--uc-off,var(--line))}
 #iwas-sidebar .iw-mu-range::-moz-range-progress{background:var(--uc-on,var(--ink))}
 #iwas-sidebar .iw-mu-range::-moz-range-thumb{background:var(--uc-thumb,var(--card));border-color:var(--uc-on,var(--ink))}
+
+/* ===== v0.6.8 · 隐藏所有滚动条（仍可滑动） ===== */
+#iwas-sidebar,#iwas-sidebar *,#iwas-manager,#iwas-manager *,#iw-search-results,#iw-search-results *{scrollbar-width:none!important;-ms-overflow-style:none!important}
+#iwas-sidebar::-webkit-scrollbar,#iwas-sidebar *::-webkit-scrollbar,#iwas-manager::-webkit-scrollbar,#iwas-manager *::-webkit-scrollbar,#iw-search-results::-webkit-scrollbar,#iw-search-results *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
