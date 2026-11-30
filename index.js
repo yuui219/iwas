@@ -25,7 +25,7 @@ function defaultLayout(){return [
  {id:'gallery',type:'gallery',title:'FRAGMENTS',imgs:[IMGS[3],IMGS[4],IMGS[5]],size:'full'},
  {id:'widget',type:'widget',title:'WIDGET',size:'full'}
 ];}
-const defaults={headerAvatar:'',headerTitle:'𝗹𝗼𝘃𝗲 𝘂 - ⩊ - 𝗮𝗻𝘆𝘂𝗲',headerSub:'★ :☆あぃしてる :★',recentPeople:[],avatarProfiles:[{name:'默认',char:'',user:''}],activeAvatar:0,quote:{mode:'three',colors:['#d58ca7','#a58acb','#83a9c5'],keepDeco:true,enabled:false},cssProfiles:[],activeCss:0,customCss:'',widgetText:'',widgetCss:'',theme:'light',skin:'',skinBackup:null,skinPal:{},layoutSlots:[],layoutPrev:null,headScale:1,footScale:1,quoteProfiles:[],quoteMirror:{},keepAlive:{enabled:false,action:'notice',useEl:false,graceSec:25},hideOpen:{wand:false,opt:false},dock:{placeholder:'搜索正文聊天记录…',iconL:'sparkle',iconR:'chatheart',imgL:'',imgR:'',h:38,w:100,mt:0,mb:0,r:0},dockFit:{auto:true,extra:0,sel:''},widgetProfiles:[],hide:{wandBtn:false,optBtn:false,wand:[],opt:[]},music:{queue:[],idx:0,mode:0,src:'netease-gd',lists:[],active:'',api:'',cookie:''}};
+const defaults={headerAvatar:'',headerTitle:'𝗹𝗼𝘃𝗲 𝘂 - ⩊ - 𝗮𝗻𝘆𝘂𝗲',headerSub:'★ :☆あぃしてる :★',recentPeople:[],avatarProfiles:[{name:'默认',char:'',user:''}],activeAvatar:0,quote:{mode:'three',colors:['#d58ca7','#a58acb','#83a9c5'],keepDeco:true,enabled:false},cssProfiles:[],activeCss:0,customCss:'',uiColor:{light:{},dark:{}},widgetText:'',widgetCss:'',theme:'light',skin:'',skinBackup:null,skinPal:{},layoutSlots:[],layoutPrev:null,headScale:1,footScale:1,quoteProfiles:[],quoteMirror:{},keepAlive:{enabled:false,action:'notice',useEl:false,graceSec:25},hideOpen:{wand:false,opt:false},dock:{placeholder:'搜索正文聊天记录…',iconL:'sparkle',iconR:'chatheart',imgL:'',imgR:'',h:38,w:100,mt:0,mb:0,r:0},dockFit:{auto:true,extra:0,sel:''},widgetProfiles:[],hide:{wandBtn:false,optBtn:false,wand:[],opt:[]},music:{queue:[],idx:0,mode:0,src:'netease-gd',lists:[],active:'',api:'',cookie:''}};
 function musicNorm(mm){
  if(!Array.isArray(mm.lists))mm.lists=[];
  if(typeof mm.api!=='string')mm.api='';if(typeof mm.cookie!=='string')mm.cookie='';
@@ -124,7 +124,7 @@ function ensure(){
    <div class="iw-label-s" style="margin-top:18px">THEME · 外观</div>
    <div class="iw-seg"><button data-theme="light">${icon('sun')}浅色</button><button data-theme="dark">${icon('moon')}深色</button></div>${skinHTML()}
    <button class="iw-danger" data-layout-reset>恢复默认布局</button></section>
-  <section class="iw-view" data-view="css" hidden>${sub('', '界面样式 CSS','settings')}<div class="iw-row"><input id="iw-css-name" placeholder="样式名称"><button data-css-action="save">保存</button></div><div class="iw-row"><select id="iw-css-select"></select><button data-css-action="apply">切换</button><button data-css-action="delete">删除</button></div><textarea id="iw-css-editor" spellcheck="false" placeholder="在这里编写界面 CSS…"></textarea><button class="iw-primary" data-css-action="apply-editor">应用当前编辑内容</button></section>
+  <section class="iw-view" data-view="css" hidden>${sub('', '界面样式 CSS','settings')}<p class="iw-hint">点下面预览里的任意位置（或点名称标签），在预览下方直接改颜色，浅色、深色各存一套。想写更多样式，在页面最下面的框里写 CSS。</p><div class="iw-uc-tabs" id="iw-uc-tabs"></div><div class="iw-editor-frame iw-uc-frame" id="iw-uc-frame"></div><div id="iw-uc-panel"></div><label class="iw-label" style="margin:22px 2px 6px">自己写 CSS</label><div class="iw-row"><input id="iw-css-name" placeholder="样式名称"><button data-css-action="save">保存</button></div><div class="iw-row"><select id="iw-css-select"></select><button data-css-action="apply">切换</button><button data-css-action="delete">删除</button></div><textarea id="iw-css-editor" spellcheck="false" placeholder="在这里编写界面 CSS…"></textarea><button class="iw-primary" data-css-action="apply-editor">应用当前编辑内容</button></section>
   <section class="iw-view" data-view="widget" hidden>${sub('', '自定义小组件','settings')}<label class="iw-label">小组件文字 / 内容</label><textarea id="iw-widget-text" placeholder="写一点想放在侧边栏里的内容…"></textarea><label class="iw-label">小组件 CSS（作用于 .iw-widget-box）</label><textarea id="iw-widget-css" placeholder=".iw-widget-box{ ... }"></textarea><button class="iw-primary" data-widget-save>保存小组件</button><p class="iw-hint">保存后显示在侧边栏。想放哪张卡片、用哪个存档，到「装饰与布局」选中小组件卡片即可预览切换。</p>
    <div class="iw-label-s" style="margin-top:26px">WIDGET ARCHIVE · 小组件存档</div><div class="iw-row"><input id="iw-wg-name" placeholder="存档名称"><button data-wga="save">保存当前</button></div><div id="iw-wg-list"></div><p class="iw-hint">点存档名称可载入到上面的编辑框；同名保存会覆盖。</p>
    <div class="iw-label-s" style="margin-top:26px">EXPORT / IMPORT · 导出导入</div><div class="iw-seg"><button data-wga="exportAll">${icon('export')}导出全部存档</button><button data-wga="exportCur">${icon('export')}导出当前内容</button></div><button class="iw-slot-btn" data-wga="copyAll">复制全部存档代码</button><button class="iw-slot-btn" data-wga="importFile">${icon('import')}从文件导入</button><label class="iw-label">或粘贴导出的代码</label><textarea id="iw-wg-paste" spellcheck="false" placeholder="把导出的 JSON 粘贴到这里…"></textarea><button class="iw-primary" data-wga="importPaste">导入粘贴的代码</button><p class="iw-hint">导入的小组件会作为新存档加入，不会覆盖已有存档。</p></section>
@@ -473,8 +473,155 @@ function watchAvatars(){const chat=$('#chat');if(!chat)return;avObs?.disconnect(
  avObs.observe(chat,{childList:true,subtree:true,attributes:true,attributeFilter:['src','is_user','mesid']});}
 function renderAvatars(){const d=chatData(),wrap=$('#iw-avatar-profiles');if(!wrap)return;const idx=Math.max(0,Math.min(d.avatarProfiles.length-1,Number(d.activeAvatar)||0));const cur=d.avatarProfiles[idx]||{};
  wrap.innerHTML=`<div class="iw-post"><div class="iw-post-head"><span class="iw-post-av" ${bgImg(cur.char)}></span><span><b>${esc(cur.name||'存档')}</b><small>@当前聊天 · ${idx+1}/${d.avatarProfiles.length}</small></span></div><div class="iw-avatar-edit"><button class="iw-avatar-slot" data-avatar-slot="char"><span class="iw-slot-img" ${bgImg(cur.char)}>${cur.char?'':icon('image')}</span><b>角色头像</b><small>点击从相册导入</small></button><button class="iw-avatar-slot" data-avatar-slot="user"><span class="iw-slot-img" ${bgImg(cur.user)}>${cur.user?'':icon('image')}</span><b>我的头像</b><small>点击从相册导入</small></button></div><div class="iw-thumbs">${d.avatarProfiles.map((p,i)=>`<button class="iw-thumb${i===idx?' active':''}" data-profile="${i}" title="${esc(p.name)}" ${bgImg(p.char||p.user)}>${p.char||p.user?'':esc((p.name||'?').slice(0,1))}</button>`).join('')}</div></div><button class="iw-primary" data-avatar-action="apply">应用到当前聊天</button><button class="iw-danger" data-avatar-action="delete">删除当前存档</button>`;}
-function renderCss(){const d=settings();$('#iw-css-editor').value=d.customCss||'';const sel=$('#iw-css-select');sel.innerHTML=(d.cssProfiles||[]).map((p,i)=>`<option value="${i}">${esc(p.name||'样式 '+(i+1))}</option>`).join('');if(sel.options.length)sel.value=String(d.activeCss||0);}
+function renderCss(){const d=settings();$('#iw-css-editor').value=d.customCss||'';const sel=$('#iw-css-select');sel.innerHTML=(d.cssProfiles||[]).map((p,i)=>`<option value="${i}">${esc(p.name||'样式 '+(i+1))}</option>`).join('');if(sel.options.length)sel.value=String(d.activeCss||0);renderUiColor();}
 function applyCss(css){let style=$('#iwas-user-css');if(!style){style=document.createElement('style');style.id='iwas-user-css';document.head.append(style);}style.textContent=String(css||'');}
+/* ---------- 界面 CSS · 可视化配色（v0.6.7） ---------- */
+const UC_BASE=[['bg','页面底色（面板、头部、底部栏）'],['card','卡片底色（功能框、输入框、当前角色条）'],['soft','浅灰块（搜索框、圆钮、胶囊条）'],['ink','主文字 / 黑色按钮 / 选中描边'],['mute','次要文字、图标、占位符'],['line','细线、边框、未播放进度']];
+const UC_REGS=[['base','基础色'],['dock','顶部栏'],['head','头部与面板'],['music','音乐播放器'],['switcher','角色与聊天列表'],['cards','卡片文字'],['btn','按钮与输入框'],['module','设置功能框'],['foot','底部栏'],['drawer','聊天记录抽屉'],['misc','开关·分段·强调']];
+const UC_INPUTS=['.iw-row input','.iw-row select','.iw-field select','.iw-panel textarea','.iw-panel input:not([type=range]):not([type=color]):not([type=checkbox])','#iw-css-editor','#iw-widget-text','#iw-widget-css'];
+const UC_BOTH=(a,p)=>[[a,p],['M '+a,p]];
+/* 每项：[id, 名称, 默认色(基础色名或#色值), 规则[[选择器, 属性, 值模板?]]]；选择器：无前缀=侧边栏内，M =聊天记录抽屉内，#开头=原样 */
+const UC_ITEMS={
+ dock:[
+  ['dock-bg','顶部栏底色','card',[['#iwas-top-dock','background-color'],['.iw-edd','background-color']]],
+  ['dock-line','顶部栏下边细线','line',[['#iwas-top-dock','border-bottom-color'],['.iw-edd','border-color']]],
+  ['dock-btn','左右圆钮底色','soft',[['#iwas-top-dock .iw-tool','background-color'],['.iw-edd-t','background-color']]],
+  ['dock-ic','左右圆钮图标','mute',[['#iwas-top-dock .iw-tool','color'],['.iw-edd-t','color']]],
+  ['search-bg','搜索框底色','soft',[['#iwas-top-dock .iw-search','background-color'],['.iw-edd-s','background-color']]],
+  ['search-ph','搜索框占位文字 / 放大镜','mute',[['#iwas-top-dock .iw-search','color'],['#iwas-top-dock #iw-search-input::placeholder','color'],['.iw-edd-s','color']]],
+  ['search-tx','搜索框输入的文字','ink',[['#iwas-top-dock #iw-search-input','color']]],
+  ['result-bg','搜索结果下拉框底色','card',[['#iw-search-results','background-color']]],
+  ['result-tx','搜索结果文字','ink',[['#iw-search-results button','color']]]],
+ head:[
+  ['side-bg','侧边栏 / 抽屉整体背景','bg',[['#iwas-sidebar','background-color'],['#iwas-manager','background-color']]],
+  ['side-line','面板外边框','line',[['#iwas-sidebar','border-color'],['#iwas-manager','border-color']]],
+  ['head-bg','头部背景','bg',[['.iw-head','background-color'],['M .iw-manager-head','background-color']]],
+  ['head-title','头部标题','ink',[['.iw-brand-copy b','color'],['M .iw-manager-head b','color']]],
+  ['head-sub','头部小字','mute',[['.iw-brand-copy small','color'],['M .iw-manager-head small','color']]],
+  ['head-ava','头像外框','line',[['.iw-brand-avatar','border-color']]],
+  ['head-btn','收起 / 关闭钮底色','card',[['.iw-collapse','background-color'],['M .iw-manager-head button','background-color']]],
+  ['head-btn-ic','收起 / 关闭钮图标','ink',[['.iw-collapse','color'],['M .iw-manager-head button','color']]]],
+ music:[
+  ['mu-title','歌名','ink',[['.iw-mu-title','color']]],
+  ['mu-artist','歌手','mute',[['.iw-mu-artist','color']]],
+  ['mu-search','搜索框底色','soft',[['.iw-mu-search','background-color']]],
+  ['mu-search-tx','搜索框文字 / 图标','mute',[['.iw-mu-search','color'],['.iw-mu-search .ph','color']]],
+  ['mu-bar-on','进度条：已播放','ink',[['.iw-mu-range','--uc-on']]],
+  ['mu-bar-off','进度条：未播放','line',[['.iw-mu-range','--uc-off']]],
+  ['mu-thumb','进度条圆点','card',[['.iw-mu-range','--uc-thumb']]],
+  ['mu-time','进度条两边的时间','mute',[['.iw-mu-bar .t','color']]],
+  ['mu-btn','上一首 / 播放 / 下一首 底色（没换图时）','soft',[['.iw-mu-sq.img','background-color']]],
+  ['mu-chip-on','选中的音源标签底','ink',[['.iw-mu-chip.on','background-color'],['.iw-mu-chip.on','border-color']]],
+  ['mu-chip-on-tx','选中的音源标签字','card',[['.iw-mu-chip.on','color']]],
+  ['mu-chip','未选中的音源标签字','mute',[['.iw-mu-chip','color']]],
+  ['mu-row-tx','歌曲名','ink',[['.iw-mu-row .tx b','color'],['.iw-mu-qmain .tx b','color']]],
+  ['mu-row-sub','歌手 / 序号','mute',[['.iw-mu-row .tx small','color'],['.iw-mu-qmain .tx small','color'],['.iw-mu-qmain .no','color']]],
+  ['mu-row-on','正在播放那一行的底','soft',[['.iw-mu-qrow.on','background-color']]],
+  ['mu-ring','中间封面的边框','#ffffff',[['.iw-mu-card.c','border-color'],['.iw-mu-card.c','box-shadow','0 0 0 1px $,0 8px 22px #0000001a']]]],
+ switcher:[
+  ['pill-bg','头像条底色','soft',[['.iw-pill','background-color']]],
+  ['pill-tx','头像条文字','ink',[['.iw-pill','color']]],
+  ['pill-chip','头像条小数字底','card',[['.iw-pill em','background-color']]],
+  ['pill-chip-tx','头像条小数字字','mute',[['.iw-pill em','color']]],
+  ['person-tx','角色头像下的名字','ink',[['.iw-person','color']]],
+  ['stack-bd','头像描边','card',[['.iw-stack img','border-color'],['.iw-person img','border-color']]],
+  ['tl-line','聊天列表竖线','line',[['.iw-tl2:before','background-color'],['M .iw-tl2:before','background-color']]],
+  ['tl-dot','聊天列表圆点（未选中）','mute',UC_BOTH('.iw-tl-row .iw-dot','background-color')],
+  ['tl-dot-on','聊天列表圆点（当前）','ink',UC_BOTH('.iw-tl-row.on .iw-dot','background-color')],
+  ['tl-name','聊天名','ink',[...UC_BOTH('.iw-tl-body b','color'),...UC_BOTH('.iw-tl-head h3','color')]],
+  ['tl-sub','聊天小字 / 时间','mute',[...UC_BOTH('.iw-tl-body small','color'),...UC_BOTH('.iw-tl-time b','color'),...UC_BOTH('.iw-tl-time small','color')]],
+  ['tag-bg','「当前」小标签底','ink',UC_BOTH('.iw-tag','background-color')],
+  ['tag-tx','「当前」小标签字','card',UC_BOTH('.iw-tag','color')]],
+ cards:[
+  ['card-label','卡片英文小标签','mute',[['.iw-card-label','color'],['.iw-label-s','color']]],
+  ['card-title','卡片标题','ink',[['.iw-card-title','color']]],
+  ['card-text','卡片正文','mute',[['.iw-text-main p','color']]],
+  ['widget-bg','小组件框底色','soft',[['.iw-widget-box','background-color']]],
+  ['widget-tx','小组件文字','ink',[['.iw-widget-box','color']]]],
+ btn:[
+  ['btn-bg','主按钮底色','ink',UC_BOTH('.iw-primary','background-color')],
+  ['btn-tx','主按钮文字','card',UC_BOTH('.iw-primary','color')],
+  ['btn2-bg','次按钮底色','card',[['.iw-slot-btn','background-color'],['.iw-row button','background-color'],['.iw-add-row button','background-color'],['.iw-danger','background-color'],['M .iw-manager-body>button:not(.iw-primary)','background-color']]],
+  ['btn2-tx','次按钮文字','ink',[['.iw-slot-btn','color'],['.iw-row button','color'],['.iw-add-row button','color'],['M .iw-manager-body>button:not(.iw-primary)','color']]],
+  ['btn2-line','次按钮边框','line',[['.iw-slot-btn','border-color'],['.iw-danger','border-color'],['M .iw-manager-body>button:not(.iw-primary)','border-color']]],
+  ['danger','删除类按钮文字','#b0606f',UC_BOTH('.iw-danger','color')],
+  ['input-bg','输入框底色','card',UC_INPUTS.map(x=>[x,'background-color'])],
+  ['input-tx','输入框文字','ink',UC_INPUTS.map(x=>[x,'color'])],
+  ['input-line','输入框边框','line',UC_INPUTS.map(x=>[x,'border-color'])]],
+ module:[
+  ['mod-bg','功能框底色','card',[['.iw-module','background-color']]],
+  ['mod-line','功能框边框','line',[['.iw-module','border-color']]],
+  ['mod-title','功能框标题','ink',[['.iw-module b','color']]],
+  ['mod-sub','功能框小字','mute',[['.iw-module small','color']]],
+  ['mod-ic-bg','功能框图标底','soft',[['.iw-module-icon','background-color']]],
+  ['mod-ic','功能框图标','ink',[['.iw-module-icon','color']]],
+  ['mod-arrow','功能框右侧小箭头','mute',[['.iw-module>svg','color']]]],
+ foot:[
+  ['foot-bg','底部栏背景','bg',[['.iw-foot','background-color']]],
+  ['now-bg','当前角色条底色','card',[['.iw-now','background-color']]],
+  ['now-line','当前角色条边框','line',[['.iw-now','border-color']]],
+  ['now-tx','当前角色名','ink',[['.iw-now b','color']]],
+  ['now-sub','当前角色小字','mute',[['.iw-now small','color']]],
+  ['gear-bg','设置齿轮底色','card',[['.iw-gear','background-color']]],
+  ['gear-ic','设置齿轮图标','ink',[['.iw-gear','color']]],
+  ['gear-line','设置齿轮边框','line',[['.iw-gear','border-color']]]],
+ drawer:[
+  ['stat-bg','统计条底色','card',UC_BOTH('.iw-stat','background-color')],
+  ['stat-line','统计条边框','line',UC_BOTH('.iw-stat','border-color')],
+  ['stat-tx','统计条文字','mute',UC_BOTH('.iw-stat','color')],
+  ['stat-num','统计条数字','ink',UC_BOTH('.iw-stat b','color')]],
+ misc:[
+  ['accent','强调色（选中描边、开关打开、当前圆点）','ink',[['.iw-tgl.on','background-color'],['.iw-online i','background-color'],['.iw-person.on img','outline-color'],['.iw-wgp.on','border-color'],['.iw-qp.on','border-color'],['.iw-thumb.active','outline-color'],['.iw-block.selected','outline-color'],['.iw-edit-head.selected','outline-color'],['.iw-uc-reg.selected','outline-color'],['.iw-icon-pick button.on','background-color']]],
+  ['tgl-off','开关关闭时的底色','line',[['.iw-tgl','background-color']]],
+  ['tgl-knob','开关圆点','#ffffff',[['.iw-tgl i','background-color']]],
+  ['seg-bg','分段控件底色','soft',[['.iw-seg','background-color'],['.iw-skins','background-color']]],
+  ['seg-tx','分段控件未选中字','mute',[['.iw-seg button','color']]],
+  ['seg-on','分段控件选中块底','card',[['.iw-seg button.active','background-color']]],
+  ['seg-on-tx','分段控件选中字','ink',[['.iw-seg button.active','color']]],
+  ['panel-bg','白色面板底色','card',[['.iw-panel','background-color'],['.iw-post','background-color']]],
+  ['panel-line','白色面板边框','line',[['.iw-panel','border-color'],['.iw-post','border-color']]],
+  ['hint','灰色说明文字','mute',[['.iw-hint','color']]],
+  ['label','表单项名称','mute',[['.iw-label','color'],['.iw-field label','color']]]]
+};
+const UC_FLAT={};Object.entries(UC_ITEMS).forEach(([g,arr])=>arr.forEach(([id,name,d,rules])=>{UC_FLAT[id]={id,name,d,rules,g};}));
+const UC_BASEIDS=UC_BASE.map(x=>x[0]);
+let ucSel='base';
+const ucMode=()=>document.body.classList.contains('iwas-dark')?'dark':'light';
+function ucStore(mode){const s=settings();if(!s.uiColor||typeof s.uiColor!=='object')s.uiColor={};for(const m of ['light','dark'])if(!s.uiColor[m]||typeof s.uiColor[m]!=='object'||Array.isArray(s.uiColor[m]))s.uiColor[m]={};return s.uiColor[mode||ucMode()];}
+function ucHex(c){c=String(c||'').trim();let m=c.match(/^#([0-9a-f]{3})$/i);if(m)return '#'+m[1].split('').map(x=>x+x).join('').toLowerCase();m=c.match(/^#([0-9a-f]{6})/i);if(m)return '#'+m[1].toLowerCase();m=c.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/);if(m)return '#'+[m[1],m[2],m[3]].map(n=>Math.min(255,+n).toString(16).padStart(2,'0')).join('');return '#888888';}
+function ucExpand(sel){if(sel[0]==='#')return[sel];if(sel.startsWith('M '))return['#'+MANAGER+' '+sel.slice(2)];return['#'+SIDE+' '+sel];}
+function ucCss(){const s=settings();let out='';
+ for(const mode of ['light','dark']){const st=(s.uiColor&&s.uiColor[mode])||{};const pre=mode==='dark'?'html body.iwas-dark ':'html body:not(.iwas-dark) ';
+  for(const [id,v] of Object.entries(st)){if(!/^#[0-9a-f]{6}$/i.test(v))continue;
+   if(UC_BASEIDS.includes(id)){out+=`${pre}:is(#iwas-top-dock,#iwas-sidebar,#iwas-manager,#iw-search-results){--${id}:${v}!important}\n`;continue;}
+   const it=UC_FLAT[id];if(!it)continue;
+   for(const [sel,prop,tpl] of it.rules){const val=tpl?tpl.replace('$',v):v;out+=ucExpand(sel).map(x=>pre+x).join(',')+`{${prop}:${val}!important}\n`;}}}
+ return out;}
+function applyUiColors(){let st=$('#iwas-ui-colors');if(!st){st=document.createElement('style');st.id='iwas-ui-colors';const u=$('#iwas-user-css');if(u)document.head.insertBefore(st,u);else document.head.append(st);}st.textContent=ucCss();}
+function ucMocks(){const ph='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';return {
+ dock:`<div class="iw-edd" style="--t:30px;height:38px"><span class="iw-edd-t">${icon('sparkle')}</span><span class="iw-edd-s">${icon('search')}<em>搜索正文聊天记录…</em></span><span class="iw-edd-t">${icon('chatheart')}</span></div>`,
+ head:`<div class="iw-head"><div class="iw-brand-avatar"><span>＋</span></div><div class="iw-brand-copy"><b>顶部名片标题</b><small>SUB TITLE</small></div><div class="iw-collapse">${icon('chev')}</div></div>`,
+ music:`<div class="iw-mu"><div class="iw-mu-search">${icon('search')}<span class="ph">搜索歌曲 / 歌手</span></div><div class="iw-uc-murow"><div class="iw-mu-card c" style="background-image:linear-gradient(135deg,#dcd8dd,#b6b0ba)"></div><div class="iw-mu-meta"><div class="iw-mu-title">歌曲名称</div><div class="iw-mu-artist">歌手 · 专辑</div></div></div><div class="iw-mu-bar"><span class="t">01:12</span><input type="range" class="iw-mu-range" min="0" max="1000" value="400" style="--p:40%" tabindex="-1"><span class="t dur">03:20</span></div><div class="iw-mu-ctrl"><span class="iw-mu-sq img"></span><span class="iw-mu-sq img main"></span><span class="iw-mu-sq img"></span></div><div class="iw-mu-srcs"><span class="iw-mu-chip on">网易云</span><span class="iw-mu-chip">QQ 音乐</span></div><div class="iw-mu-qrow on"><div class="iw-mu-qmain"><span class="no">01</span><span class="tx"><b>当前播放的歌</b><small>歌手</small></span></div></div></div>`,
+ switcher:`<div class="iw-pill"><div class="iw-stack"><img src="${ph}" alt=""><img src="${ph}" alt=""><img src="${ph}" alt=""></div><em>12</em><span class="iw-online"><i></i>在线</span></div><div class="iw-recent" style="padding-bottom:4px"><div class="iw-person on"><img src="${ph}" alt=""><span>角色名</span></div><div class="iw-person"><img src="${ph}" alt=""><span>另一位</span></div></div><div class="iw-tl2"><div class="iw-tl-row on"><span class="iw-tl-time"><b>12:30</b><small>今天</small></span><span class="iw-dot"></span><span class="iw-tl-body"><b><span class="iw-tl-name">当前聊天</span><i class="iw-tag">当前</i></b><small>最近一条消息的摘要</small></span></div></div>`,
+ cards:`<div class="iw-t-text"><div class="iw-card-label">01 · MONO</div><div class="iw-card-title">卡片标题</div><div class="iw-text-main"><p>卡片正文示例，淡淡的灰色文字。</p></div><div class="iw-widget-box">小组件内容</div></div>`,
+ btn:`<div class="iw-row"><input value="输入框里的文字" readonly tabindex="-1"></div><div class="iw-primary">主按钮</div><div class="iw-slot-btn">次按钮</div><div class="iw-danger">删除按钮</div>`,
+ module:`<div class="iw-module"><span class="iw-module-icon">${icon('layers')}</span><span><b>装饰与布局</b><small>完整预览 · 拖动卡片</small></span>${icon('chev')}</div>`,
+ foot:`<div class="iw-foot"><div class="iw-now"><span><b>当前角色名</b><small>NOW CHATTING</small></span></div><div class="iw-gear">${icon('sliders')}</div></div>`,
+ drawer:`<div class="iw-stat"><span>当前聊天消息</span><b>128</b></div>`,
+ misc:`<div class="iw-field iw-switch-row" style="margin:4px 2px"><span><b class="iw-fl">开关示例</b><small>灰色说明文字</small></span><div class="iw-tgl on"><i></i></div></div><div class="iw-seg"><button class="active">浅色</button><button>深色</button></div><label class="iw-label" style="margin:10px 2px 0">表单项名称</label>`,
+};}
+function ucPreviewHTML(){const m=ucMocks();return Object.keys(m).map(r=>`<div class="iw-uc-reg${ucSel===r?' selected':''}" data-ucreg="${r}">${m[r]}</div>`).join('');}
+function ucCloseHTML(){const m=ucMocks();const rs=ucSel==='base'?['dock','head','cards','btn']:[ucSel];return `<div class="iw-uc-close">${rs.map(r=>`<div class="iw-uc-reg">${m[r]}</div>`).join('')}</div>`;}
+function ucPanelHTML(){const st=ucStore(),mode=ucMode();const cs=getComputedStyle($('#'+SIDE));
+ const defOf=d=>d[0]==='#'?d:ucHex(cs.getPropertyValue('--'+d));
+ const items=ucSel==='base'?UC_BASE.map(([id,name])=>({id,name,d:id})):(UC_ITEMS[ucSel]||[]).map(([id,name,d])=>({id,name,d}));
+ const nm=(UC_REGS.find(r=>r[0]===ucSel)||[])[1]||'';
+ return `<div class="iw-panel"><b>${nm}</b>${ucCloseHTML()}<p class="iw-hint" style="margin:6px 0 10px">正在调：<b>${mode==='dark'?'深色':'浅色'}模式</b>（浅色、深色各存一套；到「设置 → 外观」切换后再调另一套）。没动过的项跟着基础色走。</p><div class="iw-uc-list">${items.map(it=>{const has=/^#[0-9a-f]{6}$/i.test(st[it.id]||'');return `<div class="iw-uc-row"><span class="iw-uc-n">${it.name}</span><input type="color" data-uc="${it.id}" value="${has?st[it.id]:defOf(it.d)}"><button data-ucreset="${it.id}" class="${has?'':'dim'}">重置</button></div>`;}).join('')}</div><button class="iw-slot-btn" data-ucregreset>恢复「${nm}」默认</button><button class="iw-slot-btn" data-ucall>恢复全部默认（${mode==='dark'?'深色':'浅色'}）</button></div>`;}
+function renderUiColor(){const tabs=$('#iw-uc-tabs'),fr=$('#iw-uc-frame'),pn=$('#iw-uc-panel');if(!tabs||!fr||!pn)return;
+ tabs.innerHTML=UC_REGS.map(([id,n])=>`<button data-ucreg="${id}" class="${id===ucSel?'on':''}">${n}</button>`).join('');
+ fr.innerHTML=ucPreviewHTML();pn.innerHTML=ucPanelHTML();}
+function ucPick(id){ucSel=id;renderUiColor();setTimeout(()=>$('#iw-uc-panel')?.scrollIntoView({block:'start',behavior:'smooth'}),30);}
+function ucReset(ids){const st=ucStore();ids.forEach(i=>delete st[i]);applyUiColors();save();renderUiColor();}
 function renderWidget(){const s=settings();$('#iw-widget-text').value=s.widgetText||'';$('#iw-widget-css').value=s.widgetCss||'';renderWgList();}
 /* ---------- 小组件存档 / 导出导入 ---------- */
 const WG_MAX=40;
@@ -548,7 +695,7 @@ function startFit(){let t=null;const d=()=>{clearTimeout(t);t=setTimeout(fitDock
 /* ---------- 整套配置导出 / 导入 ---------- */
 const BK=[
  {id:'look',name:'布局与外观',sub:'卡片布局 · 顶部名片 · 顶部栏 · 浅深色',keys:['layout','layoutVer','headerAvatar','headerTitle','headerSub','headScale','footScale','theme','skin','layoutSlots','dock','dockFit']},
- {id:'css',name:'界面 CSS',sub:'当前样式与样式存档',keys:['customCss','cssProfiles','activeCss']},
+ {id:'css',name:'界面 CSS',sub:'当前样式、配色与样式存档',keys:['customCss','cssProfiles','activeCss','uiColor']},
  {id:'widget',name:'自定义小组件',sub:'当前内容与小组件存档',keys:['widgetText','widgetCss','widgetProfiles']},
  {id:'quote',name:'颜色存档',sub:'引号文字颜色存档',keys:['quoteProfiles']},
  {id:'hide',name:'隐藏菜单设置',sub:'魔法棒 / 菜单按钮的隐藏选择',keys:['hide']},
@@ -568,7 +715,7 @@ function bkApply(sec){const s=settings();const keepM={api:s.music?.api||'',cooki
  if(sec.music&&s.music&&typeof s.music==='object'){if(!s.music.cookie)s.music.cookie=keepM.cookie;if(!s.music.api)s.music.api=keepM.api;}
  if(!Array.isArray(s.layout)||!s.layout.length)s.layout=defaultLayout();s.layoutVer=Math.max(3,Number(s.layoutVer)||0);
  if(sec.music){playTok++;try{au.pause();}catch(e){}au.dataset.real='0';au.removeAttribute('src');loadedIdx=-1;mu.playing=false;mu.loading=false;mu.msg='';}
- settings();save();selId=null;applyTheme();applyHead();applyDock();applyCss(s.customCss);renderWidgetStyle();applyHide();applyQuoteToMessages();applyAvatars();renderHome();updateMusicUI();}
+ settings();save();selId=null;applyTheme();applyHead();applyDock();applyUiColors();applyCss(s.customCss);renderWidgetStyle();applyHide();applyQuoteToMessages();applyAvatars();renderHome();updateMusicUI();}
 function bkImport(raw){let j;try{j=JSON.parse(String(raw||'').trim());}catch(e){window.toastr?.error?.('不是有效的导出内容（JSON 解析失败）','iwas');return;}
  if(j?.iwas==='widgets'){importWidgets(raw);return;}
  if(j?.iwas!=='config'||!j.sections||typeof j.sections!=='object'){window.toastr?.error?.('这不是 iwas 整套配置文件','iwas');return;}
@@ -972,7 +1119,11 @@ function initMusic(){
  au.addEventListener('error',()=>{if(au.dataset.real!=='1'||!au.getAttribute('src'))return;onMusicFail();});}
 function bind(){
  document.addEventListener('click',e=>{
-  const open=e.target.closest('[data-open]');if(open){panel(open.dataset.open,true);if(open.dataset.open==='manager')renderMgr();return;}
+  const ucr=e.target.closest('[data-ucreg]');if(ucr){ucPick(ucr.dataset.ucreg);return;}
+   const ucz=e.target.closest('[data-ucreset]');if(ucz){ucReset([ucz.dataset.ucreset]);return;}
+   if(e.target.closest('[data-ucregreset]')){ucReset(ucSel==='base'?UC_BASEIDS:(UC_ITEMS[ucSel]||[]).map(x=>x[0]));return;}
+   if(e.target.closest('[data-ucall]')){if(window.confirm('把当前模式下所有自定义配色恢复默认？')){const st=ucStore();Object.keys(st).forEach(k=>delete st[k]);applyUiColors();save();renderUiColor();}return;}
+   const open=e.target.closest('[data-open]');if(open){panel(open.dataset.open,true);if(open.dataset.open==='manager')renderMgr();return;}
   const cr=e.target.closest('[data-car]');if(cr&&!e.target.closest('#iw-editor')){const [id,d]=cr.dataset.car.split(':');car[id]=(car[id]||0)+Number(d);renderHome();return;}
   const swp=e.target.closest('[data-sw-pick]');if(swp){const [t,...r]=swp.dataset.swPick.split(':');swSel=recentList().find(x=>x.type===t&&String(x.id)===r.join(':'))||swSel;renderSwitcher();return;}
   const oc=e.target.closest('[data-open-chat]');if(oc){const [t,...r]=oc.dataset.chatRef.split(':');openChat(oc.dataset.openChat,t,r.join(':'));return;}
@@ -1046,6 +1197,7 @@ function bind(){
   const manager=e.target.closest('[data-manager]')?.dataset.manager;if(manager==='refresh')renderMgr();if(manager==='top')$('#chat')?.scrollTo({top:0,behavior:'smooth'});
  });
  document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset?.uc!==undefined){const st=ucStore();st[t.dataset.uc]=t.value;applyUiColors();saveSoon();$(`[data-ucreset="${t.dataset.uc}"]`)?.classList.remove('dim');return;}
   if(t.id==='iw-search-input'){resDismissed=false;clearTimeout(timer);timer=setTimeout(()=>search(t.value),120);}
   if(t.classList?.contains('iw-mu-q'))mu.q=t.value;
   if(t.classList?.contains('iw-mu-range')){mu.seeking=true;const dur=isFinite(au.duration)?au.duration:0;t.style.setProperty('--p',(t.value/10)+'%');const c=t.closest('.iw-mu')?.querySelector('.cur');if(c)c.textContent=ft(dur*t.value/1000);}
@@ -1069,7 +1221,7 @@ function bind(){
  document.addEventListener('pointermove',dragMove,{passive:false});
  document.addEventListener('pointerup',dragEnd);document.addEventListener('pointercancel',dragEnd);
 }
-function init(){if(initialized)return;initialized=true;skinLoadCache();injectSkinCss();patchCss();initMusic();kaBoot();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyCss(settings().customCss);renderWidgetStyle();startFit();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
+function init(){if(initialized)return;initialized=true;skinLoadCache();injectSkinCss();patchCss();initMusic();kaBoot();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyUiColors();applyCss(settings().customCss);renderWidgetStyle();startFit();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
  const c=ctx();const ev=c.event_types||c.eventTypes;if(c.eventSource&&ev){['CHAT_CHANGED','MESSAGE_RECEIVED','MESSAGE_SENT','MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED'].forEach(k=>{if(ev[k])c.eventSource.on(ev[k],()=>{if(k==='CHAT_CHANGED'){rememberCurrent();renderHome();setTimeout(applyQuoteToMessages,600);if($('[data-view="quote"]')?.hidden===false)renderQuote();}renderManager();applyAvatars();applyQuoteToMessages();if($('#iw-search-input')?.value)search($('#iw-search-input').value);});});}
  try{watchAvatars();}catch(e){console.warn('[iwas] watchAvatars',e);}
  if(observer)observer.disconnect();
