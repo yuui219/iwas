@@ -162,6 +162,7 @@ const SKINS=[
  {id:'cream',dark:false,v:{bg:'#faf6ef',card:'#fffdf9',soft:'#f1e8da',ink:'#3b2e24',mute:'#b09f8c',line:'#e9ddca',dot:'#dcc6a4'},imgs:['https://i.postimg.cc/ZYBrNBDN/1000094883.jpg','https://i.postimg.cc/T2LrbLHr/1000094884.jpg','https://i.postimg.cc/ZYBrNBDF/1000094885.jpg','https://i.postimg.cc/qBh8KhZy/1000094886.jpg','https://i.postimg.cc/y6gFRgry/1000094887.jpg','https://i.postimg.cc/WpB0wNQD/1000094888.jpg','https://i.postimg.cc/G3WvxLZT/1000094889.jpg','https://i.postimg.cc/BZLxFLwD/1000094890.jpg','https://i.postimg.cc/ZYBrNBDn/1000094891.jpg']},
  {id:'rose',dark:false,v:{bg:'#faf6f7',card:'#ffffff',soft:'#f3eaed',ink:'#3a2a31',mute:'#b39aa4',line:'#ecdfe4',dot:'#e9b7c5'},imgs:['https://i.postimg.cc/ZKJ5SX3J/1000094874.jpg','https://i.postimg.cc/qMpvTWnT/1000094875.jpg','https://i.postimg.cc/J4RzLSJn/1000094876.jpg','https://i.postimg.cc/7YqZkj7Y/1000094877.jpg','https://i.postimg.cc/029yshm6/1000094878.jpg','https://i.postimg.cc/J4RzLSJt/1000094879.jpg','https://i.postimg.cc/wT9jpnNn/1000094880.jpg','https://i.postimg.cc/gkG2W1Rm/1000094881.jpg','https://i.postimg.cc/tC94j8Py/1000094882.jpg']}
 ];
+const DARK_IMGS=['https://i.postimg.cc/x1s5JK2M/Screenshot-20261126-193742.jpg','https://i.postimg.cc/HkSzcQg7/Screenshot-20261126-193753.jpg','https://i.postimg.cc/qvBQv19N/Screenshot-20261126-193814.jpg','https://i.postimg.cc/cL1TLFVH/Screenshot-20261126-193837.jpg','https://i.postimg.cc/zGDpGx9v/Screenshot-20261126-193856.jpg','https://i.postimg.cc/t4RD4BLC/Screenshot-20261126-193915.jpg','https://i.postimg.cc/0y5ZyVLR/Screenshot-20261126-193939.jpg','https://i.postimg.cc/CxMJxcWy/Screenshot-20261126-194017.jpg','https://i.postimg.cc/qvBQv19T/Screenshot-20261126-194024.jpg','https://i.postimg.cc/P5fK5SBn/Screenshot-20261126-194059.jpg'];
 const SKIN_SEL=['#iwas-top-dock','#iwas-sidebar','#iwas-manager','#iw-search-results'];
 function skinCss(){return SKINS.map(k=>{const sel=SKIN_SEL.map(x=>'html body[data-iw-skin="'+k.id+'"] '+x).join(',');
  return sel+'{--bg:'+k.v.bg+';--card:'+k.v.card+';--soft:'+k.v.soft+';--ink:'+k.v.ink+';--mute:'+k.v.mute+';--line:'+k.v.line+';--shadow:'+(k.dark?'0 6px 20px #00000055':'0 6px 20px #28202a12')+'}';}).join('\n')
@@ -178,9 +179,14 @@ function injectSkinCss(){let st=document.getElementById('iw-skin-style');if(!st)
 const snapImgs=()=>{const o={};settings().layout.forEach(b=>{o[b.id]={img:b.img,imgs:Array.isArray(b.imgs)?[...b.imgs]:undefined,btnImgs:b.btnImgs?{...b.btnImgs}:undefined};});return o;};
 function skinFill(sk){const L=sk.imgs;let k=0;const nx=()=>L[k++%L.length];
  settings().layout.forEach(b=>{if(Array.isArray(b.imgs)&&b.imgs.length)b.imgs=b.imgs.map(nx);if(b.type==='music')b.btnImgs={prev:nx(),play:nx(),pause:nx(),next:nx()};if(b.img)b.img=nx();});}
-function skinApply(id){const s=settings(),sk=SKINS.find(x=>x.id===id);
+function skinRepair(withDark){const all=new Set([...SKINS.flatMap(x=>x.imgs),...(withDark?DARK_IMGS:[])]),def=defaultLayout();
+ settings().layout.forEach(b=>{const d=def.find(x=>x.id===b.id);
+  if(b.img&&all.has(b.img))b.img=(d&&d.img)||IMGS[5];
+  if(Array.isArray(b.imgs))b.imgs=b.imgs.map((u,i)=>all.has(u)?((d&&d.imgs&&d.imgs[i])||IMGS[i%IMGS.length]):u);
+  if(b.btnImgs)Object.keys(b.btnImgs).forEach(k=>{if(all.has(b.btnImgs[k]))delete b.btnImgs[k];});});}
+function skinApply(id){const s=settings(),sk=id==='__dark'?{imgs:DARK_IMGS}:SKINS.find(x=>x.id===id);
  if(sk){if(!s.skinBackup)s.skinBackup=snapImgs();skinFill(sk);return;}
- if(s.skinBackup){s.layout.forEach(b=>{const o=s.skinBackup[b.id];if(!o)return;if(o.img!==undefined)b.img=o.img;if(o.imgs)b.imgs=[...o.imgs];if(o.btnImgs)b.btnImgs={...o.btnImgs};else delete b.btnImgs;});s.skinBackup=null;}}
+ if(s.skinBackup){s.layout.forEach(b=>{const o=s.skinBackup[b.id];if(!o)return;if(o.img!==undefined)b.img=o.img;if(o.imgs)b.imgs=[...o.imgs];if(o.btnImgs)b.btnImgs={...o.btnImgs};else delete b.btnImgs;});s.skinBackup=null;}skinRepair(true);}
 /* 按图片自动取色（跨域取不到时沿用上面的内置配色） */
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function skinSample(url){return new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onerror=()=>res(null);im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,16,16);const d=g.getImageData(0,0,16,16).data;let x=0,y=0,n=0;
@@ -197,7 +203,7 @@ async function skinExtract(sk){const s=settings();s.skinPal||={};if(skinBusy[sk.
  finally{skinBusy[sk.id]=0;}}
 function skinDots(){$$('[data-skin]').forEach(b=>{const k=SKINS.find(x=>x.id===b.dataset.skin);if(k)b.style.setProperty('--a',k.v.dot);});}
 function skinWarm(){SKINS.forEach(k=>skinExtract(k));}
-function skinLoadCache(){}
+function skinLoadCache(){const s=settings();if(!s.skin){const dk=s.theme==='dark';skinRepair(!dk);if(dk&&!s.skinBackup)skinApply('__dark');save();}}
 const skinHTML=()=>`<div class="iw-skins">${SKINS.map(k=>`<button data-skin="${k.id}" aria-label="配色 ${k.id}" style="--a:${k.v.dot}"></button>`).join('')}</div>`;
 
 /* ---------- 布局存档 ---------- */
@@ -1021,10 +1027,10 @@ function bind(){
   const dkc=e.target.closest('[data-dockclear]');if(dkc){dockCfg()['img'+dkc.dataset.dockclear]='';save();applyDock();renderEditor();return;}
   if(e.target.closest('[data-modreset]')){settings().modBox={};save();applyModBox();renderEditor();return;}
   if(e.target.closest('[data-dockreset]')){settings().dock=structuredClone(defaults.dock);settings().dockFit=structuredClone(defaults.dockFit);save();applyDock();renderEditor();return;}
-  const sk=e.target.closest('[data-skin]');if(sk){const s=settings(),was=s.skin,nv=was===sk.dataset.skin?'':sk.dataset.skin;s.skin=nv;skinApply(nv);save();applyTheme();renderSettings();renderHome();return;}
-  const th=e.target.closest('[data-theme]');if(th){const s=settings(),was=s.skin;s.theme=th.dataset.theme;s.skin='';skinApply('');save();applyTheme();renderSettings();renderHome();return;}
+  const sk=e.target.closest('[data-skin]');if(sk){const s=settings(),was=s.skin,nv=was===sk.dataset.skin?'':sk.dataset.skin;s.skin=nv;skinApply(nv||(s.theme==='dark'?'__dark':''));save();applyTheme();renderSettings();renderHome();return;}
+  const th=e.target.closest('[data-theme]');if(th){const s=settings(),was=s.skin;s.theme=th.dataset.theme;s.skin='';skinApply(s.theme==='dark'?'__dark':'');save();applyTheme();renderSettings();renderHome();return;}
   const lsb=e.target.closest('[data-ls]');if(lsb){lsAction(lsb.dataset.ls);return;}
-  if(e.target.closest('[data-layout-reset]')){if(confirm('恢复默认布局？自定义卡片会被清除。')){const s=settings();s.layout=defaultLayout();s.skinBackup=null;if(s.skin)skinApply(s.skin);save();selId=null;renderHome();}return;}
+  if(e.target.closest('[data-layout-reset]')){if(confirm('恢复默认布局？自定义卡片会被清除。')){const s=settings();s.layout=defaultLayout();s.skinBackup=null;if(s.skin)skinApply(s.skin);else if(s.theme==='dark')skinApply('__dark');save();selId=null;renderHome();}return;}
   const add=e.target.closest('[data-add]');if(add){addBlock(add.dataset.add);return;}
   const txr=e.target.closest('[data-txreset]');if(txr){const [sc,c]=txr.dataset.txreset.split(':'),o=txOf(sc,false);if(o){delete o[c+'S'];delete o[c+'C'];}save();if(sc==='head')applyHeadTx();else{renderEditorFrame();renderHome();}renderPanel();return;}
   const mkr=e.target.closest('[data-bmaskreset]');if(mkr){const b=findBlock(selId);if(b){delete b.mask;save();renderEditorFrame();renderHome();renderPanel();}return;}
