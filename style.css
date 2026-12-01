@@ -537,3 +537,10 @@ body.iw-hide-optbtn #options_button{display:none!important}
 .iw-mu-qr img{width:168px;height:168px;border-radius:14px;background:#fff;padding:8px;box-sizing:border-box;image-rendering:pixelated}
 .iw-mu-qr a{font-size:11px;color:var(--mute);text-decoration:underline}
 .iw-mu-fgrid{display:flex;gap:8px;align-items:center}.iw-mu-fgrid .iw-mu-fld{flex:1;min-width:0}.iw-mu-fgrid .iw-mu-chip{margin-top:0;white-space:nowrap}
+
+/* ===== 账号面板：说明收起 / 展开 ===== */
+.iw-mu-fold{display:flex;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;margin:8px 0 2px;padding:7px 12px;border:1px solid var(--line);border-radius:14px;background:transparent;color:var(--mute);font-size:11px;letter-spacing:.5px;cursor:pointer}
+.iw-mu-fold svg{width:13px;height:13px;flex:none}
+.iw-mu-longnote{text-align:left}
+
+.iw-mu-longnote a{color:var(--ink);text-decoration:underline;word-break:break-all}

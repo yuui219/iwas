@@ -878,9 +878,11 @@ function addFromResult(i){const r=mu.results[i];if(!r)return;const m=mstate();le
 /* ---------- v0.5.0 · 歌单切换 / 网易云导入 / 每日推荐 ---------- */
 const QCAP=300,DAILY_CAP=50,MT_N='https://api.i-meto.com/meting/api?server=netease';
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());};
-const nApi=()=>String(mstate().api||'').trim().replace(/\/+$/,'');
+/* 自用版：没填接口时默认用自己的接口（登录、扫码也走它）。不要把这个版本发给别人 */
+const DEF_API='https://yuuiwyy.vercel.app';
+const nApi=()=>String(mstate().api||'').trim().replace(/\/+$/,'')||DEF_API;
 const nCk=()=>{const c=String(mstate().cookie||'').trim();if(!c)return'';return /MUSIC_U=/.test(c)?c:'MUSIC_U='+c;};
-const apiGet=(url,ms)=>{const ck=nCk();return ck?jpost(url,{cookie:ck},ms):jget(url,ms);};
+const apiGet=(url,ms)=>{const ck=nCk(),own=nApi();return(ck&&own&&url.startsWith(own+'/'))?jpost(url,{cookie:ck},ms):jget(url,ms);};
 const bigPic=u=>{u=String(u||'').replace(/^http:\/\//i,'https://');if(!safeUrl(u))return'';return /music\.126\.net/.test(u)&&!/[?&]param=/.test(u)?u+(u.includes('?')?'&':'?')+'param=300y300':u;};
 const nSong=x=>({id:x.id,name:x.name,artist:nmOf(x.ar||x.artists||x.artist),cover:bigPic(x.al?.picUrl||x.album?.picUrl||x.picUrl),picId:'',api:'netease-gd'});
 const parsePlId=s=>{s=String(s||'');const m=s.match(/[?&#\/]id=(\d{4,})/)||s.match(/playlist\/(\d{4,})/)||s.match(/^\s*(\d{4,})\s*$/);return m?m[1]:'';};
@@ -915,15 +917,20 @@ async function lgSms(q){const b=nApi(),ph=(q?.querySelector('.iw-mu-fph')?.value
  LG.msg='登录中…';renderMuPanels();
  try{const j=await lgj(`${b}/login/cellphone?timestamp=${Date.now()}`,{phone:ph,captcha:cd});if(j?.code===200){mu.fph='';mu.fcd='';lgDone(j.cookie);return;}LG.msg='登录失败：'+(j?.message||j?.msg||'验证码不对，或被风控拦了，可以改用扫码登录');}catch(e){LG.msg='登录失败：接口没有响应';}renderMuPanels();}
 function lgHTML(){const on=mstate().cookie;
+ const VU='https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fneteasecloudmusicapienhanced%2Fapi-enhanced';
+ const helpOpen=mu.showHelp!==false;
+ const help=nApi()?'':`<button class="iw-mu-fold" data-mu="lghelp" aria-expanded="${helpOpen}"><span>没有接口？手机上免费搭一个</span>${icon(helpOpen?'up':'down')}</button>${helpOpen?`<div class="iw-mu-note iw-mu-longnote"><b>① </b>点这个链接，用 GitHub 账号登录 Vercel：<br><a href="${VU}" target="_blank" rel="noopener noreferrer">一键部署到 Vercel</a><br><b>② </b>一路点创建 / Deploy，等一两分钟。<br><b>③ </b>部署好后复制网址（形如 https://xxx.vercel.app），粘到上面「接口地址」，点保存。<br><b>④ </b>回到这里点「扫码登录」。<br>这个接口是你自己的，登录信息只经过你自己的服务器，不经过别人。部署方式来自这个项目的官方说明，我没法替你实际试；网易云有可能限制海外服务器，如果扫码失败，把提示告诉我。</div>`:''}`;
  const tabs=`<div class="iw-mu-srcs"><button class="iw-mu-chip${LG.mode==='qr'?' on':''}" data-mu="lgqr">扫码登录</button><button class="iw-mu-chip${LG.mode==='sms'?' on':''}" data-mu="lgmode:sms">验证码登录</button></div>`;
  let body='';
  if(LG.mode==='qr'&&LG.img)body=`<div class="iw-mu-qr"><img src="${LG.img}" alt="登录二维码">${LG.url?`<a href="${esc(LG.url)}" target="_blank" rel="noopener noreferrer">在网易云打开</a>`:''}</div><p class="iw-mu-note" style="margin:2px 6px">手机上没法扫自己的屏幕？长按二维码保存图片，再到网易云 App 的「扫一扫」里选相册里的这张。</p>`;
  else if(LG.mode==='sms')body=`<input class="iw-mu-fld iw-mu-fph" type="tel" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="手机号" value="${esc(mu.fph||'')}"><div class="iw-mu-fgrid"><input class="iw-mu-fld iw-mu-fcd" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="验证码" value="${esc(mu.fcd||'')}"><button class="iw-mu-chip" data-mu="lgsend">发验证码</button></div><button class="iw-mu-chip on" data-mu="lgsms">登录</button>`;
- return `<label>登录（需要先填好上面自己的接口地址并保存）</label>${tabs}${body}${LG.msg?`<p class="iw-mu-note" style="text-align:left;margin:6px 4px">${esc(LG.msg)}</p>`:''}${on&&!LG.msg?'<p class="iw-mu-note" style="text-align:left;margin:6px 4px">当前已有登录凭证</p>':''}`;}
-function muAccHTML(){const m=mstate(),open=mu.showAcc,ok=m.api&&m.cookie;
+ return `${help}<label>登录（需要先填好上面的接口地址并保存）</label>${tabs}${body}${LG.msg?`<p class="iw-mu-note" style="text-align:left;margin:6px 4px">${esc(LG.msg)}</p>`:''}${on&&!LG.msg?'<p class="iw-mu-note" style="text-align:left;margin:6px 4px">当前已有登录凭证</p>':''}`;}
+function muAccHTML(){const m=mstate(),open=mu.showAcc,ok=nApi()&&m.cookie;
  const head=`<button class="iw-mu-acc" data-mu="acc">${icon('user')}<span class="tx"><b>网易云账号 · 接口（可选）</b><small>${ok?'已设置 · 每日推荐用你的账号':'不用填 · 每日推荐自动用榜单精选'}</small></span>${icon(open?'up':'down')}</button>`;
  if(!open)return head;
- return head+`<div class="iw-mu-accbody"><label>接口地址（自己部署的 NeteaseCloudMusicApi）</label><input class="iw-mu-fld iw-mu-fapi" type="text" autocomplete="off" spellcheck="false" placeholder="https://你的接口地址" value="${esc(mu.fapi??m.api)}"><label>登录凭证 MUSIC_U</label><input class="iw-mu-fld iw-mu-fck" type="password" autocomplete="new-password" spellcheck="false" placeholder="粘贴 MUSIC_U 的值" value="${esc(mu.fck??m.cookie)}"><p class="iw-mu-note" style="text-align:left">这一项完全可以不填。有自己的接口时，也不用去电脑上找 MUSIC_U，直接在下面扫码或用验证码登录就行。<br>没有接口也不用填：没有接口和凭证时，每日推荐会自动混合新歌榜、飙升榜、原创榜，随机抽歌并避开最近推荐过的，不用登录。<br>要填的话请注意：MUSIC_U 相当于你账号的登录令牌，会随请求发给你填的接口地址，所以只填自己部署或完全信任的接口，别填陌生人公开的。凭证只保存在这台设备的浏览器本地存储里：不会写进酒馆的设置文件，不会导出，也不会同步到别的设备。请求时凭证放在请求内容里，不会出现在网址中。不过同一个酒馆页面里的其他扩展脚本理论上能读到本地存储，所以别装来路不明的扩展。不想留着就点「清除凭证」。</p><button class="iw-mu-chip on" data-mu="accsave">保存</button><button class="iw-mu-chip" data-mu="acccl">清除凭证</button>${lgHTML()}</div>`;}
+ const note=mu.showNote?`<p class="iw-mu-note iw-mu-longnote">没有接口也不用填：没有接口和凭证时，每日推荐会自动混合新歌榜、飙升榜、原创榜，随机抽歌并避开最近推荐过的，不用登录。<br>登录必须有一个接口在中间帮忙，所以扫码和验证码登录只在填好自己的接口后才能用，它们的作用是省去去电脑上复制 MUSIC_U 的麻烦。<br>MUSIC_U 相当于你账号的登录令牌，会随请求发给你填的接口地址，所以只填自己部署或完全信任的接口，别填陌生人公开的。凭证只保存在这台设备的浏览器本地存储里：不会写进酒馆的设置文件，不会导出，也不会同步到别的设备。请求时凭证放在请求内容里，不会出现在网址中。不过同一个酒馆页面里的其他扩展脚本理论上能读到本地存储，所以别装来路不明的扩展。不想留着就点「清除凭证」。</p>`:'';
+ return head+`<div class="iw-mu-accbody"><label>接口地址（自己部署的 NeteaseCloudMusicApi）</label><input class="iw-mu-fld iw-mu-fapi" type="text" autocomplete="off" spellcheck="false" placeholder="https://你的接口地址" value="${esc(mu.fapi??m.api)}"><label>登录凭证 MUSIC_U</label><input class="iw-mu-fld iw-mu-fck" type="password" autocomplete="new-password" spellcheck="false" placeholder="粘贴 MUSIC_U 的值" value="${esc(mu.fck??m.cookie)}"><button class="iw-mu-fold" data-mu="accnote" aria-expanded="${!!mu.showNote}"><span>说明与安全须知</span>${icon(mu.showNote?'up':'down')}</button>${note}<button class="iw-mu-chip on" data-mu="accsave">保存</button><button class="iw-mu-chip" data-mu="acccl">清除凭证</button>${lgHTML()}</div>`;}
+
 function muListsHTML(){const m=mstate();
  const imp=`<div class="iw-mu-search sm">${icon('import')}<input class="iw-mu-imp" type="text" placeholder="粘贴网易云歌单链接或 ID" enterkeyhint="go" autocomplete="off" value="${esc(mu.imp||'')}"><button class="iw-mu-go" data-mu="import" aria-label="导入">${icon('chev')}</button></div>${mu.impMsg?`<p class="iw-mu-note">${esc(mu.impMsg)}</p>`:''}`;
  const rows=m.lists.map(l=>{const cv=safeUrl(l.cover),sub=l.daily?((l.mix||l.fallback?' · 榜单精选':'')+(l.date?' · '+l.date:'')):(l.src?' · 网易云':'');
@@ -1184,6 +1191,8 @@ function musicAction(act,el){const k=act.split(':')[0],v=act.split(':').slice(1)
   case 'lgmode':muKeepForm(el.closest('.iw-mu-queue'));lgStop();LG.mode=v;LG.img='';LG.msg='';renderMuPanels();break;
   case 'lgsend':muKeepForm(el.closest('.iw-mu-queue'));lgSend(el.closest('.iw-mu-queue'));break;
   case 'lgsms':muKeepForm(el.closest('.iw-mu-queue'));lgSms(el.closest('.iw-mu-queue'));break;
+  case 'lghelp':muKeepForm(el.closest('.iw-mu-queue'));mu.showHelp=!(mu.showHelp!==false);renderMuPanels();break;
+  case 'accnote':muKeepForm(el.closest('.iw-mu-queue'));mu.showNote=!mu.showNote;renderMuPanels();break;
   case 'acccl':{const m=mstate();m.cookie='';mu.fck='';save();renderMuPanels();window.toastr?.success?.('已清除登录凭证','iwas');break;}
   case 'accsave':{const q=el.closest('.iw-mu-queue'),a=q?.querySelector('.iw-mu-fapi'),c=q?.querySelector('.iw-mu-fck'),m=mstate();m.api=(a?.value||'').trim().replace(/\/+$/,'');m.cookie=(c?.value||'').trim();mu.fapi=m.api;mu.fck=m.cookie;save();renderMuPanels();window.toastr?.success?.('已保存','iwas');break;}
  }}
