@@ -25,10 +25,16 @@ function defaultLayout(){return [
  {id:'gallery',type:'gallery',title:'FRAGMENTS',imgs:[IMGS[3],IMGS[4],IMGS[5]],size:'full'},
  {id:'widget',type:'widget',title:'WIDGET',size:'full'}
 ];}
-const defaults={headerAvatar:'',headerTitle:'𝗹𝗼𝘃𝗲 𝘂 - ⩊ - 𝗮𝗻𝘆𝘂𝗲',headerSub:'★ :☆あぃしてる :★',recentPeople:[],avatarProfiles:[{name:'默认',char:'',user:''}],activeAvatar:0,quote:{mode:'three',colors:['#d58ca7','#a58acb','#83a9c5'],keepDeco:true,enabled:false},cssProfiles:[],activeCss:0,customCss:'',uiColor:{light:{},dark:{}},uiColorProfiles:[],widgetText:'',widgetCss:'',theme:'light',skin:'',skinBackup:null,skinPal:{},layoutSlots:[],layoutPrev:null,headScale:1,footScale:1,quoteProfiles:[],quoteMirror:{},keepAlive:{enabled:false,action:'notice',notify:true,useEl:false,graceSec:25},hideOpen:{wand:false,opt:false},dock:{placeholder:'搜索正文聊天记录…',iconL:'sparkle',iconR:'chatheart',imgL:'',imgR:'',h:38,w:100,mt:0,mb:0,r:0},dockFit:{auto:true,extra:0,sel:''},widgetProfiles:[],hide:{wandBtn:false,optBtn:false,wand:[],opt:[]},music:{queue:[],idx:0,mode:0,src:'netease-gd',lists:[],active:'',api:'',cookie:''}};
+const defaults={headerAvatar:'',headerTitle:'𝗹𝗼𝘃𝗲 𝘂 - ⩊ - 𝗮𝗻𝘆𝘂𝗲',headerSub:'★ :☆あぃしてる :★',recentPeople:[],avatarProfiles:[{name:'默认',char:'',user:''}],activeAvatar:0,quote:{mode:'three',colors:['#d58ca7','#a58acb','#83a9c5'],keepDeco:true,enabled:false},cssProfiles:[],activeCss:0,customCss:'',uiColor:{light:{},dark:{}},uiColorProfiles:[],widgetText:'',widgetCss:'',theme:'light',skin:'',skinBackup:null,skinPal:{},layoutSlots:[],layoutPrev:null,headScale:1,footScale:1,quoteProfiles:[],quoteMirror:{},keepAlive:{enabled:false,action:'notice',notify:true,useEl:false,graceSec:25},hideOpen:{wand:false,opt:false},dock:{placeholder:'搜索正文聊天记录…',iconL:'sparkle',iconR:'chatheart',imgL:'',imgR:'',h:38,w:100,mt:0,mb:0,r:0},dockFit:{auto:true,extra:0,sel:''},widgetProfiles:[],hide:{wandBtn:false,optBtn:false,wand:[],opt:[]},music:{queue:[],idx:0,mode:0,src:'netease-gd',lists:[],active:'',api:''}};
+const CK_KEY='iwas_music_cookie';
+const ckLoad=()=>{try{return localStorage.getItem(CK_KEY)||'';}catch(e){return'';}};
+const ckSave=v=>{try{v=String(v||'').trim();if(v)localStorage.setItem(CK_KEY,v);else localStorage.removeItem(CK_KEY);}catch(e){}};
+function ckBind(mm){const d=Object.getOwnPropertyDescriptor(mm,'cookie');
+ if(d&&'value' in d){const old=String(d.value||'').trim();delete mm.cookie;if(old&&!ckLoad())ckSave(old);setTimeout(()=>{try{save();}catch(e){}},0);}/* 旧版本存在设置文件里的凭证，搬到本机并从设置里抹掉 */
+ if(!Object.getOwnPropertyDescriptor(mm,'cookie')?.get)Object.defineProperty(mm,'cookie',{get:ckLoad,set:ckSave,enumerable:false,configurable:true});}
 function musicNorm(mm){
  if(!Array.isArray(mm.lists))mm.lists=[];
- if(typeof mm.api!=='string')mm.api='';if(typeof mm.cookie!=='string')mm.cookie='';
+ if(typeof mm.api!=='string')mm.api='';ckBind(mm);
  if(mm.lists.some(l=>!l||typeof l!=='object'))mm.lists=mm.lists.filter(l=>l&&typeof l==='object');
  if(!mm.lists.length)mm.lists.push({id:'l'+Date.now().toString(36),name:'我的歌单',cover:'',idx:0,queue:Array.isArray(mm.queue)?mm.queue:[]});
  const seen=new Set();
@@ -728,7 +734,7 @@ function bkApply(sec){const s=settings();const keepM={api:s.music?.api||'',cooki
  BK.forEach(x=>{const o=sec[x.id];if(!o||typeof o!=='object')return;
   if(x.chat){const d=chatData();if(Array.isArray(o.avatarProfiles)&&o.avatarProfiles.length){d.avatarProfiles=o.avatarProfiles;d.activeAvatar=Math.max(0,Math.min(o.avatarProfiles.length-1,Number(o.activeAvatar)||0));}if(o.quote&&typeof o.quote==='object')d.quote=o.quote;saveChat();return;}
   x.keys.forEach(k=>{if(o[k]!==undefined&&bkOk(k,o[k]))s[k]=structuredClone(o[k]);});});
- if(sec.music&&s.music&&typeof s.music==='object'){if(!s.music.cookie)s.music.cookie=keepM.cookie;if(!s.music.api)s.music.api=keepM.api;}
+ if(sec.music&&s.music&&typeof s.music==='object'){delete s.music.cookie;if(!s.music.api)s.music.api=keepM.api;}
  if(!Array.isArray(s.layout)||!s.layout.length)s.layout=defaultLayout();s.layoutVer=Math.max(3,Number(s.layoutVer)||0);
  if(sec.music){playTok++;try{au.pause();}catch(e){}au.dataset.real='0';au.removeAttribute('src');loadedIdx=-1;mu.playing=false;mu.loading=false;mu.msg='';}
  settings();save();selId=null;applyTheme();applyHead();applyDock();applyUiColors();applyCss(s.customCss);renderWidgetStyle();applyHide();applyQuoteToMessages();applyAvatars();renderHome();updateMusicUI();}
@@ -784,18 +790,21 @@ const MODES=['列表循环','随机播放','单曲循环','播完即停'],MODE_I
 const pad2=n=>String(n).padStart(2,'0');
 const ft=s=>{if(!isFinite(s)||s<0)return'0:00';s=Math.floor(s);return Math.floor(s/60)+':'+pad2(s%60);};
 const nmOf=a=>Array.isArray(a)?a.map(x=>typeof x==='object'?(x?.name||''):String(x||'')).filter(Boolean).join(' / '):String(a||'');
-const GD='https://music-api.gdstudio.xyz/api.php',VK='https://api.vkeys.cn/v2/music/',MT='https://api.i-meto.com/meting/api?server=kugou';
+const GD='https://music-api.gdstudio.xyz/api.php',VK='https://api.vkeys.cn/v2/music/',MT='https://api.i-meto.com/meting/api?server=kugou',MTB='https://api.i-meto.com/meting/api?server=';
 const vkParse=j=>(Array.isArray(j?.data)?j.data:[]).map(x=>({id:x.id??x.mid,name:x.song,artist:nmOf(x.singer),cover:x.cover||''}));
 const SRC=[
  {id:'netease-gd',label:'网易云',search:q=>`${GD}?types=search&count=8&source=netease&name=${q}`,parse:j=>(Array.isArray(j)?j:[]).map(x=>({id:x.id,name:x.name,artist:nmOf(x.artist),picId:x.pic_id||'',cover:''})),url:id=>`${GD}?types=url&source=netease&id=${id}`,pick:j=>j?.url,pic:id=>`${GD}?types=pic&source=netease&id=${id}&size=300`},
  {id:'qq-vk',label:'QQ音乐',search:q=>`${VK}tencent?word=${q}`,parse:vkParse,url:id=>`${VK}tencent?id=${id}`,pick:j=>j?.data?.url},
  {id:'netease-vk',label:'网易云·备',search:q=>`${VK}netease?word=${q}`,parse:vkParse,url:id=>`${VK}netease?id=${id}`,pick:j=>j?.data?.url},
- {id:'kugou',label:'酷狗',search:q=>`${MT}&type=search&id=${q}`,parse:j=>(Array.isArray(j)?j:[]).map(x=>({id:x.id,name:x.name,artist:nmOf(x.artist),cover:x.pic||''})),url:id=>`${MT}&type=song&id=${id}`,pick:j=>j?.[0]?.url||j?.url}
+ {id:'kugou',label:'酷狗',search:q=>`${MT}&type=search&id=${q}`,parse:j=>(Array.isArray(j)?j:[]).map(x=>({id:x.id,name:x.name,artist:nmOf(x.artist),cover:x.pic||''})),url:id=>`${MT}&type=song&id=${id}`,pick:j=>j?.[0]?.url||j?.url},
+ ...[['kuwo','酷我'],['tencent','QQ·备'],['migu','咪咕'],['joox','JOOX']].map(([sv,lb])=>({id:'gd-'+sv,label:lb,search:q=>`${GD}?types=search&count=8&source=${sv}&name=${q}`,parse:j=>(Array.isArray(j)?j:[]).map(x=>({id:x.id,name:x.name,artist:nmOf(x.artist),picId:x.pic_id||'',cover:''})),url:id=>`${GD}?types=url&source=${sv}&id=${id}`,pick:j=>j?.url,pic:id=>`${GD}?types=pic&source=${sv}&id=${id}&size=300`})),
+ ...[['tencent','QQ·三'],['kuwo','酷我·备']].map(([sv,lb])=>({id:'mt-'+sv,label:lb,search:q=>`${MTB}${sv}&type=search&id=${q}`,parse:j=>(Array.isArray(j)?j:[]).map(x=>({id:x.id,name:x.name,artist:nmOf(x.artist),cover:x.pic||''})),url:id=>`${MTB}${sv}&type=song&id=${id}`,pick:j=>j?.[0]?.url||j?.url}))
 ];
 const au=new Audio();au.preload='none';au.dataset.real='0';
 const mu={cpIdx:null,qView:'songs',imp:'',impMsg:'',impBusy:false,dailyBusy:false,showAcc:false,playing:false,loading:false,q:'',results:[],showRes:false,showQ:false,busy:false,smsg:'',msg:'',seeking:false,fb:0,fails:0};
 let playTok=0,loadedIdx=-1,unlocked=false;
 function unlock(){if(unlocked)return;unlocked=true;try{au.dataset.real='0';au.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';au.play().catch(()=>{});}catch(e){}}
+async function jpost(url,params,ms=9000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(params).toString(),signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw new Error('HTTP '+r.status);const txt=await r.text();try{return JSON.parse(txt);}catch(e){return null;}}finally{clearTimeout(t);}}
 async function jget(url,ms=9000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal,credentials:'omit'});if(!r.ok)throw new Error('HTTP '+r.status);const txt=await r.text();try{return JSON.parse(txt);}catch(e){return null;}}finally{clearTimeout(t);}}
 const mstate=()=>settings().music;
 function fbCovers(){const b=settings().layout.find(x=>x.type==='music');const a=(b?.imgs||[]).filter(Boolean);return a.length?a:IMGS.slice(0,3);}
@@ -826,11 +835,11 @@ function setCard(el,url,show){if(!el)return;el.hidden=!show;if(!show)return;if(e
 function updateProgress(){const r=muRoot();if(!r)return;const rg=r.querySelector('.iw-mu-range');if(!rg)return;const dur=isFinite(au.duration)&&au.dataset.real==='1'?au.duration:0,cur=au.dataset.real==='1'?(au.currentTime||0):0;
  if(!mu.seeking){const p=dur?Math.min(1000,Math.round(cur/dur*1000)):0;rg.value=p;rg.style.setProperty('--p',(p/10)+'%');r.querySelector('.cur').textContent=ft(cur);}
  r.querySelector('.dur').textContent=dur?ft(dur):'0:00';}
-function updateMusicUI(){const r=muRoot();if(!r)return;const m=mstate(),q=m.queue,s=q[m.idx],sc=stageCovers();
+function updateMusicUI(){const r=muRoot();if(!r)return;const m=mstate(),q=m.queue,s=q[m.idx],sc=stageCovers();mu.shownKey=m.idx+'|'+(s?s.id:'')+'|'+q.length;
  r.classList.toggle('playing',mu.playing);r.classList.toggle('loading',mu.loading);
  setCard(r.querySelector('.iw-mu-card.l'),sc.l,sc.showL);setCard(r.querySelector('.iw-mu-card.r'),sc.r,sc.showR);setCard(r.querySelector('.iw-mu-card.c'),sc.c,true);
  r.querySelector('.iw-mu-no').textContent=`MUSIC · NO. ${pad2(q.length?m.idx+1:0)} / ${pad2(q.length)}`;
- r.querySelector('.iw-mu-title').textContent=s?s.name:'Search a song';
+ r.querySelector('.iw-mu-title').textContent=s?s.name:'Search a song';muSession(s);
  r.querySelector('.iw-mu-artist').textContent=mu.loading?'LOADING…':(mu.msg||(s?s.artist:'搜索想听的歌'));
  const mb=r.querySelector('.iw-mu-sq.main');if(mb){const u=btnImg(musicBlock(),mu.playing?'pause':'play');if(mb.dataset.u!==u){mb.dataset.u=u;mb.style.backgroundImage=`url("${u.replace(/"/g,'%22')}")`;}mb.setAttribute('aria-label',mu.playing?'暂停':'播放');}
   r.querySelectorAll('.iw-mu-arrow').forEach(a=>a.hidden=q.length===1);
@@ -842,14 +851,19 @@ async function musicSearch(q){q=String(q||'').trim();if(!q)return;mu.q=q;mu.busy
  const first=mstate().src,order=[first,...SRC.map(s=>s.id).filter(i=>i!==first)];
  for(const id of order){const s=SRC.find(x=>x.id===id);if(!s)continue;try{const j=await jget(s.search(encodeURIComponent(q)));const list=s.parse(j).filter(x=>x.id!=null&&x.id!==''&&x.name).slice(0,8).map(x=>({...x,api:s.id}));if(list.length){mu.results=list;mu.smsg=id===first?'':`「${SRC.find(x=>x.id===first)?.label}」没有结果，已自动换到「${s.label}」`;break;}}catch(e){console.warn('[iwas] search',id,e);}}
  if(!mu.results.length)mu.smsg='没有找到，换个关键词或切换音源试试';mu.busy=false;renderMuPanels();}
-async function urlFrom(sid,id){const s=SRC.find(x=>x.id===sid);if(!s)return'';try{const j=await jget(s.url(encodeURIComponent(id)));let u=String(s.pick(j)||j?.data?.[0]?.url||'');if(!/^https?:\/\//i.test(u))return'';if(location.protocol==='https:')u=u.replace(/^http:\/\//i,'https://');return u;}catch(e){return'';}}
-async function resolveUrl(song){let u=await urlFrom(song.api,song.id);if(u)return u;
- for(const s of SRC){if(s.id===song.api)continue;try{const j=await jget(s.search(encodeURIComponent(`${song.name} ${song.artist}`)));const r=s.parse(j).find(x=>x.id!=null&&x.id!=='');if(r){u=await urlFrom(s.id,r.id);if(u)return u;}}catch(e){}}
- return'';}
+async function urlFrom(sid,id,ms){const s=SRC.find(x=>x.id===sid);if(!s)return'';try{const j=await jget(s.url(encodeURIComponent(id)),ms||9000);let u=String(s.pick(j)||j?.data?.[0]?.url||'');if(!/^https?:\/\//i.test(u))return'';if(location.protocol==='https:')u=u.replace(/^http:\/\//i,'https://');return u;}catch(e){return'';}}
+const normT=t=>String(t||'').toLowerCase().replace(/[(（\[【][^)）\]】]*[)）\]】]/g,'').replace(/[\s\-_·•.,，。!！?？'"“”‘’:：;；\/\\|&+]+/g,'');
+function nameHit(list,song){const n=normT(song.name);if(!n)return null;return list.find(x=>{const m=normT(x.name);return m&&(m===n||m.includes(n)||n.includes(m));})||null;}
+async function altUrl(s,song,strict){try{const j=await jget(s.search(encodeURIComponent(`${song.name} ${song.artist}`)),7000);const list=s.parse(j).filter(x=>x.id!=null&&x.id!=='');const r=strict?nameHit(list,song):list[0];if(!r)return'';return await urlFrom(s.id,r.id,7000);}catch(e){return'';}}
+/* tried：这首歌已经试过的音源。先用歌曲自己的音源，不行就按顺序换别的：先要求歌名对得上，实在没有再放宽 */
+async function resolveUrl(song,tried){tried=tried||new Set();
+ if(!tried.has(song.api)){tried.add(song.api);const u=await urlFrom(song.api,song.id);if(u)return{url:u,via:song.api};}
+ for(const strict of [true,false]){let n=0;for(const s of SRC){if(tried.has(s.id))continue;if(n>=(strict?6:3))break;n++;const u=await altUrl(s,song,strict);if(u){tried.add(s.id);return{url:u,via:s.id};}}}
+ return null;}
 async function fillCover(song){const s=SRC.find(x=>x.id===song.api);if(!s?.pic||!song.picId||song.cover)return;try{const j=await jget(s.pic(encodeURIComponent(song.picId)),7000);const u=safeUrl(j?.url);if(u){song.cover=u;saveSoon();updateMusicUI();}}catch(e){}}
 async function playIdx(i){const m=mstate(),q=m.queue;if(!q.length)return;i=((i%q.length)+q.length)%q.length;m.idx=i;saveSoon();const tok=++playTok;mu.loading=true;mu.msg='';mu.playing=false;try{au.pause();}catch(e){}updateMusicUI();
- const url=await resolveUrl(q[i]);if(tok!==playTok)return;
- if(!url){mu.loading=false;mu.msg='这首暂时播不了（可能是会员歌曲）';updateMusicUI();window.toastr?.warning?.('这首暂时播不了，换一首试试','iwas');return;}
+ mu.tried=new Set();mu.triedIdx=i;mu.altN=0;const hit=await resolveUrl(q[i],mu.tried);if(tok!==playTok)return;const url=hit?.url;
+ if(!url){mu.loading=false;mu.msg='这首暂时播不了（所有音源都试过了，可能是会员歌曲）';updateMusicUI();window.toastr?.warning?.('这首暂时播不了，换一首试试','iwas');return;}
  au.dataset.real='1';au.src=url;loadedIdx=i;try{await au.play();}catch(e){mu.loading=false;mu.msg='点一下封面开始播放';updateMusicUI();}}
 function toggleMusic(){const m=mstate();if(!m.queue.length){muRoot()?.querySelector('.iw-mu-q')?.focus();return;}unlock();
  if(au.dataset.real==='1'&&loadedIdx===m.idx&&au.src){if(au.paused)au.play().catch(()=>{});else au.pause();}else playIdx(m.idx);}
@@ -866,21 +880,50 @@ const QCAP=300,DAILY_CAP=50,MT_N='https://api.i-meto.com/meting/api?server=netea
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());};
 const nApi=()=>String(mstate().api||'').trim().replace(/\/+$/,'');
 const nCk=()=>{const c=String(mstate().cookie||'').trim();if(!c)return'';return /MUSIC_U=/.test(c)?c:'MUSIC_U='+c;};
-const ckq=()=>nCk()?'&cookie='+encodeURIComponent(nCk()):'';
+const apiGet=(url,ms)=>{const ck=nCk();return ck?jpost(url,{cookie:ck},ms):jget(url,ms);};
 const bigPic=u=>{u=String(u||'').replace(/^http:\/\//i,'https://');if(!safeUrl(u))return'';return /music\.126\.net/.test(u)&&!/[?&]param=/.test(u)?u+(u.includes('?')?'&':'?')+'param=300y300':u;};
 const nSong=x=>({id:x.id,name:x.name,artist:nmOf(x.ar||x.artists||x.artist),cover:bigPic(x.al?.picUrl||x.album?.picUrl||x.picUrl),picId:'',api:'netease-gd'});
 const parsePlId=s=>{s=String(s||'');const m=s.match(/[?&#\/]id=(\d{4,})/)||s.match(/playlist\/(\d{4,})/)||s.match(/^\s*(\d{4,})\s*$/);return m?m[1]:'';};
 const curList=()=>{const m=mstate();return m.lists.find(l=>l.id===m.active)||m.lists[0];};
 const plIcon=l=>l&&l.daily?'cal':'list';
 let muFocus=null;
-function muKeepForm(q){if(!q)return;const g=s=>q.querySelector(s),a=g('.iw-mu-imp'),b=g('.iw-mu-fapi'),c=g('.iw-mu-fck');
+function muKeepForm(q){if(!q)return;const g=s=>q.querySelector(s),a=g('.iw-mu-imp'),b=g('.iw-mu-fapi'),c=g('.iw-mu-fck'),ph=g('.iw-mu-fph'),cd=g('.iw-mu-fcd');if(ph)mu.fph=ph.value;if(cd)mu.fcd=cd.value;
  if(a)mu.imp=a.value;if(b)mu.fapi=b.value;if(c)mu.fck=c.value;
- const ae=document.activeElement;muFocus=null;if(ae&&q.contains(ae)&&ae.matches?.('.iw-mu-imp,.iw-mu-fapi,.iw-mu-fck'))muFocus=['iw-mu-imp','iw-mu-fapi','iw-mu-fck'].find(c2=>ae.classList.contains(c2))||null;}
+ const ae=document.activeElement;muFocus=null;if(ae&&q.contains(ae)&&ae.matches?.('.iw-mu-imp,.iw-mu-fapi,.iw-mu-fck,.iw-mu-fph,.iw-mu-fcd'))muFocus=['iw-mu-imp','iw-mu-fapi','iw-mu-fck','iw-mu-fph','iw-mu-fcd'].find(c2=>ae.classList.contains(c2))||null;}
 function muRestoreForm(q){if(!muFocus||!q)return;const e=q.querySelector('.'+muFocus);muFocus=null;if(e){e.focus();try{const n=e.value.length;e.setSelectionRange(n,n);}catch(x){}}}
+const LG={mode:'',key:'',img:'',url:'',msg:'',timer:0,busy:false};
+function lgStop(){clearInterval(LG.timer);LG.timer=0;}
+async function lgj(url,params){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(url,params?{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(params).toString(),signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'}:{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});const x=await r.text();try{return JSON.parse(x);}catch(e){return null;}}finally{clearTimeout(t);}}
+function lgDone(cookie){const m=String(cookie||'').match(/MUSIC_U=([^;\s]+)/),st=mstate();lgStop();LG.img='';LG.key='';
+ if(m){st.cookie='MUSIC_U='+m[1];mu.fck=st.cookie;save();LG.msg='登录成功，凭证已保存。现在每日推荐会用你的账号。';window.toastr?.success?.('登录成功','iwas');}
+ else LG.msg='登录成功，但接口没有返回凭证（接口版本可能太旧），请换用较新的接口';renderMuPanels();}
+async function lgQr(){const b=nApi();if(!b){LG.msg='先填好上面的接口地址并保存';renderMuPanels();return;}lgStop();LG.mode='qr';LG.busy=true;LG.msg='正在生成二维码…';LG.img='';renderMuPanels();
+ try{const k=await lgj(`${b}/login/qr/key?timestamp=${Date.now()}`),key=k?.data?.unikey||k?.unikey;if(!key)throw new Error('key');
+  const c=await lgj(`${b}/login/qr/create?key=${encodeURIComponent(key)}&qrimg=true&timestamp=${Date.now()}`),img=String(c?.data?.qrimg||''),url=String(c?.data?.qrurl||'');
+  if(!/^data:image\/(png|jpe?g);base64,[A-Za-z0-9+\/=]+$/.test(img))throw new Error('img');
+  LG.key=key;LG.img=img;LG.url=/^https:\/\/music\.163\.com\//.test(url)?url:'';LG.busy=false;LG.msg='用网易云 App 扫描这个二维码，然后在手机上点确认登录';renderMuPanels();
+  const t0=Date.now();LG.timer=setInterval(async()=>{if(Date.now()-t0>110000){lgStop();LG.img='';LG.msg='二维码过期了，请重新生成';renderMuPanels();return;}
+   try{const r=await lgj(`${b}/login/qr/check?key=${encodeURIComponent(key)}&timestamp=${Date.now()}`),cd=r?.code;
+    if(cd===800){lgStop();LG.img='';LG.msg='二维码过期了，请重新生成';renderMuPanels();}
+    else if(cd===802){const t='已扫码，请在手机上点确认';if(LG.msg!==t){LG.msg=t;renderMuPanels();}}
+    else if(cd===803)lgDone(r.cookie);}catch(e){}},2500);
+ }catch(e){LG.busy=false;LG.img='';LG.msg='生成失败：接口地址不对，或接口没有部署好';renderMuPanels();}}
+async function lgSend(q){const b=nApi(),ph=(q?.querySelector('.iw-mu-fph')?.value||'').trim();if(!b){LG.msg='先填好上面的接口地址并保存';renderMuPanels();return;}if(!/^\d{11}$/.test(ph)){LG.msg='请输入 11 位手机号';renderMuPanels();return;}
+ LG.mode='sms';LG.msg='正在发送验证码…';renderMuPanels();
+ try{const j=await lgj(`${b}/captcha/sent?timestamp=${Date.now()}`,{phone:ph});LG.msg=j?.code===200?'验证码已发送，请查看短信':'发送失败：'+(j?.message||j?.msg||'可能被网易云风控拦了，建议改用扫码登录');}catch(e){LG.msg='发送失败：接口没有响应';}renderMuPanels();}
+async function lgSms(q){const b=nApi(),ph=(q?.querySelector('.iw-mu-fph')?.value||'').trim(),cd=(q?.querySelector('.iw-mu-fcd')?.value||'').trim();if(!b){LG.msg='先填好上面的接口地址并保存';renderMuPanels();return;}if(!/^\d{11}$/.test(ph)||!/^\d{4,6}$/.test(cd)){LG.msg='请填好手机号和验证码';renderMuPanels();return;}
+ LG.msg='登录中…';renderMuPanels();
+ try{const j=await lgj(`${b}/login/cellphone?timestamp=${Date.now()}`,{phone:ph,captcha:cd});if(j?.code===200){mu.fph='';mu.fcd='';lgDone(j.cookie);return;}LG.msg='登录失败：'+(j?.message||j?.msg||'验证码不对，或被风控拦了，可以改用扫码登录');}catch(e){LG.msg='登录失败：接口没有响应';}renderMuPanels();}
+function lgHTML(){const on=mstate().cookie;
+ const tabs=`<div class="iw-mu-srcs"><button class="iw-mu-chip${LG.mode==='qr'?' on':''}" data-mu="lgqr">扫码登录</button><button class="iw-mu-chip${LG.mode==='sms'?' on':''}" data-mu="lgmode:sms">验证码登录</button></div>`;
+ let body='';
+ if(LG.mode==='qr'&&LG.img)body=`<div class="iw-mu-qr"><img src="${LG.img}" alt="登录二维码">${LG.url?`<a href="${esc(LG.url)}" target="_blank" rel="noopener noreferrer">在网易云打开</a>`:''}</div><p class="iw-mu-note" style="margin:2px 6px">手机上没法扫自己的屏幕？长按二维码保存图片，再到网易云 App 的「扫一扫」里选相册里的这张。</p>`;
+ else if(LG.mode==='sms')body=`<input class="iw-mu-fld iw-mu-fph" type="tel" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="手机号" value="${esc(mu.fph||'')}"><div class="iw-mu-fgrid"><input class="iw-mu-fld iw-mu-fcd" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="验证码" value="${esc(mu.fcd||'')}"><button class="iw-mu-chip" data-mu="lgsend">发验证码</button></div><button class="iw-mu-chip on" data-mu="lgsms">登录</button>`;
+ return `<label>登录（需要先填好上面自己的接口地址并保存）</label>${tabs}${body}${LG.msg?`<p class="iw-mu-note" style="text-align:left;margin:6px 4px">${esc(LG.msg)}</p>`:''}${on&&!LG.msg?'<p class="iw-mu-note" style="text-align:left;margin:6px 4px">当前已有登录凭证</p>':''}`;}
 function muAccHTML(){const m=mstate(),open=mu.showAcc,ok=m.api&&m.cookie;
  const head=`<button class="iw-mu-acc" data-mu="acc">${icon('user')}<span class="tx"><b>网易云账号 · 接口（可选）</b><small>${ok?'已设置 · 每日推荐用你的账号':'不用填 · 每日推荐自动用榜单精选'}</small></span>${icon(open?'up':'down')}</button>`;
  if(!open)return head;
- return head+`<div class="iw-mu-accbody"><label>接口地址（自己部署的 NeteaseCloudMusicApi）</label><input class="iw-mu-fld iw-mu-fapi" type="text" autocomplete="off" spellcheck="false" placeholder="https://你的接口地址" value="${esc(mu.fapi??m.api)}"><label>登录凭证 MUSIC_U</label><input class="iw-mu-fld iw-mu-fck" type="password" autocomplete="new-password" spellcheck="false" placeholder="粘贴 MUSIC_U 的值" value="${esc(mu.fck??m.cookie)}"><p class="iw-mu-note" style="text-align:left">这一项完全可以不填：没有接口和凭证时，每日推荐会自动混合新歌榜、飙升榜、原创榜，随机抽歌并避开最近推荐过的，不用登录。<br>要填的话请注意：MUSIC_U 相当于你账号的登录令牌，会随请求发给你填的接口地址，所以只填自己部署或完全信任的接口，别填陌生人公开的。凭证只存在酒馆扩展设置里，导出整套配置时不会带上。不想留着就点「清除凭证」。</p><button class="iw-mu-chip on" data-mu="accsave">保存</button><button class="iw-mu-chip" data-mu="acccl">清除凭证</button></div>`;}
+ return head+`<div class="iw-mu-accbody"><label>接口地址（自己部署的 NeteaseCloudMusicApi）</label><input class="iw-mu-fld iw-mu-fapi" type="text" autocomplete="off" spellcheck="false" placeholder="https://你的接口地址" value="${esc(mu.fapi??m.api)}"><label>登录凭证 MUSIC_U</label><input class="iw-mu-fld iw-mu-fck" type="password" autocomplete="new-password" spellcheck="false" placeholder="粘贴 MUSIC_U 的值" value="${esc(mu.fck??m.cookie)}"><p class="iw-mu-note" style="text-align:left">这一项完全可以不填。有自己的接口时，也不用去电脑上找 MUSIC_U，直接在下面扫码或用验证码登录就行。<br>没有接口也不用填：没有接口和凭证时，每日推荐会自动混合新歌榜、飙升榜、原创榜，随机抽歌并避开最近推荐过的，不用登录。<br>要填的话请注意：MUSIC_U 相当于你账号的登录令牌，会随请求发给你填的接口地址，所以只填自己部署或完全信任的接口，别填陌生人公开的。凭证只保存在这台设备的浏览器本地存储里：不会写进酒馆的设置文件，不会导出，也不会同步到别的设备。请求时凭证放在请求内容里，不会出现在网址中。不过同一个酒馆页面里的其他扩展脚本理论上能读到本地存储，所以别装来路不明的扩展。不想留着就点「清除凭证」。</p><button class="iw-mu-chip on" data-mu="accsave">保存</button><button class="iw-mu-chip" data-mu="acccl">清除凭证</button>${lgHTML()}</div>`;}
 function muListsHTML(){const m=mstate();
  const imp=`<div class="iw-mu-search sm">${icon('import')}<input class="iw-mu-imp" type="text" placeholder="粘贴网易云歌单链接或 ID" enterkeyhint="go" autocomplete="off" value="${esc(mu.imp||'')}"><button class="iw-mu-go" data-mu="import" aria-label="导入">${icon('chev')}</button></div>${mu.impMsg?`<p class="iw-mu-note">${esc(mu.impMsg)}</p>`:''}`;
  const rows=m.lists.map(l=>{const cv=safeUrl(l.cover),sub=l.daily?((l.mix||l.fallback?' · 榜单精选':'')+(l.date?' · '+l.date:'')):(l.src?' · 网易云':'');
@@ -904,7 +947,7 @@ function delList(id){const m=mstate(),k=m.lists.findIndex(l=>l.id===id);if(k<0)r
 async function fetchPlaylist(pid){
  const base=nApi();
  if(base){try{const t=Date.now();
-   const [d,tr]=await Promise.all([jget(`${base}/playlist/detail?id=${pid}&timestamp=${t}${ckq()}`,15000).catch(()=>null),jget(`${base}/playlist/track/all?id=${pid}&limit=${QCAP}&offset=0&timestamp=${t}${ckq()}`,20000)]);
+   const [d,tr]=await Promise.all([apiGet(`${base}/playlist/detail?id=${pid}&timestamp=${t}`,15000).catch(()=>null),apiGet(`${base}/playlist/track/all?id=${pid}&limit=${QCAP}&offset=0&timestamp=${t}`,20000)]);
    const songs=(tr?.songs||[]).map(nSong).filter(x=>x.id&&x.name);
    if(songs.length)return{name:d?.playlist?.name||'',cover:bigPic(d?.playlist?.coverImgUrl)||songs[0].cover||'',songs:songs.slice(0,QCAP)};
   }catch(e){console.warn('[iwas] playlist api',e);}}
@@ -917,7 +960,7 @@ const DAILY_N=30,DAILY_SRCS=['3779629','19723756','2884035'];/* 新歌榜 / 飙�
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 async function fetchDaily(){
  let why='';
- if(nApi()&&nCk()){try{const j=await jget(`${nApi()}/recommend/songs?timestamp=${Date.now()}${ckq()}`,15000);const arr=j?.data?.dailySongs||j?.recommend||[];const songs=arr.map(nSong).filter(x=>x.id&&x.name);if(songs.length)return{songs:songs.slice(0,DAILY_CAP),mix:false};why='登录可能已失效';}catch(e){console.warn('[iwas] daily',e);why='接口没有响应';}}
+ if(nApi()&&nCk()){try{const j=await apiGet(`${nApi()}/recommend/songs?timestamp=${Date.now()}`,15000);const arr=j?.data?.dailySongs||j?.recommend||[];const songs=arr.map(nSong).filter(x=>x.id&&x.name);if(songs.length)return{songs:songs.slice(0,DAILY_CAP),mix:false};why='登录可能已失效';}catch(e){console.warn('[iwas] daily',e);why='接口没有响应';}}
  /* 不用登录：把新歌榜、飙升榜、原创榜混在一起，排除最近推荐过的，随机抽一批 */
  const res=await Promise.all(DAILY_SRCS.map(id=>fetchPlaylist(id).catch(()=>null)));
  const m=mstate();if(!Array.isArray(m.seen))m.seen=[];
@@ -1136,12 +1179,37 @@ function musicAction(act,el){const k=act.split(':')[0],v=act.split(':').slice(1)
   case 'cpnew':{const n=askText('新歌单名称','');if(!n)break;const m=mstate(),l={id:'l'+Date.now().toString(36),name:n.slice(0,24),cover:'',idx:0,queue:[]};m.lists.push(l);copySong(mu.cpIdx,l.id);break;}
   case 'cpall':copyWholeList(v);break;
   case 'refl':{const l=mstate().lists.find(x=>x.id===v);if(!l)break;if(l.daily)dailyAction(true);else if(l.src)importPlaylist(l.src,l.id);break;}
-  case 'acc':muKeepForm(el.closest('.iw-mu-queue'));mu.showAcc=!mu.showAcc;renderMuPanels();break;
+  case 'acc':muKeepForm(el.closest('.iw-mu-queue'));mu.showAcc=!mu.showAcc;if(!mu.showAcc)lgStop();renderMuPanels();break;
+  case 'lgqr':muKeepForm(el.closest('.iw-mu-queue'));lgQr();break;
+  case 'lgmode':muKeepForm(el.closest('.iw-mu-queue'));lgStop();LG.mode=v;LG.img='';LG.msg='';renderMuPanels();break;
+  case 'lgsend':muKeepForm(el.closest('.iw-mu-queue'));lgSend(el.closest('.iw-mu-queue'));break;
+  case 'lgsms':muKeepForm(el.closest('.iw-mu-queue'));lgSms(el.closest('.iw-mu-queue'));break;
   case 'acccl':{const m=mstate();m.cookie='';mu.fck='';save();renderMuPanels();window.toastr?.success?.('已清除登录凭证','iwas');break;}
   case 'accsave':{const q=el.closest('.iw-mu-queue'),a=q?.querySelector('.iw-mu-fapi'),c=q?.querySelector('.iw-mu-fck'),m=mstate();m.api=(a?.value||'').trim().replace(/\/+$/,'');m.cookie=(c?.value||'').trim();mu.fapi=m.api;mu.fck=m.cookie;save();renderMuPanels();window.toastr?.success?.('已保存','iwas');break;}
  }}
-function onMusicFail(){mu.fails++;mu.loading=false;mu.playing=false;mu.msg='播放失败';updateMusicUI();if(mu.fails<3&&mstate().queue.length>1)setTimeout(()=>stepMusic(1),600);}
+async function retryAlt(){const m=mstate(),i=m.idx,song=m.queue[i],tok=playTok;if(!song||!mu.tried||mu.triedIdx!==i||mu.altN>=2)return false;mu.altN++;mu.loading=true;mu.msg='换个音源试试…';updateMusicUI();
+ const r=await resolveUrl(song,mu.tried);if(tok!==playTok)return true;if(!r)return false;au.dataset.real='1';au.src=r.url;loadedIdx=i;try{await au.play();}catch(e){}return true;}
+function onMusicFail(){retryAlt().then(ok=>{if(!ok)musicFailNext();}).catch(()=>musicFailNext());}
+function musicFailNext(){mu.fails++;mu.loading=false;mu.playing=false;mu.msg='播放失败';updateMusicUI();if(mu.fails<3&&mstate().queue.length>1)setTimeout(()=>stepMusic(1),600);}
+/* 以播放器真实状态为准补齐界面：不再只依赖事件，回到前台、定时都会校正 */
+let msKey='';
+function muSession(s){try{const ms=navigator.mediaSession;if(!ms||!s)return;const k=s.id+'|'+s.name;if(k===msKey)return;msKey=k;
+ const cv=safeUrl(s.cover);ms.metadata=new MediaMetadata({title:String(s.name||''),artist:String(s.artist||''),artwork:cv?[{src:cv,sizes:'300x300'}]:[]});
+ if(!muSession.h){muSession.h=1;ms.setActionHandler('previoustrack',()=>stepMusic(-1));ms.setActionHandler('nexttrack',()=>stepMusic(1));}}catch(e){}}
+function muTick(force){const r=muRoot();if(!r)return;const m=mstate(),q=m.queue,key=m.idx+'|'+(q[m.idx]?q[m.idx].id:'')+'|'+q.length;
+ if(au.dataset.real==='1'&&au.getAttribute('src')){const act=!au.paused&&!au.ended;
+  if(act&&!mu.playing)mu.playing=true;
+  if(act&&mu.loading&&au.readyState>=3){mu.loading=false;mu.msg='';}
+  if(!act&&mu.playing&&!mu.loading&&!au.seeking)mu.playing=false;
+  if(au.ended&&mu.endFor!==playTok+':'+loadedIdx&&!mu.loading){mu.endFor=playTok+':'+loadedIdx;muEnded();}}
+ const on=r.classList.contains('playing');
+ if(force||key!==mu.shownKey||on!==mu.playing||r.classList.contains('loading')!==mu.loading)updateMusicUI();else updateProgress();}
+function muEnded(){if(au.dataset.real!=='1')return;const m=mstate();if(m.mode===2){au.currentTime=0;au.play().catch(()=>{});return;}if(m.mode===3){mu.playing=false;updateMusicUI();return;}stepMusic(1);}
+function muBack(){mu.seeking=false;muTick(true);setTimeout(()=>muTick(true),400);setTimeout(()=>muTick(true),1500);}
 function initMusic(){
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)muBack();});window.addEventListener('pageshow',muBack);window.addEventListener('focus',muBack);
+ document.addEventListener('pointerup',()=>{if(mu.seeking)setTimeout(()=>{mu.seeking=false;},500);},true);
+ setInterval(()=>muTick(false),1000);
  let sx=null,moved=false;
  document.addEventListener('pointerdown',e=>{const c=e.target.closest('#iw-home-grid .iw-mu-card');if(c){sx=e.clientX;moved=c.classList.contains('l')?-1:c.classList.contains('r')?1:0;}else sx=null;},true);
   document.addEventListener('pointercancel',()=>{sx=null;},true);
@@ -1151,7 +1219,7 @@ function initMusic(){
  au.addEventListener('playing',()=>{if(au.dataset.real!=='1')return;mu.loading=false;mu.playing=true;mu.msg='';mu.fails=0;updateMusicUI();});
  au.addEventListener('pause',()=>{if(au.dataset.real!=='1')return;mu.playing=false;updateMusicUI();});
  au.addEventListener('waiting',()=>{if(au.dataset.real!=='1')return;mu.loading=true;updateMusicUI();});
- au.addEventListener('ended',()=>{if(au.dataset.real!=='1')return;const m=mstate();if(m.mode===2){au.currentTime=0;au.play().catch(()=>{});return;}if(m.mode===3){mu.playing=false;updateMusicUI();return;}stepMusic(1);});
+ au.addEventListener('ended',()=>{mu.endFor=playTok+':'+loadedIdx;muEnded();});
  au.addEventListener('error',()=>{if(au.dataset.real!=='1'||!au.getAttribute('src'))return;onMusicFail();});}
 function bind(){
  document.addEventListener('click',e=>{

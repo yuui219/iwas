@@ -531,3 +531,9 @@ body.iw-hide-optbtn #options_button{display:none!important}
 #iw-ka-notice span{min-width:0}
 #iw-ka-notice button{flex:none;border:0;border-radius:14px;padding:6px 11px;font-size:12px;background:#fff;color:#222;cursor:pointer}
 #iw-ka-notice button.x{width:28px;height:28px;padding:0;font-size:18px;line-height:1;background:rgba(255,255,255,.18);color:#fff}
+
+/* ===== 账号登录：二维码 / 验证码 ===== */
+.iw-mu-qr{display:flex;flex-direction:column;align-items:center;gap:8px;margin:8px 0 4px}
+.iw-mu-qr img{width:168px;height:168px;border-radius:14px;background:#fff;padding:8px;box-sizing:border-box;image-rendering:pixelated}
+.iw-mu-qr a{font-size:11px;color:var(--mute);text-decoration:underline}
+.iw-mu-fgrid{display:flex;gap:8px;align-items:center}.iw-mu-fgrid .iw-mu-fld{flex:1;min-width:0}.iw-mu-fgrid .iw-mu-chip{margin-top:0;white-space:nowrap}
