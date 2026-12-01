@@ -545,7 +545,7 @@ body.iw-hide-optbtn #options_button{display:none!important}
 
 .iw-mu-longnote a{color:var(--ink);text-decoration:underline;word-break:break-all}
 
-.iw-mu-dot{margin-left:auto;position:relative;flex:none;align-self:center;width:9px;height:9px;padding:0;border-radius:50%;border:1px solid var(--soft);background:var(--soft);cursor:pointer;transition:background .2s,border-color .2s}
-.iw-mu-dot::after{content:'';position:absolute;inset:-12px}
-.iw-mu-dot.on{background:var(--dot);border-color:var(--dot)}
-.iw-mu-dot+.iw-mu-chip.dl{margin-left:10px}
+.iw-mu-mode{margin-left:auto;position:relative;flex:none;align-self:center;width:9px;height:9px;padding:0;border:0;border-radius:50%;background:var(--line);cursor:pointer;transition:background .15s}
+.iw-mu-mode::after{content:'';position:absolute;inset:-12px}
+.iw-mu-mode.on{background:var(--mute)}
+.iw-mu-mode+.iw-mu-chip.dl{margin-left:10px}
