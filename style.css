@@ -551,7 +551,7 @@ body.iw-hide-optbtn #options_button{display:none!important}
 #iwas-sidebar .iw-mu-mode+.iw-mu-chip.dl{margin-left:10px}
 
 /* v0.6.24: top dock can inherit the active Tavern theme */
-#iwas-top-dock.iw-follow-theme{background:var(--iw-follow-bg,var(--card))!important;color:var(--iw-follow-fg,var(--ink))!important;border:1px solid var(--iw-follow-line,var(--line));}
+#iwas-top-dock.iw-follow-theme{background:var(--iw-follow-bg,var(--card))!important;color:var(--iw-follow-fg,var(--ink))!important;border:1px solid var(--iw-follow-line,var(--line));border-bottom-color:var(--iw-follow-bg,var(--card))!important;}
 #iwas-top-dock.iw-follow-theme .iw-tool{background:var(--iw-follow-soft,var(--soft))!important;color:var(--iw-follow-muted,var(--mute))!important;}
 #iwas-top-dock.iw-follow-theme .iw-search{background:var(--iw-follow-soft,var(--soft))!important;color:var(--iw-follow-muted,var(--mute))!important;}
 #iwas-top-dock.iw-follow-theme #iw-search-input{color:var(--iw-follow-fg,var(--ink))!important;}
@@ -594,3 +594,20 @@ body.iw-hide-optbtn #options_button{display:none!important}
 .iw-body-color-swatches button{width:25px;height:25px;border:2px solid var(--line);border-radius:50%;box-shadow:0 1px 4px #0002;cursor:pointer}
 .iw-body-font-card{margin-top:10px}
 .iw-quote-font-card{margin-top:14px}
+
+/* Font studio compact unified controls */
+.iw-font-group{margin:8px 0;border-radius:14px;background:var(--soft);overflow:hidden}
+.iw-font-group>summary{display:flex;align-items:center;justify-content:space-between;padding:12px 13px;color:var(--ink);font-size:12px;font-weight:600;cursor:pointer;list-style:none}
+.iw-font-group>summary::-webkit-details-marker{display:none}
+.iw-font-group>summary:after{content:'⌄';margin-left:8px;color:var(--mute);transition:transform .18s}
+.iw-font-group[open]>summary:after{transform:rotate(180deg)}
+.iw-font-group>summary small{margin-left:auto;color:var(--mute);font-size:10px;font-weight:400}
+.iw-font-group-content{padding:0 9px 9px}
+.iw-font-slider{margin:5px 0;background:var(--card);border-radius:11px;padding:8px 9px}
+.iw-font-slider-title{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--ink)}
+.iw-font-slider-title b{font-size:10px;color:var(--mute);font-weight:500}
+.iw-font-range{padding:5px 0 0}
+.iw-section-heading{margin:24px 0 12px;padding:0 2px;font-size:16px;font-weight:700;color:var(--ink)}
+.iw-qfont-color-box{padding:10px 12px;border-radius:12px;background:var(--soft);margin:8px 0}
+.iw-qfont-color-box[hidden]{display:none!important}
+#iwas-top-dock.iw-follow-theme{border-bottom-color:var(--iw-follow-bg,var(--card))!important;box-shadow:0 4px 16px color-mix(in srgb,var(--iw-follow-fg,var(--ink)) 7%,transparent)!important}
