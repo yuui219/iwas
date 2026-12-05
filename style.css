@@ -610,4 +610,4 @@ body.iw-hide-optbtn #options_button{display:none!important}
 .iw-section-heading{margin:24px 0 12px;padding:0 2px;font-size:16px;font-weight:700;color:var(--ink)}
 .iw-qfont-color-box{padding:10px 12px;border-radius:12px;background:var(--soft);margin:8px 0}
 .iw-qfont-color-box[hidden]{display:none!important}
-#iwas-top-dock.iw-follow-theme{border-bottom-color:var(--iw-follow-bg,var(--card))!important;box-shadow:0 4px 16px color-mix(in srgb,var(--iw-follow-fg,var(--ink)) 7%,transparent)!important}
+#iwas-top-dock.iw-follow-theme{border-bottom-color:var(--iw-follow-bg,var(--card))!important;box-shadow:none!important}
