@@ -25,7 +25,7 @@ function defaultLayout(){return [
  {id:'gallery',type:'gallery',title:'FRAGMENTS',imgs:[IMGS[3],IMGS[4],IMGS[5]],size:'full'},
  {id:'widget',type:'widget',title:'WIDGET',size:'full'}
 ];}
-const defaults={headerAvatar:'',headerTitle:'𝗹𝗼𝘃𝗲 𝘂 - ⩊ - 𝗮𝗻𝘆𝘂𝗲',headerSub:'★ :☆あぃしてる :★',recentPeople:[],avatarProfiles:[{name:'默认',char:'',user:''}],activeAvatar:0,avatarMirror:{},lookT:0,quote:{mode:'three',colors:['#d58ca7','#a58acb','#83a9c5'],keepDeco:true,enabled:false},cssProfiles:[],activeCss:0,customCss:'',uiColor:{light:{},dark:{}},uiColorProfiles:[],widgetText:'',widgetCss:'',theme:'light',skin:'',skinBackup:null,skinPal:{},layoutSlots:[],layoutPrev:null,headScale:1,footScale:1,quoteProfiles:[],quoteMirror:{},keepAlive:{enabled:false,action:'notice',notify:true,useEl:false,graceSec:25},hideOpen:{wand:false,opt:false},dock:{placeholder:'搜索正文聊天记录…',iconL:'sparkle',iconR:'chatheart',imgL:'',imgR:'',h:38,w:100,mt:0,mb:0,r:0},dockFit:{auto:true,extra:0,sel:''},widgetProfiles:[],hide:{wandBtn:false,optBtn:false,wand:[],opt:[]},music:{queue:[],idx:0,mode:0,src:'netease-gd',lists:[],active:'',api:''},nameMask:{enabled:false,names:[],mode:'text',replacement:'♡',image:'',width:48},activeLayoutId:''};
+const defaults={headerAvatar:'',headerTitle:'𝗹𝗼𝘃𝗲 𝘂 - ⩊ - 𝗮𝗻𝘆𝘂𝗲',headerSub:'★ :☆あぃしてる :★',recentPeople:[],avatarProfiles:[{name:'默认',char:'',user:''}],activeAvatar:0,avatarMirror:{},lookT:0,quote:{mode:'three',colors:['#d58ca7','#a58acb','#83a9c5'],keepDeco:true,enabled:false},cssProfiles:[],activeCss:0,customCss:'',uiColor:{light:{},dark:{}},uiColorProfiles:[],widgetText:'',widgetCss:'',theme:'light',skin:'',skinBackup:null,skinPal:{},layoutSlots:[],layoutPrev:null,headScale:1,footScale:1,quoteProfiles:[],quoteMirror:{},keepAlive:{enabled:false,action:'notice',notify:true,useEl:false,graceSec:25},hideOpen:{wand:false,opt:false},dock:{placeholder:'搜索正文聊天记录…',iconL:'sparkle',iconR:'chatheart',imgL:'',imgR:'',h:38,w:100,mt:0,mb:0,r:0,followTheme:true},dockFit:{auto:true,extra:0,sel:''},widgetProfiles:[],hide:{wandBtn:false,optBtn:false,wand:[],opt:[]},music:{queue:[],idx:0,mode:0,src:'netease-gd',lists:[],active:'',api:''},nameMask:{enabled:false,names:[],mode:'text',replacement:'♡',image:'',width:48},activeLayoutId:''};
 const CK_KEY='iwas_music_cookie';
 const ckLoad=()=>{try{return localStorage.getItem(CK_KEY)||'';}catch(e){return'';}};
 const ckSave=v=>{try{v=String(v||'').trim();if(v)localStorage.setItem(CK_KEY,v);else localStorage.removeItem(CK_KEY);}catch(e){}};
@@ -248,6 +248,23 @@ const skinHTML=()=>`<div class="iw-skins">${SKINS.map(k=>`<button data-skin="${k
 
 /* ---------- 布局存档 ---------- */
 const lsClone=o=>JSON.parse(JSON.stringify(o));
+/* 布局存档同时保存独立的美化配色，避免切换布局时只换图片、不换颜色。 */
+function layoutLookSnapshot(){
+ const s=settings();
+ return lsClone({theme:s.theme||'light',skin:s.skin||'',skinBackup:s.skinBackup||null,skinPal:s.skinPal||{},uiColor:s.uiColor||{light:{},dark:{}},customCss:s.customCss||''});
+}
+function restoreLayoutLook(look){
+ if(!look||typeof look!=='object')return false;
+ const s=settings();
+ if(look.theme==='light'||look.theme==='dark')s.theme=look.theme;
+ if(typeof look.skin==='string')s.skin=look.skin;
+ if(look.skinBackup===null||typeof look.skinBackup==='object')s.skinBackup=lsClone(look.skinBackup);
+ if(look.skinPal&&typeof look.skinPal==='object')s.skinPal=lsClone(look.skinPal);
+ if(look.uiColor&&typeof look.uiColor==='object')s.uiColor=lsClone(look.uiColor);
+ if(typeof look.customCss==='string')s.customCss=look.customCss;
+ injectSkinCss();applyTheme();applyUiColors();applyCss(s.customCss);renderSettings();lookStore();
+ return true;
+}
 function ensureLayoutSlotIds(){
  const s=settings();let changed=false;const seen=new Set();
  if(!Array.isArray(s.layoutSlots))s.layoutSlots=[];
@@ -266,18 +283,17 @@ function renderSlots(){
   return `<div class="iw-ls-row"><button class="iw-ls-main" data-ls="use:${esc(x.id)}"><span class="iw-ls-no">${pad2(n+1)}</span><span class="iw-ls-tx"><b>${on?'<i></i>':''}${esc(x.name||'未命名布局')}</b><small>${count} 张卡片${dt}${on?' · 当前':''}</small></span></button><button class="iw-mu-x" data-ls="over:${esc(x.id)}" aria-label="用当前布局覆盖">${icon('refresh')}</button><button class="iw-mu-x" data-ls="del:${esc(x.id)}" aria-label="删除">${icon('close')}</button></div>`;}).join('');
  box.innerHTML=`<div class="iw-label-s" style="margin-top:18px">LAYOUTS · 布局存档</div><div class="iw-ls-card"><div class="iw-ls-new"><input id="iw-ls-name" maxlength="16" placeholder="给当前布局起个名字…" spellcheck="false"><button class="iw-ls-add" data-ls="save" aria-label="保存当前布局">${icon('plus')}</button></div>${rows||'<p class="iw-ls-empty">还没有存档。想换图又想留着现在的布局，先在这里存一份。</p>'}</div>${s.layoutPrev?'<button class="iw-mu-chip iw-ls-undo" data-ls="undo">撤销上次切换</button>':''}`;
 }
-function applyLayoutSnapshot(layout,id){
+function applyLayoutSnapshot(layout,id,look){
  const s=settings();
  if(!Array.isArray(layout)){window.toastr?.warning?.('这个布局存档的数据格式不正确','iwas');return false;}
  /* 每次都从存档生成全新的对象，避免两个存档共享卡片/图片对象引用。图片 URL（含 data URL）原样保留。 */
  let next;try{next=lsClone(layout);}catch(e){console.warn('[iwas] clone layout failed',e);window.toastr?.error?.('布局数据读取失败','iwas');return false;}
- const previous=lsClone(Array.isArray(s.layout)?s.layout:[]);
- s.layoutPrev=previous;
+ s.layoutPrev={layout:lsClone(Array.isArray(s.layout)?s.layout:[]),look:layoutLookSnapshot()};
  s.layout=next;
  s.activeLayoutId=String(id||'');
  s.layoutVer=3;
- /* 切换存档时不再让旧主题的图片备份覆盖新存档中的自定义图片。 */
- s.skinBackup=null;
+ /* 新版存档恢复主题、皮肤色板、自定义界面颜色和 CSS；旧版存档没有 look 字段时保持当前配色。 */
+ if(look)restoreLayoutLook(look);
  selId=null;save();
  renderHome();renderEditorFrame();renderPanel();renderSlots();
  return true;
@@ -288,25 +304,33 @@ function lsAction(a){
  const find=()=>s.layoutSlots.find(x=>String(x.id)===id);
  if(k==='save'){
   if(s.layoutSlots.length>=12){window.toastr?.warning?.('最多保存 12 份，先删掉一份吧','iwas');return;}
-  const inp=$('#iw-ls-name'),nm=(inp?.value||'').trim()||'布局 '+(s.layoutSlots.length+1),slot={id:uid(),name:nm,t:Date.now(),layout:lsClone(s.layout)};
+  const inp=$('#iw-ls-name'),nm=(inp?.value||'').trim()||'布局 '+(s.layoutSlots.length+1),slot={id:uid(),name:nm,t:Date.now(),layout:lsClone(s.layout),look:layoutLookSnapshot()};
   s.layoutSlots.push(slot);s.activeLayoutId=slot.id;save();renderSlots();window.toastr?.success?.('已保存「'+nm+'」','iwas');return;
  }
  if(k==='use'){
   const x=find();if(!x)return;
   if(!Array.isArray(x.layout)||!x.layout.length){window.toastr?.warning?.('这个布局存档内容为空','iwas');return;}
-  const ok=applyLayoutSnapshot(x.layout,x.id);
+  const ok=applyLayoutSnapshot(x.layout,x.id,x.look);
   if(ok)window.toastr?.success?.('已应用布局「'+x.name+'」','iwas');return;
  }
  if(k==='over'){
   const x=find();if(!x)return;if(!confirm('用当前布局覆盖「'+x.name+'」？'))return;
-  x.layout=lsClone(s.layout);x.t=Date.now();s.activeLayoutId=x.id;save();renderSlots();return;
+  x.layout=lsClone(s.layout);x.look=layoutLookSnapshot();x.t=Date.now();s.activeLayoutId=x.id;save();renderSlots();return;
  }
  if(k==='del'){
   const x=find();if(!x)return;if(!confirm('删除布局存档「'+x.name+'」？'))return;
   s.layoutSlots=s.layoutSlots.filter(y=>y.id!==x.id);if(s.activeLayoutId===x.id)s.activeLayoutId='';save();renderSlots();return;
  }
  if(k==='undo'){
-  if(!s.layoutPrev)return;const prev=lsClone(s.layoutPrev);s.layoutPrev=lsClone(s.layout);s.layout=prev;s.activeLayoutId='';s.skinBackup=null;selId=null;save();renderHome();renderEditorFrame();renderPanel();renderSlots();
+  if(!s.layoutPrev)return;
+  const prev=s.layoutPrev;
+  /* 兼容 V6 及更早版本：旧撤销记录只有 layout 数组。 */
+  const prevLayout=Array.isArray(prev)?lsClone(prev):lsClone(prev.layout||[]);
+  const prevLook=Array.isArray(prev)?null:prev.look;
+  s.layoutPrev={layout:lsClone(s.layout),look:layoutLookSnapshot()};
+  s.layout=prevLayout;s.activeLayoutId='';
+  if(prevLook)restoreLayoutLook(prevLook);
+  selId=null;save();renderHome();renderEditorFrame();renderPanel();renderSlots();
  }
 }
 const LOOK_KEY='iwas_look_v1';
@@ -331,10 +355,22 @@ function applyTheme(){const s=settings(),sk=SKINS.find(x=>x.id===s.skin),dark=sk
 const clampN=(v,a,b,d)=>{v=Number(v);return isFinite(v)?Math.min(b,Math.max(a,v)):d;};
 function dockCfg(){const s=settings();if(!s.dock||typeof s.dock!=='object')s.dock={};for(const [k,v] of Object.entries(defaults.dock))if(s.dock[k]===undefined)s.dock[k]=v;return s.dock;}
 function dockIconHTML(d,side){const im=safeUrl(d['img'+side]);return im?`<img src="${esc(im)}" alt="">`:icon(d['icon'+side]);}
+function dockThemeValue(el,prop){try{return getComputedStyle(el).getPropertyValue(prop).trim();}catch(e){return '';}}
+function applyDockTheme(){const bar=$('#'+ROOT);if(!bar)return;const d=dockCfg(),on=d.followTheme!==false;bar.classList.toggle('iw-follow-theme',on);const popup=$('#iw-search-results');if(popup)popup.classList.toggle('iw-follow-theme',on);if(!on)return;
+ const host=$('#top-bar')||$('#top-settings-holder')||document.body,cs=getComputedStyle(host),root=getComputedStyle(document.documentElement),body=getComputedStyle(document.body);
+ const pick=(...vals)=>vals.map(v=>String(v||'').trim()).find(v=>v&&v!=='transparent'&&v!=='rgba(0, 0, 0, 0)')||'';
+ const bg=pick(cs.backgroundColor,dockThemeValue(host,'--SmartThemeBlurTintColor'),dockThemeValue(host,'--SmartThemeChatTintColor'),dockThemeValue(document.body,'--SmartThemeBlurTintColor'),body.backgroundColor,root.backgroundColor,'#ffffff');
+ const fg=pick(cs.color,dockThemeValue(host,'--SmartThemeBodyColor'),dockThemeValue(document.body,'--SmartThemeBodyColor'),body.color,'#28242a');
+ const line=pick(cs.borderBottomColor,dockThemeValue(host,'--SmartThemeBorderColor'),dockThemeValue(document.body,'--SmartThemeBorderColor'))||'color-mix(in srgb, '+fg+' 16%, '+bg+')';
+ bar.style.setProperty('--iw-follow-bg',bg);bar.style.setProperty('--iw-follow-fg',fg);bar.style.setProperty('--iw-follow-line',line);
+ bar.style.setProperty('--iw-follow-soft','color-mix(in srgb, '+fg+' 7%, '+bg+')');
+ bar.style.setProperty('--iw-follow-muted','color-mix(in srgb, '+fg+' 58%, '+bg+')');
+ const res=$('#iw-search-results');if(res){res.classList.toggle('iw-follow-theme',on);['bg','fg','line','soft','muted'].forEach(k=>res.style.setProperty('--iw-follow-'+k,bar.style.getPropertyValue('--iw-follow-'+k)));}
+}
 function applyDock(){const bar=$('#'+ROOT);if(!bar)return;const d=dockCfg(),st=bar.style;
  st.setProperty('--dk-h',clampN(d.h,28,64,38)+'px');st.setProperty('--dk-w',clampN(d.w,50,100,100)+'%');st.setProperty('--dk-mt',clampN(d.mt,0,24,0)+'px');st.setProperty('--dk-mb',clampN(d.mb,-12,24,0)+'px');st.setProperty('--dk-r',clampN(d.r,0,32,0)+'px');
  const inp=$('#iw-search-input');if(inp){const ph=d.placeholder||'';if(inp.getAttribute('placeholder')!==ph)inp.setAttribute('placeholder',ph);}
- [['[data-open="sidebar"]','L'],['[data-open="manager"]','R']].forEach(([sel,side])=>{const b=$(sel,bar);if(!b)return;const key=(safeUrl(d['img'+side])||'')+'|'+d['icon'+side];if(b.dataset.k!==key){b.dataset.k=key;b.innerHTML=dockIconHTML(d,side);}});fitDock();}
+ [['[data-open="sidebar"]','L'],['[data-open="manager"]','R']].forEach(([sel,side])=>{const b=$(sel,bar);if(!b)return;const key=(safeUrl(d['img'+side])||'')+'|'+d['icon'+side];if(b.dataset.k!==key){b.dataset.k=key;b.innerHTML=dockIconHTML(d,side);}});applyDockTheme();fitDock();}
 function renderSettings(){const s=settings(),t=s.theme;$$('[data-theme]').forEach(b=>b.classList.toggle('active',!s.skin&&b.dataset.theme===t));$$('[data-skin]').forEach(b=>b.classList.toggle('active',b.dataset.skin===s.skin));skinDots();}
 function applyScales(){const s=settings();const h=$('#iw-head'),f=$('.iw-foot');if(h)h.style.zoom=(Number(s.headScale)||1)===1?'':s.headScale;if(f)f.style.zoom=(Number(s.footScale)||1)===1?'':s.footScale;}
 function applyHead(){applyScales();applyHeadTx();applyModBox();const s=settings();const t=$('#iw-head-title'),u=$('#iw-head-sub');if(t)t.textContent=s.headerTitle||'';if(u)u.textContent=s.headerSub||'';applyHeaderAvatar();}
@@ -446,7 +482,7 @@ function renderPanel(){const box=$('#iw-block-panel');if(!box)return;
  if(selId==='dock'){const d=dockCfg();
   const pick=side=>`<div class="iw-icon-pick">${DOCK_ICONS.map(n=>`<button data-dockicon="${side}:${n}" class="${!safeUrl(d['img'+side])&&d['icon'+side]===n?'on':''}">${icon(n)}</button>`).join('')}</div><div class="iw-slot-row" style="margin-top:8px"><button class="iw-slot-thumb" data-img="dock:${side}" ${bgImg(d['img'+side])}>${safeUrl(d['img'+side])?'':icon('image')}</button><button class="iw-slot-btn" style="margin-top:0" data-img="dock:${side}">${icon('image')}从相册上传自定义图标</button>${safeUrl(d['img'+side])?`<button class="iw-slot-btn" style="margin-top:0;width:auto;padding:9px 12px" data-dockclear="${side}">清除</button>`:''}</div>`;
   const rng=(k,label,min,max,unit)=>`<label class="iw-label">${label} <b data-dv="${k}">${d[k]}</b>${unit}</label><input type="range" data-dr="${k}" min="${min}" max="${max}" step="1" value="${d[k]}">`;
-  box.innerHTML=`<div class="iw-panel"><b>顶部搜索栏</b><label class="iw-label">搜索框占位文案</label><input data-df="placeholder" value="${esc(d.placeholder)}" placeholder="搜索正文聊天记录…"><label class="iw-label">左侧图标（点击侧边栏）</label>${pick('L')}<label class="iw-label">右侧图标（点击聊天记录管理）</label>${pick('R')}${rng('h','高度',28,64,'px')}${rng('w','宽度',50,100,'%')}${rng('mt','上方间距',0,24,'px')}${rng('mb','下方间距（负数可贴紧下方内容）',-12,24,'px')}${rng('r','圆角',0,32,'px')}${fitPanelHTML()}<button class="iw-slot-btn" data-dockreset>恢复顶部栏默认</button></div>`;return;}
+  box.innerHTML=`<div class="iw-panel"><b>顶部搜索栏</b><div class="iw-field iw-switch-row" style="margin-top:14px"><span><b class="iw-fl">跟随酒馆美化</b><small>自动读取酒馆顶部栏的背景、文字和边框颜色</small></span><div class="iw-tgl${d.followTheme!==false?' on':''}" role="switch" aria-checked="${d.followTheme!==false}" tabindex="0" data-dockfollow><i></i></div></div><label class="iw-label">搜索框占位文案</label><input data-df="placeholder" value="${esc(d.placeholder)}" placeholder="搜索正文聊天记录…"><label class="iw-label">左侧图标（点击侧边栏）</label>${pick('L')}<label class="iw-label">右侧图标（点击聊天记录管理）</label>${pick('R')}${rng('h','高度',28,64,'px')}${rng('w','宽度',50,100,'%')}${rng('mt','上方间距',0,24,'px')}${rng('mb','下方间距（负数可贴紧下方内容）',-12,24,'px')}${rng('r','圆角',0,32,'px')}${fitPanelHTML()}<button class="iw-slot-btn" data-dockreset>恢复顶部栏默认</button></div>`;return;}
  if(selId==='mod'){const m=modCfg();const rng=(k,label,min,max)=>`<label class="iw-label">${label} <b data-mv="${k}">${m[k]}</b>px</label><input type="range" data-mr="${k}" min="${min}" max="${max}" step="1" value="${m[k]}">`;
   box.innerHTML=`<div class="iw-panel"><b>设置页功能框</b>${rng('py','上下高度（越大越高）',2,26)}${rng('gap','框与框的间距',4,24)}${rng('ic','图标大小',26,48)}<button class="iw-slot-btn" data-modreset>恢复默认</button></div>`;return;}
  if(selId==='head'){const s=settings();box.innerHTML=`<div class="iw-panel"><b>顶部名片</b><label class="iw-label">主标题</label><input data-hf="headerTitle" value="${esc(s.headerTitle)}"><label class="iw-label">副标题</label><input data-hf="headerSub" value="${esc(s.headerSub)}"><button class="iw-slot-btn" data-img="head">${icon('image')}从相册更换头像</button><label class="iw-label">顶部名片大小 ${Math.round((Number(s.headScale)||1)*100)}%</label><div class="iw-seg"><button data-hscale="head:-1">缩小</button><button data-hscale="head:1">放大</button><button data-hscale="head:0">重置</button></div><label class="iw-label">底部栏大小 ${Math.round((Number(s.footScale)||1)*100)}%</label><div class="iw-seg"><button data-hscale="foot:-1">缩小</button><button data-hscale="foot:1">放大</button><button data-hscale="foot:0">重置</button></div>${txPanelHTML('head',[['t','主标题'],['s','副标题']],s.headTx)}</div>`;return;}
@@ -905,7 +941,7 @@ function fitDock(){const bar=$('#'+ROOT);if(!bar)return;const f=settings().dockF
  const o=$('#iw-fit-info');if(o)o.textContent=fitText();}
 function fitPanelHTML(){const f=settings().dockFit,on=f.auto!==false;
  return `<div class="iw-field iw-switch-row" style="margin-top:16px"><span><b class="iw-fl">自动避开美化顶栏</b><small>换美化后，自动把这条下移到美化顶栏下面，不再被盖住一半</small></span><div class="iw-tgl${on?' on':''}" role="switch" aria-checked="${on}" tabindex="0" data-fitauto><i></i></div></div><label class="iw-label">手动补偿 <b data-fv>${f.extra}</b>px（正数下移，负数上移）</label><input type="range" data-fr="extra" min="-40" max="120" step="1" value="${f.extra}"><label class="iw-label">指定美化顶栏（可选，CSS 选择器）</label><input data-ff="sel" value="${esc(f.sel)}" placeholder="例如 #top-bar，留空＝自动识别"><p class="iw-hint" id="iw-fit-info" style="margin:8px 2px 0">${esc(fitText())}</p><button class="iw-slot-btn" data-fitnow>重新检测</button>`;}
-function startFit(){let t=null;const d=()=>{clearTimeout(t);t=setTimeout(fitDock,150);};window.addEventListener('resize',d);window.addEventListener('orientationchange',d);window.visualViewport?.addEventListener('resize',d);[300,1200,3000,6000].forEach(ms=>setTimeout(fitDock,ms));try{new MutationObserver(d).observe(document.head,{childList:true,subtree:true,characterData:true});}catch(e){}setInterval(()=>{if(!document.hidden)fitDock();},2500);}
+function startFit(){let t=null;const d=()=>{clearTimeout(t);t=setTimeout(()=>{fitDock();applyDockTheme();},150);};window.addEventListener('resize',d);window.addEventListener('orientationchange',d);window.visualViewport?.addEventListener('resize',d);[300,1200,3000,6000].forEach(ms=>setTimeout(()=>{fitDock();applyDockTheme();},ms));try{new MutationObserver(d).observe(document.head,{childList:true,subtree:true,characterData:true});const host=$('#top-bar')||document.body;new MutationObserver(d).observe(host,{attributes:true,attributeFilter:['class','style']});}catch(e){}setInterval(()=>{if(!document.hidden){fitDock();if(dockCfg().followTheme!==false)applyDockTheme();}},1800);}
 /* ---------- 整套配置导出 / 导入 ---------- */
 const BK=[
  {id:'look',name:'布局与外观',sub:'卡片布局 · 顶部名片 · 顶部栏 · 浅深色',keys:['layout','layoutVer','headerAvatar','headerTitle','headerSub','headScale','footScale','theme','skin','layoutSlots','dock','dockFit']},
@@ -1510,6 +1546,7 @@ function bind(){
   if(e.target.closest('[data-quote-save]')){applyQuote();renderHome();return;}
   const ca=e.target.closest('[data-css-action]')?.dataset.cssAction;if(ca){const s=settings();if(ca==='save'){const name=$('#iw-css-name').value.trim()||`样式 ${s.cssProfiles.length+1}`;s.cssProfiles.push({name,css:$('#iw-css-editor').value});s.activeCss=s.cssProfiles.length-1;save();renderCss();}if(ca==='apply'){const p=s.cssProfiles[Number($('#iw-css-select').value)];if(p){s.activeCss=Number($('#iw-css-select').value);s.customCss=p.css;$('#iw-css-editor').value=p.css;applyCss(p.css);save();}}if(ca==='delete'){s.cssProfiles.splice(Number($('#iw-css-select').value),1);save();renderCss();}if(ca==='apply-editor'){s.customCss=$('#iw-css-editor').value;applyCss(s.customCss);save();}return;}
   if(e.target.closest('[data-widget-save]')){const s=settings();s.widgetText=$('#iw-widget-text').value;s.widgetCss=$('#iw-widget-css').value;save();renderWidgetStyle();renderHome();window.toastr?.success?.('小组件已保存','iwas');return;}
+  if(e.target.closest('[data-dockfollow]')){const d=dockCfg();d.followTheme=d.followTheme===false;save();applyDock();renderPanel();return;}
   const dki=e.target.closest('[data-dockicon]');if(dki){const [sd,nm]=dki.dataset.dockicon.split(':');const d=dockCfg();d['icon'+sd]=nm;d['img'+sd]='';save();applyDock();renderEditor();return;}
   const dkc=e.target.closest('[data-dockclear]');if(dkc){dockCfg()['img'+dkc.dataset.dockclear]='';save();applyDock();renderEditor();return;}
   if(e.target.closest('[data-modreset]')){settings().modBox={};save();applyModBox();renderEditor();return;}

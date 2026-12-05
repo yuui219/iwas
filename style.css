@@ -549,3 +549,13 @@ body.iw-hide-optbtn #options_button{display:none!important}
 #iwas-sidebar .iw-mu-mode::after{content:'';position:absolute;inset:-12px}
 #iwas-sidebar .iw-mu-mode.on{background:transparent;border-color:var(--mute)}
 #iwas-sidebar .iw-mu-mode+.iw-mu-chip.dl{margin-left:10px}
+
+/* v0.6.24: top dock can inherit the active Tavern theme */
+#iwas-top-dock.iw-follow-theme{background:var(--iw-follow-bg,var(--card))!important;color:var(--iw-follow-fg,var(--ink))!important;border:1px solid var(--iw-follow-line,var(--line));}
+#iwas-top-dock.iw-follow-theme .iw-tool{background:var(--iw-follow-soft,var(--soft))!important;color:var(--iw-follow-muted,var(--mute))!important;}
+#iwas-top-dock.iw-follow-theme .iw-search{background:var(--iw-follow-soft,var(--soft))!important;color:var(--iw-follow-muted,var(--mute))!important;}
+#iwas-top-dock.iw-follow-theme #iw-search-input{color:var(--iw-follow-fg,var(--ink))!important;}
+#iwas-top-dock.iw-follow-theme #iw-search-input::placeholder{color:var(--iw-follow-muted,var(--mute))!important;}
+#iw-search-results.iw-follow-theme{background:var(--iw-follow-bg,var(--card))!important;color:var(--iw-follow-fg,var(--ink))!important;border-color:var(--iw-follow-line,var(--line))!important;}
+#iw-search-results.iw-follow-theme button{color:var(--iw-follow-fg,var(--ink))!important;}
+#iw-search-results.iw-follow-theme button span,#iw-search-results.iw-follow-theme small{color:var(--iw-follow-muted,var(--mute))!important;}
