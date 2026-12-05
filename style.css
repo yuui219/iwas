@@ -634,3 +634,16 @@ body.iw-hide-optbtn #options_button{display:none!important}
 .iw-fbox .iw-body-color-swatches{margin:14px 0}
 .iw-fbox .iw-body-color-swatches button{box-shadow:none;width:26px;height:26px}
 .iw-fpanel>.iw-primary{margin-top:20px}
+
+/* ===== 字体页 v3：字号收小 / 加减按钮 / 滚动更顺 ===== */
+#iwas-sidebar .iw-fbox select,#iwas-sidebar .iw-fbox input:not([type=file]):not([type=range]):not([type=color]){font-size:11px!important;padding:9px 12px!important;border-radius:14px!important;-webkit-appearance:none;appearance:none;height:auto}
+#iwas-sidebar .iw-fbox select{padding-right:30px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a49ba2' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
+#iwas-sidebar .iw-fbtn{font-size:10.5px!important;padding:9px 14px!important}
+#iwas-sidebar .iw-fnote{font-size:9px!important;line-height:1.6!important;margin-top:10px}
+#iwas-sidebar .iw-fbox .iw-font-slider-title{font-size:11px!important}
+#iwas-sidebar .iw-fbox .iw-font-slider-title b{font-size:9.5px!important}
+.iw-font-range .iw-step{flex:none;width:28px;height:28px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--ink);font-size:15px;line-height:1;box-shadow:none;-webkit-tap-highlight-color:transparent}
+.iw-font-range .iw-step:active{background:var(--soft)}
+.iw-fbox .iw-font-range{gap:8px}
+.iw-side-scroll{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.iw-fbox,.iw-fprev{contain:layout paint}
