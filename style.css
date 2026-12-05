@@ -551,7 +551,7 @@ body.iw-hide-optbtn #options_button{display:none!important}
 #iwas-sidebar .iw-mu-mode+.iw-mu-chip.dl{margin-left:10px}
 
 /* v0.6.24: top dock can inherit the active Tavern theme */
-#iwas-top-dock.iw-follow-theme{background:var(--iw-follow-bg,var(--card))!important;color:var(--iw-follow-fg,var(--ink))!important;border:1px solid var(--iw-follow-line,var(--line));border-bottom-color:var(--iw-follow-bg,var(--card))!important;}
+#iwas-top-dock.iw-follow-theme{background:var(--iw-follow-bg,var(--card))!important;color:var(--iw-follow-fg,var(--ink))!important;border:0!important;border-bottom:1px solid var(--iw-follow-line,var(--line))!important;}
 #iwas-top-dock.iw-follow-theme .iw-tool{background:var(--iw-follow-soft,var(--soft))!important;color:var(--iw-follow-muted,var(--mute))!important;}
 #iwas-top-dock.iw-follow-theme .iw-search{background:var(--iw-follow-soft,var(--soft))!important;color:var(--iw-follow-muted,var(--mute))!important;}
 #iwas-top-dock.iw-follow-theme #iw-search-input{color:var(--iw-follow-fg,var(--ink))!important;}
@@ -610,7 +610,7 @@ body.iw-hide-optbtn #options_button{display:none!important}
 .iw-section-heading{margin:24px 0 12px;padding:0 2px;font-size:16px;font-weight:700;color:var(--ink)}
 .iw-qfont-color-box{padding:10px 12px;border-radius:12px;background:var(--soft);margin:8px 0}
 .iw-qfont-color-box[hidden]{display:none!important}
-#iwas-top-dock.iw-follow-theme{border-bottom-color:var(--iw-follow-bg,var(--card))!important;box-shadow:none!important}
+#iwas-top-dock.iw-follow-theme{border-bottom:1px solid var(--iw-follow-line,var(--line))!important;box-shadow:none!important}
 
 /* ===== 字体页 v2：与插件整体一致的描边卡片 + 分页签 ===== */
 .iw-ftabs{margin:0 0 4px}
