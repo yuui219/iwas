@@ -560,26 +560,37 @@ body.iw-hide-optbtn #options_button{display:none!important}
 #iw-search-results.iw-follow-theme button{color:var(--iw-follow-fg,var(--ink))!important;}
 #iw-search-results.iw-follow-theme button span,#iw-search-results.iw-follow-theme small{color:var(--iw-follow-muted,var(--mute))!important;}
 
-
-/* 引用字体 / 颜色：分区卡片、紧凑预览，滑轨默认收起 */
-.iw-quote-font-card,.iw-quote-color-card{padding:12px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:var(--shadow);margin:10px 0}
-.iw-quote-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 9px}
-.iw-quote-section-head b{font-size:13px;color:var(--ink)}
-.iw-quote-section-head small{font-size:10px;color:var(--mute)}
-.iw-quote-preview-wrap.iw-font-preview-wrap,.iw-quote-preview-wrap.iw-color-preview-wrap{padding:9px 11px;margin:0 0 10px;border-radius:14px;box-shadow:none;border:1px dashed var(--line);min-height:38px}
-.iw-quote-font-preview,.iw-quote-preview{font-size:13px!important;line-height:1.35!important;padding:5px 9px!important;font-weight:600}
-.iw-quote-font-card .iw-field{display:flex;align-items:center;gap:8px;margin:7px 0}
-.iw-quote-font-card .iw-field label{flex:0 0 42px}
-.iw-quote-font-card .iw-field select{flex:1 1 auto;min-width:0}
-.iw-quote-font-card .iw-row{margin:7px 0}
-#iw-quote-font-sliders{display:none;padding:8px 4px 2px}
-#iw-quote-font-sliders.open{display:flex;flex-direction:column;gap:8px}
-.iw-range-line{display:flex;flex-direction:column;gap:3px}
-.iw-range-line label{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mute)}
-.iw-range-line output{font-size:10px;color:var(--ink);background:var(--soft);padding:2px 7px;border-radius:20px}
-#iwas-sidebar .iw-range-line input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;margin:0;padding:0;border:0!important;outline:0;background:transparent!important;box-shadow:none!important}
-#iwas-sidebar .iw-range-line input[type=range]::-webkit-slider-runnable-track{height:3px;border:0;border-radius:5px;background:color-mix(in srgb,var(--mute) 45%,transparent)}
-#iwas-sidebar .iw-range-line input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4.5px;border:0;border-radius:50%;background:var(--ink);box-shadow:0 1px 3px #0003}
-#iwas-sidebar .iw-range-line input[type=range]::-moz-range-track{height:3px;border:0;border-radius:5px;background:color-mix(in srgb,var(--mute) 45%,transparent)}
-#iwas-sidebar .iw-range-line input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--ink)}
-.iw-quote-color-card .iw-quote-preview-wrap{background:var(--soft)}
+/* 引用独立字体工作区：沿用酒馆助手的柔和卡片与圆角视觉 */
+.iw-font-card{padding:13px;border-radius:20px;background:var(--card);box-shadow:var(--shadow);margin:10px 0 16px}
+.iw-font-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;color:var(--ink);font-size:13px}
+.iw-font-card-head small,.iw-font-note{font-size:10px;color:var(--mute)}
+.iw-font-preview-wrap{padding:10px 12px;border-radius:16px;background:var(--soft);margin-bottom:12px}
+.iw-font-preview-label{display:block;font-size:8px;letter-spacing:.16em;color:var(--mute);margin-bottom:5px}
+.iw-font-preview{font-size:15px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+.iw-font-card select,.iw-font-card input:not([type=file]),.iw-font-textarea{box-sizing:border-box;width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--bg,var(--soft));padding:9px 10px;color:var(--ink);font-size:12px;outline:0}
+.iw-font-actions{display:flex;align-items:center;gap:7px;margin:8px 0}
+.iw-font-actions input{flex:1}
+.iw-font-actions button,.iw-font-file{border:0;border-radius:12px;background:var(--soft);color:var(--ink);padding:9px 11px;font-size:11px;white-space:nowrap}
+.iw-font-file{display:inline-flex;align-items:center;cursor:pointer}.iw-font-file input{display:none}
+.iw-font-textarea{min-height:65px;resize:vertical;line-height:1.45}
+.iw-font-slider{margin:7px 0;border-radius:13px;background:var(--soft);overflow:hidden}
+.iw-font-slider summary{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;font-size:11.5px;color:var(--ink);cursor:pointer;list-style:none}
+.iw-font-slider summary::-webkit-details-marker{display:none}
+.iw-font-slider summary:after{content:'⌄';margin-left:8px;color:var(--mute);transition:transform .18s}
+.iw-font-slider[open] summary:after{transform:rotate(180deg)}
+.iw-font-slider summary b{margin-left:auto;margin-right:7px;font-size:10px;color:var(--mute);font-weight:500}
+.iw-font-range{display:flex;align-items:center;gap:8px;padding:0 10px 9px}
+.iw-font-range input[type=range]{flex:1;min-width:0;accent-color:var(--ink)}
+.iw-font-range button{border:0;border-radius:10px;padding:5px 9px;background:var(--card);color:var(--mute);font-size:10px}
+.iw-quote-preview-wrap{padding:13px 12px!important}
+.iw-quote-preview{font-size:13px!important;padding:8px 12px!important}
+/* Unified body + quote font studio */
+.iw-body-color-swatches{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.iw-body-color-swatches button{width:25px;height:25px;border:2px solid var(--line);border-radius:50%;box-shadow:0 1px 4px #0002;cursor:pointer}
+.iw-body-font-card{margin-top:10px}
+.iw-quote-font-card{margin-top:14px}
+/* Unified body + quote font studio */
+.iw-body-color-swatches{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.iw-body-color-swatches button{width:25px;height:25px;border:2px solid var(--line);border-radius:50%;box-shadow:0 1px 4px #0002;cursor:pointer}
+.iw-body-font-card{margin-top:10px}
+.iw-quote-font-card{margin-top:14px}
