@@ -286,7 +286,7 @@ const lsClone=o=>JSON.parse(JSON.stringify(o));
 /* 布局存档同时保存独立的美化配色，避免切换布局时只换图片、不换颜色。 */
 function layoutLookSnapshot(){
  const s=settings();
- return lsClone({theme:s.theme||'light',skin:s.skin||'',skinBackup:s.skinBackup||null,skinPal:s.skinPal||{},uiColor:s.uiColor||{light:{},dark:{}},customCss:s.customCss||''});
+ return lsClone({theme:s.theme||'light',skin:s.skin||'',skinBackup:s.skinBackup||null,skinPal:s.skinPal||{},uiColor:s.uiColor||{light:{},dark:{}},customCss:s.customCss||'',/* 顶部名片图片/文字、缩放、搜索栏图标图片一并存进布局 */headerAvatar:s.headerAvatar||'',headerTitle:s.headerTitle||'',headerSub:s.headerSub||'',headScale:s.headScale??1,footScale:s.footScale??1,dock:dockCfg(),widgetText:s.widgetText||'',widgetCss:s.widgetCss||''});
 }
 function restoreLayoutLook(look){
  if(!look||typeof look!=='object')return false;
@@ -297,7 +297,16 @@ function restoreLayoutLook(look){
  if(look.skinPal&&typeof look.skinPal==='object')s.skinPal=lsClone(look.skinPal);
  if(look.uiColor&&typeof look.uiColor==='object')s.uiColor=lsClone(look.uiColor);
  if(typeof look.customCss==='string')s.customCss=look.customCss;
- injectSkinCss();applyTheme();applyUiColors();applyCss(s.customCss);renderSettings();lookStore();
+ if(typeof look.headerAvatar==='string')s.headerAvatar=look.headerAvatar;
+ if(typeof look.headerTitle==='string')s.headerTitle=look.headerTitle;
+ if(typeof look.headerSub==='string')s.headerSub=look.headerSub;
+ if(look.headScale!==undefined)s.headScale=look.headScale;
+ if(look.footScale!==undefined)s.footScale=look.footScale;
+ if(typeof look.widgetText==='string')s.widgetText=look.widgetText;
+ if(typeof look.widgetCss==='string')s.widgetCss=look.widgetCss;
+ if(look.dock&&typeof look.dock==='object')s.dock=Object.assign({},structuredClone(defaults.dock),lsClone(look.dock));
+ /* 每一步单独保护：任何一步出错，后面的颜色 / 图片也会继续应用 */
+ for(const fn of [injectSkinCss,applyTheme,applyUiColors,()=>applyCss(s.customCss),applyHead,applyDock,renderWidgetStyle,renderSettings,lookStore]){try{fn();}catch(e){console.warn('[iwas] restore look step',e);}}
  return true;
 }
 function ensureLayoutSlotIds(){
@@ -315,7 +324,7 @@ function renderSlots(){
  const active=s.activeLayoutId||'';
  const rows=s.layoutSlots.map((x,n)=>{const on=x.id===active,d=new Date(x.t||0),dt=isNaN(d)||!x.t?'':` · ${d.getMonth()+1}/${d.getDate()}`;
   const count=Array.isArray(x.layout)?x.layout.length:0;
-  return `<div class="iw-ls-row"><button class="iw-ls-main" data-ls="use:${esc(x.id)}"><span class="iw-ls-no">${pad2(n+1)}</span><span class="iw-ls-tx"><b>${on?'<i></i>':''}${esc(x.name||'未命名布局')}</b><small>${count} 张卡片${dt}${on?' · 当前':''}</small></span></button><button class="iw-mu-x" data-ls="over:${esc(x.id)}" aria-label="用当前布局覆盖">${icon('refresh')}</button><button class="iw-mu-x" data-ls="del:${esc(x.id)}" aria-label="删除">${icon('close')}</button></div>`;}).join('');
+  return `<div class="iw-ls-row"><button class="iw-ls-main" data-ls="use:${esc(x.id)}"><span class="iw-ls-no">${pad2(n+1)}</span><span class="iw-ls-tx"><b>${on?'<i></i>':''}${esc(x.name||'未命名布局')}</b><small>${count} 张卡片${dt}${x.look?'':' · 未含配色，点右侧刷新重存'}${on?' · 当前':''}</small></span></button><button class="iw-mu-x" data-ls="over:${esc(x.id)}" aria-label="用当前布局覆盖">${icon('refresh')}</button><button class="iw-mu-x" data-ls="del:${esc(x.id)}" aria-label="删除">${icon('close')}</button></div>`;}).join('');
  box.innerHTML=`<div class="iw-label-s" style="margin-top:18px">LAYOUTS · 布局存档</div><div class="iw-ls-card"><div class="iw-ls-new"><input id="iw-ls-name" maxlength="16" placeholder="给当前布局起个名字…" spellcheck="false"><button class="iw-ls-add" data-ls="save" aria-label="保存当前布局">${icon('plus')}</button></div>${rows||'<p class="iw-ls-empty">还没有存档。想换图又想留着现在的布局，先在这里存一份。</p>'}</div>${s.layoutPrev?'<button class="iw-mu-chip iw-ls-undo" data-ls="undo">撤销上次切换</button>':''}`;
 }
 function applyLayoutSnapshot(layout,id,look){
@@ -328,9 +337,9 @@ function applyLayoutSnapshot(layout,id,look){
  s.activeLayoutId=String(id||'');
  s.layoutVer=3;
  /* 新版存档恢复主题、皮肤色板、自定义界面颜色和 CSS；旧版存档没有 look 字段时保持当前配色。 */
- if(look)restoreLayoutLook(look);
+ if(look){try{restoreLayoutLook(look);}catch(e){console.warn('[iwas] restore look',e);}}
  selId=null;save();
- renderHome();renderEditorFrame();renderPanel();renderSlots();
+ for(const fn of [renderHome,renderEditorFrame,renderPanel,renderSlots,renderSettings]){try{fn();}catch(e){console.warn('[iwas] layout render step',e);}}
  return true;
 }
 function lsAction(a){
