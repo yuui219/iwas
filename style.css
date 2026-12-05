@@ -583,15 +583,3 @@ body.iw-hide-optbtn #options_button{display:none!important}
 #iwas-sidebar .iw-range-line input[type=range]::-moz-range-track{height:3px;border:0;border-radius:5px;background:color-mix(in srgb,var(--mute) 45%,transparent)}
 #iwas-sidebar .iw-range-line input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--ink)}
 .iw-quote-color-card .iw-quote-preview-wrap{background:var(--soft)}
-
-
-/* v0.6.25 fix: make the mobile sidebar follow the actual fixed viewport.
-   Avoid 100dvh + top/bottom over-constraint on Android WebView, which can
-   leave the drawer visually offset from the bottom edge. */
-#iwas-sidebar{
-  top:0!important;
-  bottom:0!important;
-  height:auto!important;
-  max-height:none!important;
-  min-height:0!important;
-}
