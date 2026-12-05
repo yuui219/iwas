@@ -45,6 +45,7 @@ function musicNorm(mm){
  if(!d||d.enumerable||mm.queue!==act.queue)Object.defineProperty(mm,'queue',{value:act.queue,writable:true,enumerable:false,configurable:true});}
 function settings(){const c=ctx();c.extensionSettings ||= {};c.extensionSettings[ID] ||= {};const s=c.extensionSettings[ID];for(const [k,v] of Object.entries(defaults))if(s[k]===undefined)s[k]=structuredClone(v);if(!Array.isArray(s.layout)||!s.layout.length||(s.layoutVer||0)<2){s.layout=defaultLayout();s.layoutVer=3;}
  else if((s.layoutVer||0)<3){s.layout.forEach(b=>{if(b.type==='carousel')b.type='music';if(b.type==='switcher'){b.title='';b.sub='';}if(b.id==='avatars'||b.id==='quote')b.size='half';});s.layoutVer=3;}
+ if((s.layoutVer||0)<4){const qb=s.layout.find(b=>b.type==='quote');if(qb&&/^(引号|引用)颜色$/.test(String(qb.title||'').trim()))qb.title='字体颜色';s.layoutVer=4;}
  if(!s.fontLibrary||typeof s.fontLibrary!=='object')s.fontLibrary={fonts:[],urls:[]};
  if(!Array.isArray(s.fontLibrary.fonts))s.fontLibrary.fonts=[];
  if(!Array.isArray(s.fontLibrary.urls))s.fontLibrary.urls=[];if(typeof s.fontLibrary.css!=='string')s.fontLibrary.css='';if(!s.fontLibrary.files||typeof s.fontLibrary.files!=='object')s.fontLibrary.files={};
@@ -129,30 +130,34 @@ function ensure(){
  <div class="iw-side-scroll">
   <section class="iw-view" data-view="home"><div class="iw-grid" id="iw-home-grid"></div></section>
     <section class="iw-view" data-view="avatars" hidden>${sub('', '头像存档')}<p class="iw-hint">头像保存在当前聊天记录中，切换到其他聊天不会覆盖。点击图片可从相册导入。</p><div id="iw-avatar-profiles"></div><div class="iw-row"><input id="iw-profile-name" placeholder="新存档名称"><button data-avatar-action="new">${icon('plus')}新建</button><button data-avatar-action="rename">改名</button></div></section>
-  <section class="iw-view" data-view="quote" hidden>${sub('', '字体样式与颜色')}<div class="iw-font-card iw-body-font-card">
-   <div class="iw-font-card-head"><b>正文与全局字体</b><small>完整字体排版设置 · 正文生效，引用可在下方单独覆盖</small></div>
-   <div class="iw-font-preview-wrap"><span class="iw-font-preview-label">TEXT PREVIEW</span><div class="iw-font-preview" id="iw-body-font-preview">午后的阳光洒在书页上 · Soft sunlight 123</div></div>
-   <label class="iw-label">正文 / 全局字体</label><select id="iw-body-font-family"><option value="">跟随酒馆默认字体</option></select>
-   <div class="iw-font-actions"><input id="iw-body-font-name" placeholder="字体名称（可选）"><button type="button" data-body-font-css>导入 CSS</button></div>
-   <textarea id="iw-body-font-css" class="iw-font-textarea" placeholder="粘贴字体 CSS，例如 @import url(...) 或 @font-face / font-family 规则"></textarea>
-   <div class="iw-font-actions"><label class="iw-font-file">导入本地字体 <input id="iw-body-font-file" type="file" accept=".ttf,.otf,.woff,.woff2,font/*"></label><span class="iw-font-note">TTF / OTF / WOFF / WOFF2</span></div>
-   <div class="iw-font-sliders" id="iw-body-font-sliders"></div>
-   <div class="iw-field"><label>全局字体颜色（留空跟随酒馆主题）</label><div class="iw-font-actions"><input id="iw-body-font-color" type="color" value="#333333" style="width:42px;min-width:42px;padding:3px"><input id="iw-body-font-color-text" placeholder="留空 = 酒馆默认颜色"></div></div>
-   <div class="iw-font-actions"><button type="button" data-body-color-save>收藏当前颜色</button><span class="iw-font-note">常用色与已收藏颜色</span></div><div class="iw-body-color-swatches" id="iw-body-color-swatches"></div>
-   <button class="iw-primary" data-body-font-save>保存并应用正文字体</button><button class="iw-slot-btn" data-body-font-reset>恢复正文字体默认</button>
+  <section class="iw-view" data-view="quote" hidden>${sub('', '字体与颜色')}<div class="iw-seg iw-ftabs"><button data-ftab="body" class="active">正文字体</button><button data-ftab="quote">引用字体</button><button data-ftab="color">字体颜色</button></div>
+  <div class="iw-fpanel" data-fpanel="body">
+   <div class="iw-label-s">PREVIEW · 预览</div>
+   <div class="iw-fprev"><div class="iw-font-preview" id="iw-body-font-preview">午后的阳光洒在书页上 · Soft sunlight 123</div></div>
+   <div class="iw-label-s">FONT · 字体</div>
+   <div class="iw-fbox"><select id="iw-body-font-family"><option value="">跟随酒馆默认字体</option></select>
+    <div class="iw-frow"><input id="iw-body-font-name" placeholder="字体名称（可选）"><label class="iw-fbtn">导入字体<input id="iw-body-font-file" type="file" accept=".ttf,.otf,.woff,.woff2,font/*"></label></div>
+    <p class="iw-fnote">支持 TTF / OTF / WOFF / WOFF2。字体保存在本机，重新进入酒馆会自动应用。</p>
+   </div>
+   <div class="iw-label-s">TYPOGRAPHY · 排版</div>
+   <div class="iw-fbox" id="iw-body-font-sliders"></div>
+   <div class="iw-label-s">COLOR · 全局字体颜色</div>
+   <div class="iw-fbox"><div class="iw-frow" style="margin-top:0"><input id="iw-body-font-color" type="color" value="#333333"><input id="iw-body-font-color-text" placeholder="留空 = 酒馆默认颜色"></div><div class="iw-body-color-swatches" id="iw-body-color-swatches"></div><button class="iw-slot-btn" data-body-color-save style="margin-top:0">收藏当前颜色</button></div>
+   <button class="iw-primary" data-body-font-save>保存并应用</button><button class="iw-slot-btn" data-body-font-reset>恢复默认</button>
   </div>
-  <div class="iw-font-card iw-quote-font-card">
-   <div class="iw-font-card-head"><b>独立引用字体</b><small>只修改引用文字，不影响聊天正文</small></div>
-   <div class="iw-font-preview-wrap"><span class="iw-font-preview-label">FONT PREVIEW</span><div class="iw-font-preview" id="iw-qfont-preview">「这是一段引用文字预览 · Soft sunlight 123」</div></div>
-   <label class="iw-label">引用字体</label><select id="iw-qfont-family"><option value="">跟随正文 / 酒馆默认字体</option></select>
-   <div class="iw-font-actions"><input id="iw-qfont-name" placeholder="字体名称（可选）"><button type="button" data-qfont-css-add>导入 CSS</button></div>
-   <textarea id="iw-qfont-css" class="iw-font-textarea" placeholder="粘贴字体 CSS，例如 @import url(...) 或 font-family: '字体名';"></textarea>
-   <div class="iw-font-actions"><label class="iw-font-file">导入本地字体 <input id="iw-qfont-file" type="file" accept=".ttf,.otf,.woff,.woff2,font/*"></label><span class="iw-font-note" id="iw-qfont-file-note">TTF / OTF / WOFF / WOFF2</span></div>
-   <div class="iw-font-sliders" id="iw-qfont-sliders"></div>
-   <div class="iw-field iw-switch-row"><span><b>启用独立引用字体</b><small>开启后，引用文字使用下方选定的字体和样式；关闭时跟随正文 / 酒馆默认字体</small></span><div id="iw-qfont-enabled" class="iw-tgl" role="switch" aria-checked="false" tabindex="0"><i></i></div></div>
-   <button class="iw-primary" data-qfont-save>保存并应用引用字体</button><button class="iw-slot-btn" data-qfont-reset>恢复引用默认</button>
+  <div class="iw-fpanel" data-fpanel="quote" hidden>
+   <div class="iw-label-s">PREVIEW · 预览</div>
+   <div class="iw-fprev"><div class="iw-font-preview" id="iw-qfont-preview">「这是一段引用文字预览 · Soft sunlight 123」</div></div>
+   <div class="iw-label-s">FONT · 字体</div>
+   <div class="iw-fbox"><div class="iw-field iw-switch-row" style="margin:0 0 16px"><span><b class="iw-fl">启用独立引用字体</b><small>只改引用文字，关闭时跟随正文字体</small></span><div id="iw-qfont-enabled" class="iw-tgl" role="switch" aria-checked="false" tabindex="0"><i></i></div></div><select id="iw-qfont-family"><option value="">跟随正文 / 酒馆默认字体</option></select>
+    <div class="iw-frow"><input id="iw-qfont-name" placeholder="字体名称（可选）"><label class="iw-fbtn">导入字体<input id="iw-qfont-file" type="file" accept=".ttf,.otf,.woff,.woff2,font/*"></label></div>
+    <p class="iw-fnote">支持 TTF / OTF / WOFF / WOFF2。字体保存在本机，重新进入酒馆会自动应用。</p>
+   </div>
+   <div class="iw-label-s">TYPOGRAPHY · 排版</div>
+   <div class="iw-fbox" id="iw-qfont-sliders"></div>
+   <button class="iw-primary" data-qfont-save>保存并应用</button><button class="iw-slot-btn" data-qfont-reset>恢复默认</button>
   </div>
-  <div class="iw-section-heading">字体颜色</div><div class="iw-quote-preview-wrap"><div class="iw-bubble iw-quote-preview">「这是一段聊天正文引号效果预览」</div></div><div class="iw-field iw-switch-row"><span><b class="iw-fl">应用字体颜色</b><small>关闭后不再给引号文字上色，恢复酒馆 / 主题原样</small></span><div id="iw-quote-on" class="iw-tgl on" role="switch" aria-checked="true" tabindex="0"><i></i></div></div><div class="iw-field"><label>渐变方式</label><select id="iw-quote-mode"><option value="single">单色</option><option value="two">双色渐变</option><option value="three">三色渐变</option></select></div><div class="iw-color-row" id="iw-colors"></div><button class="iw-slot-btn" data-quote-gen style="margin-top:0">以颜色 1 生成同色系（由深到浅）</button><button class="iw-slot-btn iw-adj-toggle" data-adj-toggle>色相 / 明度微调（基于上一个颜色）${icon('chev')}</button><div class="iw-field iw-switch-row"><span><b class="iw-fl">保留引用美化</b><small>开：只改引号里的字色，不动美化的背景/边框；关：隐藏美化，只显示渐变文字</small></span><div id="iw-quote-keep" class="iw-tgl" role="switch" aria-checked="false" tabindex="0"><i></i></div></div><button class="iw-primary" data-quote-save>保存并应用到聊天</button><button class="iw-slot-btn" data-quote-reset>恢复默认</button><div class="iw-label-s" style="margin-top:26px">COLOR ARCHIVE · 颜色存档</div><div class="iw-row"><input id="iw-quote-pname" placeholder="存档名称"><button data-qp="save">保存当前</button></div><div id="iw-quote-profiles"></div></section>
+  <div class="iw-fpanel" data-fpanel="color" hidden><div class="iw-quote-preview-wrap"><div class="iw-bubble iw-quote-preview">「这是一段聊天正文引号效果预览」</div></div><div class="iw-field iw-switch-row"><span><b class="iw-fl">应用字体颜色</b><small>关闭后不再给引号文字上色，恢复酒馆 / 主题原样</small></span><div id="iw-quote-on" class="iw-tgl on" role="switch" aria-checked="true" tabindex="0"><i></i></div></div><div class="iw-field"><label>渐变方式</label><select id="iw-quote-mode"><option value="single">单色</option><option value="two">双色渐变</option><option value="three">三色渐变</option></select></div><div class="iw-color-row" id="iw-colors"></div><button class="iw-slot-btn" data-quote-gen style="margin-top:0">以颜色 1 生成同色系（由深到浅）</button><button class="iw-slot-btn iw-adj-toggle" data-adj-toggle>色相 / 明度微调（基于上一个颜色）${icon('chev')}</button><div class="iw-field iw-switch-row"><span><b class="iw-fl">保留引用美化</b><small>开：只改引号里的字色，不动美化的背景/边框；关：隐藏美化，只显示渐变文字</small></span><div id="iw-quote-keep" class="iw-tgl" role="switch" aria-checked="false" tabindex="0"><i></i></div></div><button class="iw-primary" data-quote-save>保存并应用到聊天</button><button class="iw-slot-btn" data-quote-reset>恢复默认</button><div class="iw-label-s" style="margin-top:26px">COLOR ARCHIVE · 颜色存档</div><div class="iw-row"><input id="iw-quote-pname" placeholder="存档名称"><button data-qp="save">保存当前</button></div><div id="iw-quote-profiles"></div></div></section>
   <section class="iw-view" data-view="settings" hidden>${sub('', '设置')}
    <div class="iw-module-list">
     <button class="iw-module" data-view-open="layout"><span class="iw-module-icon">${icon('layers')}</span><span><b>装饰与布局</b><small>完整预览 · 拖动卡片 · 文案与图片</small></span>${icon('chev')}</button>
@@ -370,7 +375,7 @@ function lookRestore(){const s=settings(),l=lookRead();if(!l||!(l.t>(s.lookT||0)
  const sk=SKINS.some(x=>x.id===l.skin)?l.skin:'',th=l.theme==='dark'?'dark':'light';s.lookT=l.t;
  if(sk===(s.skin||'')&&th===(s.theme||'light'))return false;
  s.skin=sk;s.theme=th;skinApply(sk||(th==='dark'?'__dark':''));save();return true;}
-function reapplyLook(){try{const ch=lookRestore();injectSkinCss();applyTheme();renderSettings();if(ch)renderHome();}catch(e){console.warn('[iwas] reapplyLook',e);}}
+function reapplyLook(){try{const ch=lookRestore();injectSkinCss();applyTheme();applyBodyFont();renderSettings();if(ch)renderHome();}catch(e){console.warn('[iwas] reapplyLook',e);}}
 let lookObs=null,lookFix=[];
 /* 别的美化脚本改了 body 的 class / 属性把配色冲掉时，自动补回来 */
 function watchLook(){if(lookObs||!document.body)return;let t=null;
@@ -674,20 +679,33 @@ function hsl2hex(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l)
 function tints(hex){const [h,s,l]=hex2hsl(hex);const st=Math.max(6,Math.min(15,(93-l)/2.2));return [1,2].map(k=>hsl2hex(h,Math.max(8,s-k*4),Math.max(l,Math.min(84,l+st*k))));}
 function shiftHex(hex,dh,dl){const [h,s,l]=hex2hsl(hex);return hsl2hex(((h+dh)%360+360)%360,s,Math.min(95,Math.max(8,l+dl)));}
 
-const fontRuntimeLoaded=new Set();let fontRuntimeLoading={};
+/* 字体文件存在本机 IndexedDB，不再塞进酒馆设置：设置文件小，保存 / 启动 / 切换都快 */
+let fontDbP=null,fontKeys=new Set(),fontReadyDone=false;const fontMem=new Map(),fontLoading={};
+function fontDb(){if(fontDbP)return fontDbP;fontDbP=new Promise(res=>{try{if(!window.indexedDB)return res(null);const r=indexedDB.open('iwasFontFiles',1);r.onupgradeneeded=()=>{try{r.result.createObjectStore('files');}catch(e){}};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null);}catch(e){res(null);}});return fontDbP;}
+function fontIdb(mode,fn){return fontDb().then(db=>new Promise(res=>{if(!db)return res(undefined);try{const tx=db.transaction('files',mode),rq=fn(tx.objectStore('files'));let out;if(rq)rq.onsuccess=()=>{out=rq.result;};tx.oncomplete=()=>res(out);tx.onerror=tx.onabort=()=>res(undefined);}catch(e){res(undefined);}}));}
+const fontReady=fontIdb('readonly',st=>st.getAllKeys()).then(k=>{fontKeys=new Set(k||[]);fontReadyDone=true;});
+function dataUrlBuf(u){const b=atob(String(u).split(',')[1]||''),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer;}
+function fontHas(n){return fontKeys.has(n)||!!qFontLibrary().files[n];}
+function fontNames(){return (qFontLibrary().fonts||[]).filter(fontHas);}
+/* 旧版存在设置里的字体文件，搬进 IndexedDB 后从设置里抹掉 */
+async function fontMigrate(){try{await fontReady;if(!await fontDb())return;const lib=qFontLibrary();let moved=false;for(const [n,d] of Object.entries(lib.files||{})){try{const ok=await fontIdb('readwrite',st=>st.put(dataUrlBuf(d),n));if(ok!==undefined){fontKeys.add(n);delete lib.files[n];moved=true;}}catch(e){}}if(moved)save();}catch(e){console.warn('[iwas] font migrate',e);}}
 function fontFiles(){const lib=qFontLibrary();lib.files ||= {};return lib.files;}
-function loadFontRuntime(name){if(!name||fontRuntimeLoaded.has(name))return Promise.resolve();if(fontRuntimeLoading[name])return fontRuntimeLoading[name];const data=fontFiles()[name];if(!data)return Promise.resolve();fontRuntimeLoading[name]=(async()=>{try{const face=new FontFace(qFontName(name),`url(${data})`);document.fonts.add(await face.load());fontRuntimeLoaded.add(name);updateBodyFontPreview();updateQFontPreview();}finally{delete fontRuntimeLoading[name];}})();return fontRuntimeLoading[name];}
+function fontPreload(){fontReady.then(()=>{let p=Promise.resolve();fontNames().forEach(n=>{p=p.then(()=>loadFontRuntime(n));});});}
+function fontFiles(){const lib=qFontLibrary();lib.files ||= {};return lib.files;}
+function loadFontRuntime(name){if(!name)return Promise.resolve();if(fontMem.has(name))return Promise.resolve();if(fontLoading[name])return fontLoading[name];fontLoading[name]=(async()=>{try{await fontReady;let buf=await fontIdb('readonly',st=>st.get(name));if(!buf){const d=fontFiles()[name];if(d)buf=dataUrlBuf(d);}if(!buf)return;const face=new FontFace(qFontName(name),buf);await face.load();document.fonts.add(face);fontMem.set(name,face);updateBodyFontPreview();updateQFontPreview();}catch(e){console.warn('[iwas] font load',name,e);}finally{delete fontLoading[name];}})();return fontLoading[name];}
 function bodyFontCfg(){const s=settings();if(!s.bodyFont||typeof s.bodyFont!=='object')s.bodyFont={family:'',globalFontSize:null,chatFontSize:null,fontWeight:null,letterSpacing:null,lineHeight:null,globalFontColor:'',savedColors:[]};if(!Array.isArray(s.bodyFont.savedColors))s.bodyFont.savedColors=[];return s.bodyFont;}
-function bodyFontInstall(){const lib=qFontLibrary();let css=String(lib.css||'')+'\n'+(lib.urls||[]).map(u=>`@import url("${String(u).replace(/["\\]/g,'')}");`).join('\n');let st=$('#iwas-body-font-imports');if(!st){st=document.createElement('style');st.id='iwas-body-font-imports';document.head.append(st);}if(st.textContent!==css)st.textContent=css;}
+function bodyFontInstall(){$('#iwas-body-font-imports')?.remove();}/* 已移除「导入字体 CSS」：不再加载外链 @import */
 function applyBodyFont(){const f=bodyFontCfg();bodyFontInstall();if(f.family)loadFontRuntime(f.family);const rules=[];if(f.family)rules.push(`font-family:"${qFontName(f.family)}",sans-serif!important`);if(f.fontWeight!=null)rules.push(`font-weight:${Number(f.fontWeight)}!important`);const chat=[];if(f.chatFontSize!=null)chat.push(`font-size:${Number(f.chatFontSize)}px!important`);if(f.letterSpacing!=null)chat.push(`letter-spacing:${Number(f.letterSpacing)}px!important`);if(f.lineHeight!=null)chat.push(`line-height:${Number(f.lineHeight)}!important`);let css='';if(rules.length)css+=`body,.mes_text,#chat,.message,#send_textarea{${rules.join(';')}}`;if(f.globalFontColor)css+=`:root{--SmartThemeBodyColor:${f.globalFontColor}!important}body,.mes_text,.mes_text p,.mes_text span:not([class*="fa-"]),.mes_text div,.mes_text b,.mes_text strong,.ch_name,.mes_timer,#send_textarea,.drawer-content label,.drawer-content span:not([class*="fa-"]),#extensions_menu,#extensions_menu .list-group-item,#extensions_menu span,#extensions_menu i,#extensionsMenuButton,.menu_button,.interactable{color:${f.globalFontColor}!important}`;if(f.globalFontSize!=null)css+=`body :not(.mes_text):not(.mes_text *){font-size:${Number(f.globalFontSize)}px!important}`;if(chat.length)css+=`#chat .mes .mes_text,#chat .mes .mes_text p,#chat .mes .mes_text span{${chat.join(';')}}`;let st=$('#iwas-body-font-style');if(!st){st=document.createElement('style');st.id='iwas-body-font-style';document.head.append(st);}if(st.textContent!==css)st.textContent=css;updateBodyFontPreview();}
 function updateBodyFontPreview(){const f=bodyFontCfg(),p=$('#iw-body-font-preview');if(!p)return;p.style.fontFamily=f.family?`"${qFontName(f.family)}",sans-serif`:'inherit';p.style.fontSize=(f.chatFontSize||16)+'px';p.style.fontWeight=f.fontWeight||400;p.style.letterSpacing=(f.letterSpacing??0)+'px';p.style.lineHeight=f.lineHeight||1.6;p.style.color=f.globalFontColor||'inherit';}
-function renderBodyFont(){const f=bodyFontCfg(),lib=qFontLibrary(),sel=$('#iw-body-font-family');if(!sel)return;const names=[...new Set([...(lib.fonts||[]),...(f.family?[f.family]:[])])];sel.innerHTML='<option value="">跟随酒馆默认字体</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');sel.value=f.family||'';const defs=[['chatFontSize','正文对话字号',10,32,.5,16,'px'],['globalFontSize','全局界面字号',10,24,.5,14,'px'],['fontWeight','字体粗细',100,900,100,400,''],['letterSpacing','正文字符间距',-2,10,.1,0,'px'],['lineHeight','正文行间距',1,3,.05,1.6,'倍']];$('#iw-body-font-sliders').innerHTML=`<details class="iw-font-group"><summary>字号 / 粗细 / 字间距 / 行间距 <small>展开调整</small></summary><div class="iw-font-group-content">${defs.map(([k,n,min,max,step,d,u])=>`<div class="iw-font-slider"><div class="iw-font-slider-title">${n}<b data-body-font-value="${k}">${f[k]??('默认 '+d)}${f[k]==null?'':u}</b></div><div class="iw-font-range"><input type="range" data-body-font-range="${k}" min="${min}" max="${max}" step="${step}" value="${f[k]??d}"><button type="button" data-body-font-default="${k}">默认</button></div></div>`).join('')}</div></details>`;$('#iw-body-font-color-text').value=f.globalFontColor||'';$('#iw-body-font-color').value=/^#[0-9a-f]{6}$/i.test(f.globalFontColor||'')?f.globalFontColor:'#333333';const sw=$('#iw-body-color-swatches');if(sw){const presets=['#000000','#3D352E','#4A4643','#6E5A4F','#9E7676','#6B7B6E','#6C7A89','#FFFFFF'];const colors=[...new Set([...presets,...f.savedColors])];sw.innerHTML=colors.map(c=>`<button type="button" data-body-color-pick="${c}" title="${c}" style="background:${c}"></button>`).join('');}updateBodyFontPreview();}
-function importBodyFontCss(){const raw=$('#iw-body-font-css')?.value||'';if(!raw.trim())return;const lib=qFontLibrary();lib.css=(lib.css||'')+'\n'+raw;const urls=[...raw.matchAll(/@import\s+url\(["']?([^"')]+)["']?\)/gi)].map(x=>x[1]);lib.urls=[...new Set([...(lib.urls||[]),...urls])];const fam=[...raw.matchAll(/font-family\s*:\s*["']?([^;,'"}]+)/gi)].map(x=>x[1].trim()).filter(Boolean);lib.fonts=[...new Set([...(lib.fonts||[]),...fam])];const f=bodyFontCfg();f.family=fam[0]||f.family;save();renderBodyFont();applyBodyFont();document.fonts.ready.then(()=>{updateBodyFontPreview();updateQFontPreview();});window.toastr?.success?.('字体 CSS 已导入，可直接预览','iwas');}
-function importBodyFontFile(file){const family=qFontName($('#iw-body-font-name')?.value||file.name.replace(/\.[^.]+$/,''));if(!family)return;const r=new FileReader();r.onload=async()=>{try{const data=String(r.result||'');fontFiles()[family]=data;const lib=qFontLibrary();lib.fonts=[...new Set([...(lib.fonts||[]),family])];bodyFontCfg().family=family;renderBodyFont();bodyFontInstall();await loadFontRuntime(family);applyBodyFont();updateBodyFontPreview();updateQFontPreview();save();window.toastr?.success?.('字体已保存到酒馆设置，可立即预览并随设置同步','iwas');}catch(e){window.toastr?.error?.('字体加载失败：'+(e?.message||e),'iwas');}};r.onerror=()=>window.toastr?.error?.('字体文件读取失败','iwas');r.readAsDataURL(file);}
+function renderBodyFont(){const f=bodyFontCfg(),lib=qFontLibrary(),sel=$('#iw-body-font-family');if(!sel)return;const names=[...new Set([...fontNames(),...(f.family?[f.family]:[])])];sel.innerHTML='<option value="">跟随酒馆默认字体</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');sel.value=f.family||'';const defs=[['chatFontSize','正文对话字号',10,32,.5,16,'px'],['globalFontSize','全局界面字号',10,24,.5,14,'px'],['fontWeight','字体粗细',100,900,100,400,''],['letterSpacing','正文字符间距',-2,10,.1,0,'px'],['lineHeight','正文行间距',1,3,.05,1.6,'倍']];$('#iw-body-font-sliders').innerHTML=`${defs.map(([k,n,min,max,step,d,u])=>`<div class="iw-font-slider"><div class="iw-font-slider-title">${n}<b data-body-font-value="${k}">${f[k]??('默认 '+d)}${f[k]==null?'':u}</b></div><div class="iw-font-range"><input type="range" data-body-font-range="${k}" min="${min}" max="${max}" step="${step}" value="${f[k]??d}"><button type="button" data-body-font-default="${k}">默认</button></div></div>`).join('')}`;$('#iw-body-font-color-text').value=f.globalFontColor||'';$('#iw-body-font-color').value=/^#[0-9a-f]{6}$/i.test(f.globalFontColor||'')?f.globalFontColor:'#333333';const sw=$('#iw-body-color-swatches');if(sw){const presets=['#000000','#3D352E','#4A4643','#6E5A4F','#9E7676','#6B7B6E','#6C7A89','#FFFFFF'];const colors=[...new Set([...presets,...f.savedColors])];sw.innerHTML=colors.map(c=>`<button type="button" data-body-color-pick="${c}" title="${c}" style="background:${c}"></button>`).join('');}updateBodyFontPreview();}
+async function fontSaveFile(family,file){const buf=await file.arrayBuffer();await fontReady;const lib=qFontLibrary();const ok=await fontIdb('readwrite',st=>st.put(buf,family));if(ok!==undefined){fontKeys.add(family);delete lib.files[family];}else{lib.files[family]=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result||''));r.onerror=rej;r.readAsDataURL(file);});}lib.fonts=[...new Set([...(lib.fonts||[]),family])];const old=fontMem.get(family);if(old){try{document.fonts.delete(old);}catch(e){}fontMem.delete(family);}await loadFontRuntime(family);save();}
+let bfRaf=0;function applyBodyFontSoon(){if(bfRaf)return;bfRaf=requestAnimationFrame(()=>{bfRaf=0;applyBodyFont();});}
+async function importBodyFontFile(file){if(!file)return;const family=qFontName($('#iw-body-font-name')?.value||file.name.replace(/\.[^.]+$/,''));if(!family)return;try{window.toastr?.info?.('正在导入字体…','iwas');await fontSaveFile(family,file);bodyFontCfg().family=family;save();if($('#iw-body-font-name'))$('#iw-body-font-name').value='';renderBodyFont();renderQFont();applyBodyFont();window.toastr?.success?.('字体已导入并保存，下次进入酒馆会自动应用','iwas');}catch(e){window.toastr?.error?.('字体导入失败：'+(e?.message||e),'iwas');}}
+async function importQFontFile(file){if(!file)return;const family=qFontName($('#iw-qfont-name')?.value||file.name.replace(/\.[^.]+$/,''));if(!family)return;try{window.toastr?.info?.('正在导入字体…','iwas');await fontSaveFile(family,file);const q=chatData().quote;q.fontFamily=family;q.fontEnabled=true;saveChat();if($('#iw-qfont-name'))$('#iw-qfont-name').value='';renderBodyFont();renderQFont();applyQuoteTypography();window.toastr?.success?.('字体已导入并保存，下次进入酒馆会自动应用','iwas');}catch(e){window.toastr?.error?.('字体导入失败：'+(e?.message||e),'iwas');}}
 
 function qFontName(v){return String(v||'').trim().replace(/["'{};<>]/g,'').slice(0,80);}
 function qFontLibrary(){const s=settings();s.fontLibrary ||= {fonts:[],urls:[],files:{}};s.fontLibrary.files ||= {};return s.fontLibrary;}
-function migrateLegacyFontFiles(){const lib=qFontLibrary();if(lib.legacyMigrated)return;let changed=false;for(const key of ['iwas_body_font_data_v1','iwas_quote_font_data_v1']){try{const old=JSON.parse(localStorage.getItem(key)||'{}');for(const [name,data] of Object.entries(old||{})){if(name&&data&&!lib.files[name]){lib.files[name]=data;lib.fonts=[...new Set([...(lib.fonts||[]),name])];changed=true;}}localStorage.removeItem(key);}catch(e){}}const done=()=>{lib.legacyMigrated=true;if(changed)save();};try{if(!window.indexedDB){done();return;}const req=indexedDB.open('iwasFontStudioDB',1);req.onsuccess=()=>{const db=req.result;if(!db.objectStoreNames.contains('fonts')){db.close();done();return;}const tx=db.transaction('fonts','readonly'),get=tx.objectStore('fonts').getAll();get.onsuccess=()=>{for(const row of get.result||[]){if(row.fontName&&row.fontDataUrl&&!lib.files[row.fontName]){lib.files[row.fontName]=row.fontDataUrl;lib.fonts=[...new Set([...(lib.fonts||[]),row.fontName])];changed=true;}}};tx.oncomplete=()=>{db.close();done();};tx.onerror=()=>{db.close();done();};};req.onerror=done;}catch(e){done();}}
+function migrateLegacyFontFiles(){const lib=qFontLibrary();if(lib.legacyMigrated){fontMigrate();return;}let changed=false;for(const key of ['iwas_body_font_data_v1','iwas_quote_font_data_v1']){try{const old=JSON.parse(localStorage.getItem(key)||'{}');for(const [name,data] of Object.entries(old||{})){if(name&&data&&!lib.files[name]){lib.files[name]=data;lib.fonts=[...new Set([...(lib.fonts||[]),name])];changed=true;}}localStorage.removeItem(key);}catch(e){}}const done=()=>{lib.legacyMigrated=true;if(changed)save();setTimeout(fontMigrate,0);};try{if(!window.indexedDB){done();return;}const req=indexedDB.open('iwasFontStudioDB',1);req.onsuccess=()=>{const db=req.result;if(!db.objectStoreNames.contains('fonts')){db.close();done();return;}const tx=db.transaction('fonts','readonly'),get=tx.objectStore('fonts').getAll();get.onsuccess=()=>{for(const row of get.result||[]){if(row.fontName&&row.fontDataUrl&&!lib.files[row.fontName]){lib.files[row.fontName]=row.fontDataUrl;lib.fonts=[...new Set([...(lib.fonts||[]),row.fontName])];changed=true;}}};tx.oncomplete=()=>{db.close();done();};tx.onerror=()=>{db.close();done();};};req.onerror=done;}catch(e){done();}}
 function qFontInstallCss(){bodyFontInstall();}
 function qFontRules(q){if(!q.fontEnabled)return '';const keep=q.keepDeco!==false,base='#chat .mes_text';const targets=keep?[`${base} q .iw-qi`,`${base} .iw-quoted`]:[`${base} q`,`${base} .iw-quoted`];const props=[];if(q.fontFamily)props.push(`font-family:"${qFontName(q.fontFamily)}",sans-serif!important`);if(q.fontSize!==null&&q.fontSize!==undefined)props.push(`font-size:${Number(q.fontSize)}px!important`);if(q.fontWeight!==null&&q.fontWeight!==undefined)props.push(`font-weight:${Number(q.fontWeight)}!important`);if(q.letterSpacing!==null&&q.letterSpacing!==undefined)props.push(`letter-spacing:${Number(q.letterSpacing)}px!important`);if(q.lineHeight!==null&&q.lineHeight!==undefined)props.push(`line-height:${Number(q.lineHeight)}!important`);return props.length?targets.join(',')+'{'+props.join(';')+'}':'';}
 function applyQuoteTypography(){
@@ -704,11 +722,11 @@ function updateQFontPreview(){
 }
 function renderQFont(){
  const q=chatData().quote||{},lib=qFontLibrary(),sel=$('#iw-qfont-family');if(!sel)return;
- const names=[...new Set([...(lib.fonts||[]),...(q.fontFamily?[q.fontFamily]:[])])];
+ const names=[...new Set([...fontNames(),...(q.fontFamily?[q.fontFamily]:[])])];
  sel.innerHTML='<option value="">跟随正文 / 酒馆默认字体</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
  sel.value=q.fontFamily||'';
  const defs=[['fontSize','字号',10,32,.5,15,'px'],['fontWeight','粗细',100,900,100,600,''],['letterSpacing','字距',-2,10,.1,0,'px'],['lineHeight','行距',1,3,.05,1.5,'倍']];
- $('#iw-qfont-sliders').innerHTML=`<details class="iw-font-group"><summary>字号 / 粗细 / 字间距 / 行间距 <small>展开调整</small></summary><div class="iw-font-group-content">${defs.map(([key,label,min,max,step,def,unit])=>`<div class="iw-font-slider"><div class="iw-font-slider-title">${label}<b data-qfont-value="${key}">${q[key]??('默认 '+def)}${q[key]===null||q[key]===undefined?'':unit}</b></div><div class="iw-font-range"><input type="range" data-qfont-range="${key}" min="${min}" max="${max}" step="${step}" value="${q[key]??def}"><button type="button" data-qfont-default="${key}">默认</button></div></div>`).join('')}</div></details>`;
+ $('#iw-qfont-sliders').innerHTML=`${defs.map(([key,label,min,max,step,def,unit])=>`<div class="iw-font-slider"><div class="iw-font-slider-title">${label}<b data-qfont-value="${key}">${q[key]??('默认 '+def)}${q[key]===null||q[key]===undefined?'':unit}</b></div><div class="iw-font-range"><input type="range" data-qfont-range="${key}" min="${min}" max="${max}" step="${step}" value="${q[key]??def}"><button type="button" data-qfont-default="${key}">默认</button></div></div>`).join('')}`;
  const sw=$('#iw-qfont-enabled');if(sw){sw.classList.toggle('on',!!q.fontEnabled);sw.setAttribute('aria-checked',String(!!q.fontEnabled));}
  updateQFontPreview();
 }
@@ -717,20 +735,6 @@ function saveQFontFromUI(){
  ['fontSize','fontWeight','letterSpacing','lineHeight'].forEach(k=>{const el=$(`[data-qfont-range="${k}"]`);if(el)q[k]=Number(el.value);});
  saveChat();applyQuoteTypography();window.toastr?.success?.('引用字体样式已应用','iwas');
 }
-function importQFontCss(){
- const raw=$('#iw-qfont-css')?.value||'',name=qFontName($('#iw-qfont-name')?.value),lib=qFontLibrary();
- const imports=[...raw.matchAll(/@import\s+url\((['"]?)(https?:\/\/[^)'"]+)\1\)\s*;?/gi)].map(m=>m[2]);
- imports.forEach(u=>{if(!lib.urls.includes(u))lib.urls.push(u);});
- if(/@font-face\s*\{|@import\s+/i.test(raw)){lib.css=(lib.css||'')+'\n'+raw;}
- const fam=[...raw.matchAll(/font-family\s*:\s*(['"]?)([^;,'"]+)\1/gi)].map(m=>qFontName(m[2]));
- const picked=name||fam[0]||'';
- if(picked&&!lib.fonts.includes(picked))lib.fonts.push(picked);
- if(!imports.length&&!fam.length&&!name){window.toastr?.warning?.('没有识别到字体名称或 @import 地址','iwas');return;}
- save();qFontInstallCss();renderQFont();
- if(picked){$('#iw-qfont-family').value=picked;chatData().quote.fontFamily=picked;saveChat();applyQuoteTypography();}
- window.toastr?.success?.('字体 CSS 已导入','iwas');
-}
-function importQFontFile(file){if(!file)return;const family=qFontName($('#iw-qfont-name')?.value||file.name.replace(/\.[^.]+$/,''));if(!family)return;const reader=new FileReader();reader.onload=async()=>{try{fontFiles()[family]=String(reader.result||'');const lib=qFontLibrary();lib.fonts=[...new Set([...(lib.fonts||[]),family])];chatData().quote.fontFamily=family;chatData().quote.fontEnabled=true;renderQFont();bodyFontInstall();await loadFontRuntime(family);$('#iw-qfont-family').value=family;applyQuoteTypography();updateQFontPreview();save();saveChat();$('#iw-qfont-file-note').textContent=file.name;window.toastr?.success?.('字体已保存到酒馆设置，可立即预览并随设置同步','iwas');}catch(e){window.toastr?.error?.('字体加载失败：'+(e?.message||e),'iwas');}};reader.onerror=()=>window.toastr?.error?.('字体文件读取失败','iwas');reader.readAsDataURL(file);}
 
 const qCols=()=>$$('#iw-colors input[type=color]');
 function quoteUI(){return{enabled:!!$('#iw-quote-on')?.classList.contains('on'),mode:$('#iw-quote-mode').value,colors:qCols().map(x=>x.value),keepDeco:!!$('#iw-quote-keep')?.classList.contains('on')};}
@@ -738,10 +742,12 @@ function qProfiles(){const s=settings();if(!Array.isArray(s.quoteProfiles))s.quo
 function renderQuoteProfiles(){const box=$('#iw-quote-profiles');if(!box)return;const list=qProfiles(),q=chatData().quote||{};const nOf=m=>m==='single'?1:m==='two'?2:3;
  box.innerHTML=list.length?list.map((p,i)=>{const c=p.colors.slice(0,nOf(p.mode));const bg=c.length>1?`linear-gradient(90deg,${c.join(',')})`:c[0];const on=q.mode===p.mode&&(q.keepDeco!==false)===(p.keepDeco!==false)&&JSON.stringify((q.colors||[]).slice(0,nOf(q.mode)))===JSON.stringify(c);
   return `<div class="iw-qp${on?' on':''}"><button class="iw-qp-main" data-qp="use:${i}"><i style="background:${esc(bg)}"></i><b>${esc(p.name)}</b></button><button class="iw-qp-x" data-qp="del:${i}" aria-label="删除">×</button></div>`;}).join(''):'<p class="iw-hint" style="margin:4px 2px">还没有存档，调好颜色后点「保存当前」。</p>';}
-function renderQuote(){renderBodyFont();renderQFont();const q=chatData().quote;$('#iw-quote-mode').value=q.mode;const en=$('#iw-quote-on');if(en){const on=q.enabled!==false;en.classList.toggle('on',on);en.setAttribute('aria-checked',on);}const kp=$('#iw-quote-keep');if(kp){const on=q.keepDeco!==false;kp.classList.toggle('on',on);kp.setAttribute('aria-checked',on);}
+let fontTab='body';
+function setFontTab(n){fontTab=n;$$('[data-ftab]').forEach(b=>b.classList.toggle('active',b.dataset.ftab===n));$$('[data-fpanel]').forEach(p=>p.hidden=p.dataset.fpanel!==n);}
+function renderQuote(){setFontTab(fontTab);renderBodyFont();renderQFont();if(!fontReadyDone)fontReady.then(()=>{renderBodyFont();renderQFont();});fontPreload();const q=chatData().quote;$('#iw-quote-mode').value=q.mode;const en=$('#iw-quote-on');if(en){const on=q.enabled!==false;en.classList.toggle('on',on);en.setAttribute('aria-checked',on);}const kp=$('#iw-quote-keep');if(kp){const on=q.keepDeco!==false;kp.classList.toggle('on',on);kp.setAttribute('aria-checked',on);}
  $('#iw-colors').innerHTML=[0,1,2].map(i=>`<div class="iw-color" data-color-index="${i}"><span>颜色 ${i+1}</span><input type="color" value="${esc(q.colors[i]||'#aaaaaa')}">${i?`<div class="iw-adj"><small>色相</small><input type="range" data-adj="${i}:h" min="-60" max="60" value="0"><small>明度</small><input type="range" data-adj="${i}:l" min="-30" max="30" value="0"></div>`:''}</div>`).join('');previewQuote();renderQuoteProfiles();$('[data-adj-toggle]')?.classList.toggle('open',$('#iw-colors').classList.contains('adj-open'));}
 function previewQuote(){const q=chatData().quote;const mode=$('#iw-quote-mode')?.value||q.mode;const vals=qCols().map(x=>x.value);const c=vals.slice(0,mode==='single'?1:mode==='two'?2:3);const p=$('.iw-quote-preview');if(p)p.style.backgroundImage=`linear-gradient(90deg,${c.join(',')})`;if(p)p.style.webkitBackgroundClip='text';if(p)p.style.color='transparent';}
-function applyQuote(){const d=chatData();d.quote.mode=$('#iw-quote-mode').value;const u=quoteUI();d.quote.colors=u.colors;d.quote.keepDeco=u.keepDeco;saveChat();applyQuoteToMessages();renderQuoteProfiles();window.toastr?.success?.('引号颜色已应用','iwas');}
+function applyQuote(){const d=chatData();d.quote.mode=$('#iw-quote-mode').value;const u=quoteUI();d.quote.colors=u.colors;d.quote.keepDeco=u.keepDeco;saveChat();applyQuoteToMessages();renderQuoteProfiles();window.toastr?.success?.('字体颜色已应用','iwas');}
 function quoteColors(){const q=chatData().quote||{};const colors=(Array.isArray(q.colors)&&q.colors.length?q.colors:['#d58ca7']).filter(Boolean);return colors.slice(0,q.mode==='single'?1:q.mode==='two'?2:3);}
 /* 颜色用一张带 !important 的样式表下发：酒馆自带的 <q> 引号和我们包出来的 .iw-quoted 都吃得到，改色立即全局生效 */
 function quoteStyleCss(c,keep){
@@ -755,7 +761,7 @@ function quoteStyleCss(c,keep){
 function applyQuoteToMessages(){
  qFontInstallCss();
  let st=$('#iwas-quote-style');if(!st){st=document.createElement('style');st.id='iwas-quote-style';document.head.append(st);}
- const qd=chatData().quote||{},keep=qd.keepDeco!==false;const css=(qd.enabled===false?'':quoteStyleCss(quoteColors(),keep))+qFontRules(qd);if(st.textContent!==css)st.textContent=css;
+ const qd=chatData().quote||{},keep=qd.keepDeco!==false;if(qd.fontEnabled&&qd.fontFamily)loadFontRuntime(qd.fontFamily);const css=(qd.enabled===false?'':quoteStyleCss(quoteColors(),keep))+qFontRules(qd);if(st.textContent!==css)st.textContent=css;
  if(qd.enabled===false)return;
  const chat=$('#chat');if(!chat)return;
  // 酒馆已经把 "..." 包成 <q> 的，交给样式表；这里只补包没被酒馆处理的 “” 「」『』
@@ -1039,7 +1045,7 @@ const BK=[
  {id:'quote',name:'颜色存档',sub:'引号文字颜色存档',keys:['quoteProfiles']},
  {id:'hide',name:'隐藏菜单设置',sub:'魔法棒 / 菜单按钮的隐藏选择',keys:['hide']},
  {id:'music',name:'音乐歌单',sub:'歌单、播放模式、音源',keys:['music']},
- {id:'chat',name:'当前聊天的头像与引号颜色',sub:'头像存档图片较大，只作用于当前聊天',chat:true}
+ {id:'chat',name:'当前聊天的头像与字体颜色',sub:'头像存档图片较大，只作用于当前聊天',chat:true}
 ];
 const bkSel={look:1,css:1,widget:1,quote:1,hide:1,music:1,chat:0};
 let bkUndo=null;
@@ -1625,13 +1631,12 @@ function bind(){
   if(e.target.closest('#iw-quote-on')){const k=$('#iw-quote-on');k.classList.toggle('on');const on=k.classList.contains('on');k.setAttribute('aria-checked',on);chatData().quote.enabled=on;quoteMirrorSet(on);saveChat();applyQuoteToMessages();return;}
   if(e.target.closest('#iw-quote-keep')){const k=$('#iw-quote-keep');k.classList.toggle('on');k.setAttribute('aria-checked',k.classList.contains('on'));return;}
   if(e.target.closest('#iw-qfont-enabled')){const k=$('#iw-qfont-enabled'),q=chatData().quote;k.classList.toggle('on');q.fontEnabled=k.classList.contains('on');k.setAttribute('aria-checked',String(q.fontEnabled));saveChat();applyQuoteTypography();updateQFontPreview();return;}
-  if(e.target.closest('[data-body-font-css]')){importBodyFontCss();return;}
+  const ftab=e.target.closest('[data-ftab]');if(ftab){setFontTab(ftab.dataset.ftab);return;}
   if(e.target.closest('[data-body-color-save]')){const f=bodyFontCfg(),c=f.globalFontColor||$('#iw-body-font-color')?.value;if(c&&!f.savedColors.includes(c))f.savedColors.unshift(c);f.savedColors=f.savedColors.slice(0,24);save();renderBodyFont();return;}
   const bcp=e.target.closest('[data-body-color-pick]');if(bcp){bodyFontCfg().globalFontColor=bcp.dataset.bodyColorPick;save();renderBodyFont();applyBodyFont();return;}
   if(e.target.closest('[data-body-font-save]')){applyBodyFont();save();window.toastr?.success?.('正文字体设置已应用','iwas');return;}
   if(e.target.closest('[data-body-font-reset]')){settings().bodyFont={family:'',globalFontSize:null,chatFontSize:null,fontWeight:null,letterSpacing:null,lineHeight:null,globalFontColor:'',savedColors:[]};save();renderBodyFont();applyBodyFont();return;}
   const bfd=e.target.closest('[data-body-font-default]');if(bfd){bodyFontCfg()[bfd.dataset.bodyFontDefault]=null;save();renderBodyFont();applyBodyFont();return;}
-  if(e.target.closest('[data-qfont-css-add]')){importQFontCss();return;}
   if(e.target.closest('[data-qfont-save]')){saveQFontFromUI();return;}
   if(e.target.closest('[data-qfont-reset]')){const q=chatData().quote;q.fontFamily='';q.fontSize=null;q.fontWeight=null;q.letterSpacing=null;q.lineHeight=null;q.fontEnabled=false;saveChat();renderQFont();applyQuoteTypography();window.toastr?.success?.('引用字体已恢复默认','iwas');return;}
   const qfd=e.target.closest('[data-qfont-default]');if(qfd){const k=qfd.dataset.qfontDefault,q=chatData().quote; q[k]=null;const r=$(`[data-qfont-range="${k}"]`);if(r)r.value=({fontSize:15,fontWeight:600,letterSpacing:0,lineHeight:1.5})[k];const v=$(`[data-qfont-value="${k}"]`);if(v)v.textContent='默认';updateQFontPreview();applyQuoteTypography();saveChat();return;}
@@ -1642,7 +1647,7 @@ function bind(){
    else if(k==='use'){const pr=list[Number(v)];if(pr){const d=chatData();d.quote={mode:pr.mode,colors:[...pr.colors],keepDeco:pr.keepDeco!==false,enabled:d.quote?.enabled!==false};saveChat();renderQuote();applyQuoteToMessages();renderHome();}}
    else if(k==='del'){list.splice(Number(v),1);save();renderQuoteProfiles();}
    return;}
-  if(e.target.closest('[data-quote-reset]')){const d=chatData();const was=d.quote?.enabled!==false;d.quote=structuredClone(defaults.quote);d.quote.enabled=was;saveChat();renderQuote();applyQuoteToMessages();renderHome();window.toastr?.success?.('已恢复默认引号颜色','iwas');return;}
+  if(e.target.closest('[data-quote-reset]')){const d=chatData();const was=d.quote?.enabled!==false;d.quote=structuredClone(defaults.quote);d.quote.enabled=was;saveChat();renderQuote();applyQuoteToMessages();renderHome();window.toastr?.success?.('已恢复默认字体颜色','iwas');return;}
   if(e.target.closest('[data-quote-save]')){applyQuote();renderHome();return;}
   const ca=e.target.closest('[data-css-action]')?.dataset.cssAction;if(ca){const s=settings();if(ca==='save'){const name=$('#iw-css-name').value.trim()||`样式 ${s.cssProfiles.length+1}`;s.cssProfiles.push({name,css:$('#iw-css-editor').value});s.activeCss=s.cssProfiles.length-1;save();renderCss();}if(ca==='apply'){const p=s.cssProfiles[Number($('#iw-css-select').value)];if(p){s.activeCss=Number($('#iw-css-select').value);s.customCss=p.css;$('#iw-css-editor').value=p.css;applyCss(p.css);save();}}if(ca==='delete'){s.cssProfiles.splice(Number($('#iw-css-select').value),1);save();renderCss();}if(ca==='apply-editor'){s.customCss=$('#iw-css-editor').value;applyCss(s.customCss);save();}return;}
   if(e.target.closest('[data-widget-save]')){const s=settings();s.widgetText=$('#iw-widget-text').value;s.widgetCss=$('#iw-widget-css').value;save();renderWidgetStyle();renderHome();window.toastr?.success?.('小组件已保存','iwas');return;}
@@ -1679,10 +1684,10 @@ function bind(){
   if(t.classList?.contains('iw-mu-range')){mu.seeking=true;const dur=isFinite(au.duration)?au.duration:0;t.style.setProperty('--p',(t.value/10)+'%');const c=t.closest('.iw-mu')?.querySelector('.cur');if(c)c.textContent=ft(dur*t.value/1000);}
   if(t.dataset?.adj){const i=Number(t.dataset.adj.split(':')[0]),row=t.closest('.iw-color'),c=qCols();if(i>0&&c[i]&&c[i-1]){c[i].value=shiftHex(c[i-1].value,Number(row.querySelector('[data-adj$=":h"]').value),Number(row.querySelector('[data-adj$=":l"]').value));}}
   if(t.id==='iw-quote-mode'||t.closest?.('#iw-colors'))previewQuote();
-  if(t.dataset?.bodyFontRange){const k=t.dataset.bodyFontRange,v=Number(t.value),f=bodyFontCfg();f[k]=v;const o=$(`[data-body-font-value="${k}"]`);if(o)o.textContent=v+(k==='chatFontSize'||k==='globalFontSize'||k==='letterSpacing'?'px':k==='lineHeight'?'倍':'');applyBodyFont();saveSoon();}
+  if(t.dataset?.bodyFontRange){const k=t.dataset.bodyFontRange,v=Number(t.value),f=bodyFontCfg();f[k]=v;const o=$(`[data-body-font-value="${k}"]`);if(o)o.textContent=v+(k==='chatFontSize'||k==='globalFontSize'||k==='letterSpacing'?'px':k==='lineHeight'?'倍':'');applyBodyFontSoon();saveSoon();}
   if(t.id==='iw-body-font-family'){bodyFontCfg().family=t.value||'';applyBodyFont();saveSoon();}
-  if(t.id==='iw-body-font-color-text'){bodyFontCfg().globalFontColor=/^#[0-9a-f]{6}$/i.test(t.value.trim())?t.value.trim():'';applyBodyFont();saveSoon();}
-  if(t.id==='iw-body-font-color'){bodyFontCfg().globalFontColor=t.value;$('#iw-body-font-color-text').value=t.value;applyBodyFont();saveSoon();}
+  if(t.id==='iw-body-font-color-text'){bodyFontCfg().globalFontColor=/^#[0-9a-f]{6}$/i.test(t.value.trim())?t.value.trim():'';applyBodyFontSoon();saveSoon();}
+  if(t.id==='iw-body-font-color'){bodyFontCfg().globalFontColor=t.value;$('#iw-body-font-color-text').value=t.value;applyBodyFontSoon();saveSoon();}
   if(t.dataset?.qfontRange){const q=chatData().quote,k=t.dataset.qfontRange,v=Number(t.value);q[k]=v;const out=$(`[data-qfont-value="${k}"]`);if(out)out.textContent=v+(k==='fontSize'||k==='letterSpacing'?'px':k==='lineHeight'?'倍':'');applyQuoteTypography();}
   if(t.id==='iw-qfont-family'){chatData().quote.fontFamily=t.value||'';applyQuoteTypography();}
   
@@ -1705,7 +1710,7 @@ function bind(){
  document.addEventListener('pointermove',dragMove,{passive:false});
  document.addEventListener('pointerup',dragEnd);document.addEventListener('pointercancel',dragEnd);
 }
-function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();skinLoadCache();injectSkinCss();patchCss();initMusic();kaBoot();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyUiColors();applyCss(settings().customCss);renderWidgetStyle();startFit();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
+function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();try{applyBodyFont();}catch(e){console.warn('[iwas] body font',e);}skinLoadCache();injectSkinCss();patchCss();initMusic();kaBoot();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyUiColors();applyCss(settings().customCss);renderWidgetStyle();startFit();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
  reapplyLook();watchLook();[1200,3500,8000].forEach(ms=>setTimeout(()=>{reapplyLook();applyUiColors();applyAvatars();},ms));
  const c=ctx();const ev=c.event_types||c.eventTypes;
  if(c.eventSource&&ev)['APP_READY','SETTINGS_UPDATED','CHAT_CHANGED','CHARACTER_PAGE_LOADED'].forEach(k=>{if(ev[k])c.eventSource.on(ev[k],()=>{reapplyLook();setTimeout(reapplyLook,500);if(k!=='CHAT_CHANGED'){applyUiColors();renderHome();}});});if(c.eventSource&&ev){['CHAT_CHANGED','MESSAGE_RECEIVED','MESSAGE_SENT','MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED'].forEach(k=>{if(ev[k])c.eventSource.on(ev[k],()=>{if(k==='CHAT_CHANGED'){rememberCurrent();renderHome();setTimeout(applyQuoteToMessages,600);if($('[data-view="quote"]')?.hidden===false)renderQuote();}renderManager();applyAvatars();applyQuoteToMessages();if($('#iw-search-input')?.value)search($('#iw-search-input').value);});});}
@@ -1713,7 +1718,7 @@ function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();
  if(observer)observer.disconnect();
  const chat=$('#chat');
  if(chat){let t=null;observer=new MutationObserver(()=>{if(t)clearTimeout(t);t=setTimeout(()=>{if(!chat.isConnected)return;observer.disconnect();try{applyAvatars();applyQuoteToMessages();}catch(error){console.warn('[iwas] chat decoration skipped',error);}finally{if(chat.isConnected)observer.observe(chat,{childList:true,subtree:true});}},450);});observer.observe(chat,{childList:true,subtree:true});}
- maskObserve();maskSchedule();console.log('[iwas] v0.6.24 loaded');
+ maskObserve();maskSchedule();console.log('[iwas] v0.6.25 loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
