@@ -444,16 +444,22 @@ function stPalette(){
  if(!bar)bar=bg;
  let barLine=null;{const el=$('#top-bar')||$('#top-settings-holder');if(el){const cs=getComputedStyle(el),c=fpParse(cs.borderBottomColor);if(parseFloat(cs.borderBottomWidth)>0&&c&&c.a>=.05)barLine=fpOver(c,bar);}}
  if(!barLine)barLine=line;
- /* 搜索栏真正坐落的那一层：取它正下方实际看到的背景（逐层叠加半透明），这样跟美化的页面底色一致 */
+ /* 搜索栏配色：先读美化的主题变量（换美化时它们一定会变），读不到再看正下方实际背景，最后才用顶部栏底色 */
  const panelOpen=!!document.querySelector('#'+SIDE+'.open,#'+MANAGER+'.open');
- let dockBg=null;if(panelOpen&&FP.pal&&FP.pal.dockBg)dockBg=FP.pal.dockBg;try{const dk=$('#'+ROOT);if(dk&&!dockBg){const r=dk.getBoundingClientRect(),x=Math.min(innerWidth-2,Math.max(2,r.left+10)),y=Math.min(innerHeight-2,Math.max(2,r.bottom+3));
+ const src={};let dockBg=null;
+ if(panelOpen&&FP.pal&&FP.pal.dockBg){dockBg=FP.pal.dockBg;src.dockBg=FP.pal.src?.dockBg||'沿用';}
+ if(!dockBg){for(const n of ['--SmartThemeBlurTintColor','--SmartThemeChatTintColor']){const c=solid(fpVar(n));if(c&&fpCr(fg,c)>=3){dockBg=c;src.dockBg='变量 '+n.replace('--SmartTheme','');break;}}}
+ if(!dockBg)try{const dk=$('#'+ROOT);if(dk){const r=dk.getBoundingClientRect(),x=Math.min(innerWidth-2,Math.max(2,r.left+10)),y=Math.min(innerHeight-2,Math.max(2,r.bottom+3));
   const layers=[];for(const el of document.elementsFromPoint(x,y)){if(el.id===ROOT||el.closest('#'+ROOT+',#'+SIDE+',#'+MANAGER+',#'+BACK+',#iw-search-results'))continue;const c=fpParse(getComputedStyle(el).backgroundColor);if(c&&c.a>0){layers.push(c);if(c.a>=.98)break;}}
-  if(layers.length){let acc=layers[layers.length-1].a>=.98?{...layers[layers.length-1]}:fpOver(layers[layers.length-1],base);for(let i=layers.length-2;i>=0;i--)acc=fpOver(layers[i],acc);dockBg=acc;}}}catch(e){}
- if(!dockBg||fpCr(fg,dockBg)<3)dockBg=bar;
- /* 搜索框 / 圆钮底色：优先用酒馆自己输入框的底色，保证和美化里的输入框一个味道 */
- let dockSoft=panelOpen&&FP.pal&&FP.pal.dockSoft?FP.pal.dockSoft:null;if(!dockSoft)for(const sel of ['#send_textarea','#character_search_bar','.text_pole']){const c=fpEl(sel);if(c&&c.a>=.05){const o=fpOver(c,dockBg);if(fpDiff(o,dockBg)>=8&&fpCr(fg,o)>=3.5){dockSoft=o;break;}}}
- if(!dockSoft)dockSoft=fpMix(fg,dockBg,fpLum(dockBg)<.4?.12:.07);
- return{dark,bg,card,soft,line,mute,fg,accent,bar,barLine,dockBg,dockSoft};}
+  if(layers.length){let acc=layers[layers.length-1].a>=.98?{...layers[layers.length-1]}:fpOver(layers[layers.length-1],base);for(let i=layers.length-2;i>=0;i--)acc=fpOver(layers[i],acc);if(fpCr(fg,acc)>=3){dockBg=acc;src.dockBg='正下方背景';}}}}catch(e){}
+ if(!dockBg){dockBg=bar;src.dockBg='顶部栏底色';}
+ /* 搜索框 / 圆钮底色：用美化的消息气泡色，没有就按背景深浅自动算 */
+ let dockSoft=panelOpen&&FP.pal&&FP.pal.dockSoft?FP.pal.dockSoft:null;
+ if(dockSoft)src.dockSoft=FP.pal.src?.dockSoft||'沿用';
+ if(!dockSoft)for(const n of ['--SmartThemeUserMesBlurTintColor','--SmartThemeBotMesBlurTintColor']){const t=fpVar(n);if(!t||t.a<.05)continue;const o=fpOver(t,dockBg);if(fpDiff(o,dockBg)>=8&&fpCr(fg,o)>=3.5){dockSoft=o;src.dockSoft='变量 '+n.replace('--SmartTheme','');break;}}
+ if(!dockSoft){dockSoft=fpMix(fg,dockBg,fpLum(dockBg)<.4?.12:.07);src.dockSoft='由背景和文字色推算';}
+ src.fg=(fpVar('--SmartThemeBodyColor')?'变量 BodyColor':'页面文字色');
+ return{dark,bg,card,soft,line,mute,fg,accent,bar,barLine,dockBg,dockSoft,src};}
 function applyFollow(force){
  const s=settings(),d=dockCfg(),on=d.followTheme!==false;
  const bar=$('#'+ROOT),popup=$('#iw-search-results');
@@ -478,6 +484,10 @@ function applyFollow(force){
   else{[...Object.keys(V),'--shadow','--iw-accent'].forEach(k=>el.style.removeProperty(k));el.classList.remove('iw-follow-panel');}});
  document.body.classList.toggle('iw-following-panels',panelsOn);
 }
+
+function followSwatchHTML(){const d=dockCfg();if(d.followTheme===false||!FP.pal)return '';const P=FP.pal,S=P.src||{};
+ const it=[['搜索栏背景',P.dockBg,S.dockBg],['搜索框 / 圆钮',P.dockSoft,S.dockSoft],['文字',P.fg,S.fg],['边线',P.barLine,'顶部栏边框 / 边框色变量']];
+ return `<div class="iw-fswatch" style="display:flex;flex-wrap:wrap;gap:8px 12px;margin:2px 0 14px">${it.map(([n,c,sr])=>`<span style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mute)"><i style="width:18px;height:18px;border-radius:6px;border:1px solid var(--line);background:${fpRgb(c)};display:inline-block"></i>${n}<small style="opacity:.7">${esc(sr||'')}</small></span>`).join('')}</div>`;}
 function applyDockTheme(){applyFollow(true);}
 function applyDock(){const bar=$('#'+ROOT);if(!bar)return;const d=dockCfg(),st=bar.style;
  st.setProperty('--dk-h',clampN(d.h,28,64,38)+'px');st.setProperty('--dk-w',clampN(d.w,50,100,100)+'%');st.setProperty('--dk-mt',clampN(d.mt,0,24,0)+'px');st.setProperty('--dk-mb',clampN(d.mb,-12,24,0)+'px');st.setProperty('--dk-r',clampN(d.r,0,32,0)+'px');
@@ -594,7 +604,7 @@ function renderPanel(){const box=$('#iw-block-panel');if(!box)return;
  if(selId==='dock'){const d=dockCfg();
   const pick=side=>`<div class="iw-icon-pick">${DOCK_ICONS.map(n=>`<button data-dockicon="${side}:${n}" class="${!safeUrl(d['img'+side])&&d['icon'+side]===n?'on':''}">${icon(n)}</button>`).join('')}</div><div class="iw-slot-row" style="margin-top:8px"><button class="iw-slot-thumb" data-img="dock:${side}" ${bgImg(d['img'+side])}>${safeUrl(d['img'+side])?'':icon('image')}</button><button class="iw-slot-btn" style="margin-top:0" data-img="dock:${side}">${icon('image')}从相册上传自定义图标</button>${safeUrl(d['img'+side])?`<button class="iw-slot-btn" style="margin-top:0;width:auto;padding:9px 12px" data-dockclear="${side}">清除</button>`:''}</div>`;
   const rng=(k,label,min,max,unit)=>`<label class="iw-label">${label} <b data-dv="${k}">${d[k]}</b>${unit}</label><input type="range" data-dr="${k}" min="${min}" max="${max}" step="1" value="${d[k]}">`;
-  box.innerHTML=`<div class="iw-panel"><b>顶部搜索栏</b><div class="iw-field iw-switch-row" style="margin-top:14px"><span><b class="iw-fl">跟随酒馆美化</b><small>搜索栏自动取当前酒馆美化的背景、输入框底色、文字色和边框色，换美化后实时跟着变</small></span><div class="iw-tgl${d.followTheme!==false?' on':''}" role="switch" aria-checked="${d.followTheme!==false}" tabindex="0" data-dockfollow><i></i></div></div><div class="iw-field iw-switch-row" style="margin-top:0"><span><b class="iw-fl">侧边栏 / 设置页 / 聊天记录也跟随</b><small>配色取自酒馆设置、预设面板；选了五色皮肤时以皮肤为准；「界面CSS」里手动改过的颜色仍然优先</small></span><div class="iw-tgl${d.followPanels===true?' on':''}" role="switch" aria-checked="${d.followPanels===true}" tabindex="0" data-dockfollowpanels><i></i></div></div></div><label class="iw-label">搜索框占位文案</label><input data-df="placeholder" value="${esc(d.placeholder)}" placeholder="搜索正文聊天记录…"><label class="iw-label">左侧图标（点击侧边栏）</label>${pick('L')}<label class="iw-label">右侧图标（点击聊天记录管理）</label>${pick('R')}${rng('h','高度',28,64,'px')}${rng('w','宽度',50,100,'%')}${rng('mt','上方间距',0,24,'px')}${rng('mb','下方间距（负数可贴紧下方内容）',-12,24,'px')}${rng('r','圆角',0,32,'px')}${fitPanelHTML()}<button class="iw-slot-btn" data-dockreset>恢复顶部栏默认</button></div>`;return;}
+  box.innerHTML=`<div class="iw-panel"><b>顶部搜索栏</b><div class="iw-field iw-switch-row" style="margin-top:14px"><span><b class="iw-fl">跟随酒馆美化</b><small>搜索栏自动取当前酒馆美化的背景、输入框底色、文字色和边框色，换美化后实时跟着变</small></span><div class="iw-tgl${d.followTheme!==false?' on':''}" role="switch" aria-checked="${d.followTheme!==false}" tabindex="0" data-dockfollow><i></i></div></div><div class="iw-field iw-switch-row" style="margin-top:0"><span><b class="iw-fl">侧边栏 / 设置页 / 聊天记录也跟随</b><small>配色取自酒馆设置、预设面板；选了五色皮肤时以皮肤为准；「界面CSS」里手动改过的颜色仍然优先</small></span><div class="iw-tgl${d.followPanels===true?' on':''}" role="switch" aria-checked="${d.followPanels===true}" tabindex="0" data-dockfollowpanels><i></i></div></div></div>${followSwatchHTML()}<label class="iw-label">搜索框占位文案</label><input data-df="placeholder" value="${esc(d.placeholder)}" placeholder="搜索正文聊天记录…"><label class="iw-label">左侧图标（点击侧边栏）</label>${pick('L')}<label class="iw-label">右侧图标（点击聊天记录管理）</label>${pick('R')}${rng('h','高度',28,64,'px')}${rng('w','宽度',50,100,'%')}${rng('mt','上方间距',0,24,'px')}${rng('mb','下方间距（负数可贴紧下方内容）',-12,24,'px')}${rng('r','圆角',0,32,'px')}${fitPanelHTML()}<button class="iw-slot-btn" data-dockreset>恢复顶部栏默认</button></div>`;return;}
  if(selId==='mod'){const m=modCfg();const rng=(k,label,min,max)=>`<label class="iw-label">${label} <b data-mv="${k}">${m[k]}</b>px</label><input type="range" data-mr="${k}" min="${min}" max="${max}" step="1" value="${m[k]}">`;
   box.innerHTML=`<div class="iw-panel"><b>设置页功能框</b>${rng('py','上下高度（越大越高）',2,26)}${rng('gap','框与框的间距',4,24)}${rng('ic','图标大小',26,48)}<button class="iw-slot-btn" data-modreset>恢复默认</button></div>`;return;}
  if(selId==='head'){const s=settings();box.innerHTML=`<div class="iw-panel"><b>顶部名片</b><label class="iw-label">主标题</label><input data-hf="headerTitle" value="${esc(s.headerTitle)}"><label class="iw-label">副标题</label><input data-hf="headerSub" value="${esc(s.headerSub)}"><button class="iw-slot-btn" data-img="head">${icon('image')}从相册更换头像</button><label class="iw-label">顶部名片大小 ${Math.round((Number(s.headScale)||1)*100)}%</label><div class="iw-seg"><button data-hscale="head:-1">缩小</button><button data-hscale="head:1">放大</button><button data-hscale="head:0">重置</button></div><label class="iw-label">底部栏大小 ${Math.round((Number(s.footScale)||1)*100)}%</label><div class="iw-seg"><button data-hscale="foot:-1">缩小</button><button data-hscale="foot:1">放大</button><button data-hscale="foot:0">重置</button></div>${txPanelHTML('head',[['t','主标题'],['s','副标题']],s.headTx)}</div>`;return;}
