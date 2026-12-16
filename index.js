@@ -204,7 +204,7 @@ function ensure(){
    <button type="button" class="iw-mask-entry-copy" data-mask-open aria-label="打开文字打码设置"><span><b>文字打码</b><small>自定义名字与替换内容</small></span></button>
    <div class="iw-mask-entry-actions"><span class="iw-mask-status" id="iw-mask-status">已关闭</span><button class="iw-tgl" id="iw-mask-quick" data-mask-toggle role="switch" aria-label="开关文字打码" aria-checked="false"><i></i></button></div>
   </div>
-  <div class="iw-stat"><span>当前聊天消息</span><b id="iw-message-count">0</b></div><div class="iw-mask-entry"><div class="iw-mask-entry-copy"><span><b>角色聊天展开</b><small>角色卡右侧小圆点，展开该角色全部聊天</small></span></div><div class="iw-mask-entry-actions"><span class="iw-mask-status" id="iw-ce-status">已开启</span><button class="iw-tgl" id="iw-ce-quick" data-ce-toggle role="switch" aria-label="开关角色聊天展开" aria-checked="true"><i></i></button></div></div><button class="iw-manager-action" data-manager="refresh">刷新列表</button><button class="iw-manager-action" data-manager="top">回到聊天顶部</button>
+  <div class="iw-stat"><span>当前聊天消息</span><b id="iw-message-count">0</b></div><div class="iw-stat iw-ce-row"><span>角色聊天展开</span><button class="iw-tgl" id="iw-ce-quick" data-ce-toggle role="switch" aria-label="开关角色聊天展开" aria-checked="true"><i></i></button></div><div class="iw-ce-actions"><button class="iw-manager-action" data-manager="top">回到顶部</button><button class="iw-manager-action" data-manager="refresh">刷新列表</button></div>
  </div>
  <div id="iw-mask-page" hidden>
   <div class="iw-subhead"><button data-mask-back aria-label="返回">${icon('chev')}</button><b>文字打码</b></div>
