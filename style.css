@@ -657,3 +657,10 @@ body.iw-hide-optbtn #options_button{display:none!important}
 #iwas-manager #iw-chat-main .iw-ce-actions{display:flex;gap:8px;margin-top:8px}
 #iwas-manager #iw-chat-main .iw-ce-actions button{flex:1;min-width:0;box-sizing:border-box;margin:0;padding:10px 8px;min-height:40px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);font-size:12px;text-align:center;box-shadow:none;appearance:none;-webkit-appearance:none}
 #iwas-manager #iw-chat-main .iw-ce-actions button:active{background:var(--soft)}
+
+/* ===== 跟随酒馆美化：用酒馆强调色点缀侧边栏（手动配色优先，见「界面CSS」） ===== */
+#iwas-sidebar.iw-follow-panel .iw-tgl.on,#iwas-manager.iw-follow-panel .iw-tgl.on{background:var(--iw-accent,var(--ink))!important}
+#iwas-sidebar.iw-follow-panel .iw-person.on img{outline-color:var(--iw-accent,var(--ink))}
+#iwas-sidebar.iw-follow-panel .iw-online i,#iwas-sidebar.iw-follow-panel .iw-dot{background:var(--iw-accent,var(--ink))}
+#iwas-sidebar.iw-follow-panel .iw-tl-item:not(.on) .iw-dot{background:var(--mute)}
+#iwas-sidebar.iw-follow-panel,#iwas-manager.iw-follow-panel{transition:background-color .25s,color .25s,transform .26s ease!important}
