@@ -445,12 +445,13 @@ function stPalette(){
  let barLine=null;{const el=$('#top-bar')||$('#top-settings-holder');if(el){const cs=getComputedStyle(el),c=fpParse(cs.borderBottomColor);if(parseFloat(cs.borderBottomWidth)>0&&c&&c.a>=.05)barLine=fpOver(c,bar);}}
  if(!barLine)barLine=line;
  /* 搜索栏真正坐落的那一层：取它正下方实际看到的背景（逐层叠加半透明），这样跟美化的页面底色一致 */
- let dockBg=null;try{const dk=$('#'+ROOT);if(dk){const r=dk.getBoundingClientRect(),x=Math.min(innerWidth-2,Math.max(2,r.left+10)),y=Math.min(innerHeight-2,Math.max(2,r.bottom+3));
-  const layers=[];for(const el of document.elementsFromPoint(x,y)){if(el.id===ROOT||el.closest('#'+ROOT)||el.id==='iw-search-results')continue;const c=fpParse(getComputedStyle(el).backgroundColor);if(c&&c.a>0){layers.push(c);if(c.a>=.98)break;}}
+ const panelOpen=!!document.querySelector('#'+SIDE+'.open,#'+MANAGER+'.open');
+ let dockBg=null;if(panelOpen&&FP.pal&&FP.pal.dockBg)dockBg=FP.pal.dockBg;try{const dk=$('#'+ROOT);if(dk&&!dockBg){const r=dk.getBoundingClientRect(),x=Math.min(innerWidth-2,Math.max(2,r.left+10)),y=Math.min(innerHeight-2,Math.max(2,r.bottom+3));
+  const layers=[];for(const el of document.elementsFromPoint(x,y)){if(el.id===ROOT||el.closest('#'+ROOT+',#'+SIDE+',#'+MANAGER+',#'+BACK+',#iw-search-results'))continue;const c=fpParse(getComputedStyle(el).backgroundColor);if(c&&c.a>0){layers.push(c);if(c.a>=.98)break;}}
   if(layers.length){let acc=layers[layers.length-1].a>=.98?{...layers[layers.length-1]}:fpOver(layers[layers.length-1],base);for(let i=layers.length-2;i>=0;i--)acc=fpOver(layers[i],acc);dockBg=acc;}}}catch(e){}
  if(!dockBg||fpCr(fg,dockBg)<3)dockBg=bar;
  /* 搜索框 / 圆钮底色：优先用酒馆自己输入框的底色，保证和美化里的输入框一个味道 */
- let dockSoft=null;for(const sel of ['#send_textarea','#character_search_bar','.text_pole']){const c=fpEl(sel);if(c&&c.a>=.05){const o=fpOver(c,dockBg);if(fpDiff(o,dockBg)>=8&&fpCr(fg,o)>=3.5){dockSoft=o;break;}}}
+ let dockSoft=panelOpen&&FP.pal&&FP.pal.dockSoft?FP.pal.dockSoft:null;if(!dockSoft)for(const sel of ['#send_textarea','#character_search_bar','.text_pole']){const c=fpEl(sel);if(c&&c.a>=.05){const o=fpOver(c,dockBg);if(fpDiff(o,dockBg)>=8&&fpCr(fg,o)>=3.5){dockSoft=o;break;}}}
  if(!dockSoft)dockSoft=fpMix(fg,dockBg,fpLum(dockBg)<.4?.12:.07);
  return{dark,bg,card,soft,line,mute,fg,accent,bar,barLine,dockBg,dockSoft};}
 function applyFollow(force){
