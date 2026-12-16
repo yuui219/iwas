@@ -204,7 +204,7 @@ function ensure(){
    <button type="button" class="iw-mask-entry-copy" data-mask-open aria-label="打开文字打码设置"><span><b>文字打码</b><small>自定义名字与替换内容</small></span></button>
    <div class="iw-mask-entry-actions"><span class="iw-mask-status" id="iw-mask-status">已关闭</span><button class="iw-tgl" id="iw-mask-quick" data-mask-toggle role="switch" aria-label="开关文字打码" aria-checked="false"><i></i></button></div>
   </div>
-  <div class="iw-stat"><span>当前聊天消息</span><b id="iw-message-count">0</b></div><button class="iw-manager-action" data-manager="refresh">刷新列表</button><button class="iw-manager-action" data-manager="top">回到聊天顶部</button>
+  <div class="iw-stat"><span>当前聊天消息</span><b id="iw-message-count">0</b></div><div class="iw-mask-entry"><div class="iw-mask-entry-copy"><span><b>角色聊天展开</b><small>角色卡右侧小圆点，展开该角色全部聊天</small></span></div><div class="iw-mask-entry-actions"><span class="iw-mask-status" id="iw-ce-status">已开启</span><button class="iw-tgl" id="iw-ce-quick" data-ce-toggle role="switch" aria-label="开关角色聊天展开" aria-checked="true"><i></i></button></div></div><button class="iw-manager-action" data-manager="refresh">刷新列表</button><button class="iw-manager-action" data-manager="top">回到聊天顶部</button>
  </div>
  <div id="iw-mask-page" hidden>
   <div class="iw-subhead"><button data-mask-back aria-label="返回">${icon('chev')}</button><b>文字打码</b></div>
@@ -681,7 +681,7 @@ function maskSaveFromUI(){
  $$('[data-mask-mode]').forEach(b=>{if(b.classList.contains('on'))c.mode=b.dataset.maskMode;});
  save();maskApply();renderMaskUI();window.toastr?.success?.('名字打码已保存并应用','iwas');
 }
-async function renderMgr(){const box=$('#iw-mgr-list');if(!box)return;renderMaskUI();maskObserve();maskSchedule();renderManager();const item=currentItem();if(!item){box.innerHTML='<p class="iw-hint">请先打开一个角色。</p>';return;}box.innerHTML='<p class="iw-hint">读取聊天列表…</p>';const chats=await loadChats(item);box.innerHTML=chatTimeline(chats,item);}
+async function renderMgr(){const box=$('#iw-mgr-list');if(!box)return;renderMaskUI();renderCeUI();maskObserve();maskSchedule();renderManager();const item=currentItem();if(!item){box.innerHTML='<p class="iw-hint">请先打开一个角色。</p>';return;}box.innerHTML='<p class="iw-hint">读取聊天列表…</p>';const chats=await loadChats(item);box.innerHTML=chatTimeline(chats,item);}
 function rememberCurrent(){const s=settings();const item=currentItem();if(item){s.recentPeople=(s.recentPeople||[]).filter(x=>!(x.type===item.type&&String(x.id)===String(item.id)));s.recentPeople.unshift(item);s.recentPeople=s.recentPeople.slice(0,12);save();}updateFoot();renderHome();}
 function clickNativeCharacter(type,id){const selectors=type==='group'?[`#group_list [data-group-id="${CSS.escape(String(id))}"]`,`#group_list .group_select[data-id="${CSS.escape(String(id))}"]`]:[`#rm_print [data-chid="${CSS.escape(String(id))}"]`,`#rm_print .character_select[data-chid="${CSS.escape(String(id))}"]`,`#character-list [data-chid="${CSS.escape(String(id))}"]`];for(const sel of selectors){const el=$(sel);if(el){el.click();return true;}}const opener=$('#rm_button');if(opener)opener.click();window.toastr?.info?.('已打开酒馆角色列表，请在原生列表中选择角色。','iwas');return false;}
 function renderManager(){const el=$('#iw-message-count');if(el)el.textContent=String(currentChat().length);}
@@ -1607,6 +1607,7 @@ function bind(){
   const oc=e.target.closest('[data-open-chat]');if(oc){const [t,...r]=oc.dataset.chatRef.split(':');openChat(oc.dataset.openChat,t,r.join(':'));return;}
   if(e.target.closest('[data-mask-add]')){maskCfg().names.push('');save();renderMaskUI();const inputs=$$('#iw-mask-name-list [data-mask-name]');inputs[inputs.length-1]?.focus();return;}
   const maskRemove=e.target.closest('[data-mask-remove]');if(maskRemove){maskCfg().names.splice(Number(maskRemove.dataset.maskRemove),1);save();renderMaskUI();return;}
+  if(e.target.closest('[data-ce-toggle]')){const on=!ceCfg().enabled;ceCfg().enabled=on;save();ceSync();renderCeUI();return;}
   if(e.target.closest('[data-mask-toggle],#iw-mask-enabled')){const on=!maskCfg().enabled;maskCfg().enabled=on;save();maskApply();renderMaskUI();return;}
   if(e.target.closest('[data-mask-open]')){$('#iw-chat-main').hidden=true;$('#iw-mask-page').hidden=false;renderMaskUI();return;}
   if(e.target.closest('[data-mask-back]')){$('#iw-mask-page').hidden=true;$('#iw-chat-main').hidden=false;renderMaskUI();return;}
@@ -1732,6 +1733,114 @@ function bind(){
  document.addEventListener('pointermove',dragMove,{passive:false});
  document.addEventListener('pointerup',dragEnd);document.addEventListener('pointercancel',dragEnd);
 }
+/* ===== 角色聊天展开：角色列表每张卡右侧小圆点，点击展开该角色全部聊天（可在聊天记录抽屉里开关） ===== */
+function ceCfg(){const s=settings();if(!s.charExpand||typeof s.charExpand!=='object')s.charExpand={};if(typeof s.charExpand.enabled!=='boolean')s.charExpand.enabled=true;return s.charExpand;}
+const CE_CSS=`
+#rm_print_characters_block .character_select{position:relative;padding-right:44px!important}
+.cce-btn{position:absolute;right:0;top:0;width:44px;height:100%;z-index:5;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cce-btn::after{content:'';width:7px;height:7px;border-radius:50%;background:#c9b3c0;transition:all .2s;pointer-events:none}
+.cce-btn.open::after{background:#3a2c35;box-shadow:0 0 0 3px rgba(58,44,53,.18)}
+.cce-panel{display:block!important;box-sizing:border-box;flex:0 0 calc(100% - 28px)!important;max-width:calc(100% - 28px)!important;grid-column:1 / -1;align-self:flex-start!important;height:auto;min-height:0!important;overflow:visible!important;margin:0 8px 8px 20px;padding:4px 0 4px 18px}
+.cce-inner{display:block!important}
+.cce-row{position:relative;display:block!important;box-sizing:border-box;width:100%;min-height:42px;padding:6px 4px 6px 42px;cursor:pointer;border-radius:8px}
+.cce-row:hover{background:rgba(180,150,170,.12)}
+.cce-row::before{content:'';position:absolute;left:-23px;top:50%;transform:translateY(-50%);width:8px;height:8px;border-radius:50%;background:#b99aac;z-index:1}
+.cce-row:not(:last-child)::after{content:'';position:absolute;left:-20px;top:50%;height:100%;width:2px;background:rgba(180,150,170,.45)}
+.cce-row img{position:absolute;left:4px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;object-fit:cover}
+.cce-top{display:block;white-space:nowrap;overflow:hidden;line-height:1.6}
+.cce-time{float:right;color:#aaa;font-size:.7em;line-height:2.2}
+.cce-name{display:inline-block;vertical-align:middle;max-width:55%;font-weight:700;font-size:.9em;overflow:hidden;text-overflow:ellipsis}
+.cce-badge{display:inline-block;vertical-align:middle;margin-left:6px;background:rgba(185,154,172,.28)!important;color:#5a4553!important;border-radius:999px;padding:0 8px;font-size:.72em;line-height:1.7;opacity:1!important}
+.cce-prev{display:block;color:#b99aac;font-size:.78em;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cce-tip{padding:10px 6px;color:#999}
+`;
+let ceObs=null,ceStyle=null,ceRetry=0;
+const ceStrip=f=>String(f).replace(/\.jsonl$/i,'');
+function ceFindChar(entity){
+ const chars=ctx().characters||[];
+ const id=entity.getAttribute('chid')??entity.getAttribute('data-chid')??entity.dataset?.chid??entity.querySelector('[chid]')?.getAttribute('chid')??entity.querySelector('[data-chid]')?.getAttribute('data-chid');
+ if(id!=null&&chars[id])return{chid:String(id),ch:chars[id]};
+ const src=decodeURIComponent(entity.querySelector('img')?.getAttribute('src')||'');
+ let i=chars.findIndex(c=>c.avatar&&src.includes(c.avatar));
+ if(i>=0)return{chid:String(i),ch:chars[i]};
+ const txt=entity.innerText||'';
+ i=chars.findIndex(c=>c.name&&txt.trim().startsWith(c.name));
+ if(i>=0)return{chid:String(i),ch:chars[i]};
+ return null;}
+/* 聊天文件名不是默认格式「角色名 - 日期@时分秒」，就当作备注显示 */
+function ceTitle(ch,file){const s=ceStrip(file);return /^.+ - \d{4}-\d{1,2}-\d{1,2}@\d+h\d+m\d+s(\d+ms)?$/.test(s)?ch.name:s;}
+function ceTime(t){const d=new Date(t);if(isNaN(d))return String(t||'');const p=n=>String(n).padStart(2,'0');return`${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;}
+async function ceFetchChats(ch){
+ const c=ctx();
+ const headers=typeof c.getRequestHeaders==='function'?c.getRequestHeaders():{'Content-Type':'application/json'};
+ const r=await fetch('/api/characters/chats',{method:'POST',headers,body:JSON.stringify({avatar_url:ch.avatar})});
+ if(!r.ok)throw new Error('HTTP '+r.status);
+ const d=await r.json();
+ if(d&&d.error)return[];
+ const list=Array.isArray(d)?d:Object.values(d);
+ return list.sort((a,b)=>String(b.last_mes||'').localeCompare(String(a.last_mes||'')));}
+function ceCloseDrawer(){const p=$('#right-nav-panel'),pinned=$('#rm_button_panel_pin')?.checked;if(p&&p.classList.contains('openDrawer')&&!pinned)$('#rightNavDrawerIcon')?.click();}
+async function ceOpenChat(chid,file,row){
+ const c=ctx(),name=ceStrip(file);
+ if(row)row.style.opacity='.5';
+ window.toastr?.info?.('正在打开…','',{timeOut:1200});
+ try{
+  if(String(c.characterId)===String(chid)){
+   if(typeof c.openCharacterChat==='function')await c.openCharacterChat(name);else $('#option_select_chat')?.click();
+  }else{
+   /* 切换角色前先把目标聊天设为该角色的当前聊天，这样只加载一次 */
+   c.characters[chid].chat=name;
+   await c.selectCharacterById(Number(chid),{switchMenu:false});
+  }
+  ceCloseDrawer();
+ }catch(e){console.error('[iwas] 角色聊天展开',e);window.toastr?.error?.('打开聊天失败：'+e.message);}
+ finally{if(row)row.style.opacity='';}}
+async function ceTogglePanel(entity,btn){
+ const ex=entity.nextElementSibling;
+ if(ex&&ex.classList.contains('cce-panel')){ex.remove();btn.classList.remove('open');return;}
+ const panel=document.createElement('div');panel.className='cce-panel';
+ const inner=document.createElement('div');inner.className='cce-inner';panel.append(inner);
+ /* 用内容实际高度定高，避免被外层列表布局撑出空白 */
+ const fit=()=>{const h=inner.offsetHeight+8;panel.style.setProperty('height',h+'px','important');panel.style.setProperty('max-height',h+'px','important');};
+ new ResizeObserver(fit).observe(inner);
+ inner.innerHTML='<div class="cce-tip">加载中…</div>';
+ entity.after(panel);btn.classList.add('open');
+ try{
+  const found=ceFindChar(entity);
+  if(!found)throw new Error('找不到这张卡对应的角色');
+  const{chid,ch}=found;
+  const chats=await ceFetchChats(ch);
+  if(!chats.length){inner.innerHTML='<div class="cce-tip">这个角色还没有聊天记录</div>';return;}
+  const av=`/thumbnail?type=avatar&file=${encodeURIComponent(ch.avatar)}`;
+  inner.innerHTML=chats.map(it=>`<div class="cce-row" data-file="${esc(it.file_name)}"><img src="${av}" loading="lazy"><div class="cce-top"><span class="cce-time">${esc(ceTime(it.last_mes))}</span><span class="cce-name">${esc(ceTitle(ch,it.file_name))}</span><span class="cce-badge">${it.chat_items??0} 楼</span></div><div class="cce-prev">${esc(String(it.mes||'').replace(/\s+/g,' ').slice(0,60))}</div></div>`).join('');
+  panel.querySelectorAll('.cce-row').forEach(row=>row.addEventListener('click',e=>{e.stopPropagation();ceOpenChat(chid,row.dataset.file,row);}));
+ }catch(e){console.error('[iwas] 角色聊天展开',e);inner.innerHTML=`<div class="cce-tip">加载失败：${esc(e.message)}</div>`;}}
+function ceOnClick(e){
+ const btn=e.target.closest&&e.target.closest('.cce-btn');if(!btn)return;
+ e.stopImmediatePropagation();e.preventDefault();
+ const entity=btn.closest('.character_select');if(entity)ceTogglePanel(entity,btn);}
+function ceInject(){
+ $$('#rm_print_characters_block .character_select:not([data-cce])').forEach(entity=>{
+  entity.setAttribute('data-cce','1');
+  const btn=document.createElement('div');btn.className='cce-btn';btn.title='展开聊天记录';entity.append(btn);});}
+function ceStart(){
+ if(ceObs||ceStyle)return;
+ const block=$('#rm_print_characters_block');
+ if(!block){if(ceRetry++<10)setTimeout(()=>{if(ceCfg().enabled)ceStart();},1500);return;}
+ ceStyle=document.createElement('style');ceStyle.id='iw-ce-style';ceStyle.textContent=CE_CSS;document.head.append(ceStyle);
+ document.addEventListener('click',ceOnClick,true);
+ ceObs=new MutationObserver(ceInject);ceObs.observe(block,{childList:true,subtree:true});
+ ceInject();}
+function ceStop(){
+ ceObs?.disconnect();ceObs=null;ceStyle?.remove();ceStyle=null;
+ document.removeEventListener('click',ceOnClick,true);
+ $$('.cce-btn,.cce-panel').forEach(n=>n.remove());
+ $$('[data-cce]').forEach(n=>n.removeAttribute('data-cce'));}
+function ceSync(){try{ceCfg().enabled?ceStart():ceStop();}catch(e){console.warn('[iwas] 角色聊天展开',e);}}
+function renderCeUI(){
+ const on=!!ceCfg().enabled,q=$('#iw-ce-quick');
+ if(q){q.classList.toggle('on',on);q.setAttribute('aria-checked',on);}
+ const st=$('#iw-ce-status');if(st)st.textContent=on?'已开启':'已关闭';}
 function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();try{applyBodyFont();}catch(e){console.warn('[iwas] body font',e);}skinLoadCache();injectSkinCss();patchCss();initMusic();kaBoot();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyUiColors();applyCss(settings().customCss);renderWidgetStyle();startFit();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
  reapplyLook();watchLook();[1200,3500,8000].forEach(ms=>setTimeout(()=>{reapplyLook();applyUiColors();applyAvatars();},ms));
  const c=ctx();const ev=c.event_types||c.eventTypes;
@@ -1740,7 +1849,7 @@ function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();
  if(observer)observer.disconnect();
  const chat=$('#chat');
  if(chat){let t=null;observer=new MutationObserver(()=>{if(t)clearTimeout(t);t=setTimeout(()=>{if(!chat.isConnected)return;observer.disconnect();try{applyAvatars();applyQuoteToMessages();fontFrames();}catch(error){console.warn('[iwas] chat decoration skipped',error);}finally{if(chat.isConnected)observer.observe(chat,{childList:true,subtree:true});}},450);});observer.observe(chat,{childList:true,subtree:true});}
- maskObserve();maskSchedule();console.log('[iwas] v0.6.25 loaded');
+ maskObserve();maskSchedule();ceSync();renderCeUI();console.log('[iwas] v0.6.25 loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
