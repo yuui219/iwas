@@ -183,7 +183,7 @@ function ensure(){
     <div class="iw-hide-row"><span><b>隐藏播放器</b><small>额外循环播放一段静音音频，后台更不容易被冻结；可能占用系统的媒体控制</small></span><div class="iw-tgl" id="iw-ka-el" role="switch" aria-checked="false" tabindex="0" data-ka="useel"><i></i></div></div>
     <div class="iw-hide-row"><span><b>提示弹窗</b><small>判定卡住、或后台期间生成结束时，是否弹出提示；关闭后只记日志，不打扰</small></span><div class="iw-tgl" id="iw-ka-nt" role="switch" aria-checked="true" tabindex="0" data-ka="notify"><i></i></div></div>
     <div class="iw-hide-row"><span><b>等待时长</b><small>回到前台后，多久没有新内容才算卡住</small></span><div class="iw-ka-step"><button data-ka="g-" aria-label="减少">−</button><b id="iw-ka-g">25 秒</b><button data-ka="g+" aria-label="增加">+</button></div></div>
-    <div class="iw-hide-row"><span><b>修复输入栏键盘</b><small>点输入栏后，键盘先弹出、输入栏晚一步才上移，导致键盘被收起的问题；开启后会在这段时间里自动把输入栏重新聚焦。不依赖上面的保活开关</small></span><div class="iw-tgl" id="iw-ka-kb" role="switch" aria-checked="true" tabindex="0" data-ka="fixkb"><i></i></div></div>
+    <div class="iw-hide-row"><span><b>修复输入栏键盘</b><small>点输入栏、键盘弹出期间，暂停 iwas 自己的后台排版计算（减少卡顿），并在键盘收起后把页面位置复位（消除键盘下方的空白）。不依赖上面的保活开关</small></span><div class="iw-tgl" id="iw-ka-kb" role="switch" aria-checked="true" tabindex="0" data-ka="fixkb"><i></i></div></div>
    </div>
    <div class="iw-label-s" style="margin-top:26px">ACTION · 卡住以后怎么办</div>
    <div class="iw-seg"><button id="iw-ka-a-notice" data-ka="act:notice">提示</button><button id="iw-ka-a-stop" data-ka="act:stop">自动停止</button><button id="iw-ka-a-retry" data-ka="act:retry">重新生成</button></div>
@@ -1154,7 +1154,7 @@ function fitDock(){const bar=$('#'+ROOT);if(!bar)return;const f=settings().dockF
  const o=$('#iw-fit-info');if(o)o.textContent=fitText();}
 function fitPanelHTML(){const f=settings().dockFit,on=f.auto!==false;
  return `<div class="iw-field iw-switch-row" style="margin-top:16px"><span><b class="iw-fl">自动避开美化顶栏</b><small>换美化后，自动把这条下移到美化顶栏下面，不再被盖住一半</small></span><div class="iw-tgl${on?' on':''}" role="switch" aria-checked="${on}" tabindex="0" data-fitauto><i></i></div></div><label class="iw-label">手动补偿 <b data-fv>${f.extra}</b>px（正数下移，负数上移）</label><input type="range" data-fr="extra" min="-40" max="120" step="1" value="${f.extra}"><label class="iw-label">指定美化顶栏（可选，CSS 选择器）</label><input data-ff="sel" value="${esc(f.sel)}" placeholder="例如 #top-bar，留空＝自动识别"><p class="iw-hint" id="iw-fit-info" style="margin:8px 2px 0">${esc(fitText())}</p><button class="iw-slot-btn" data-fitnow>重新检测</button>`;}
-function startFit(){let t=null;const d=()=>{clearTimeout(t);t=setTimeout(()=>{fitDock();applyFollow();},150);};window.addEventListener('resize',d);window.addEventListener('orientationchange',d);window.visualViewport?.addEventListener('resize',d);[300,1200,3000,6000].forEach(ms=>setTimeout(()=>{fitDock();applyFollow(true);},ms));try{new MutationObserver(d).observe(document.head,{childList:true,subtree:true,characterData:true});const host=$('#top-bar')||document.body;new MutationObserver(d).observe(host,{attributes:true,attributeFilter:['class','style']});new MutationObserver(d).observe(document.documentElement,{attributes:true,attributeFilter:['class','style']});if(document.body!==host)new MutationObserver(d).observe(document.body,{attributes:true,attributeFilter:['class','style']});}catch(e){}setInterval(()=>{if(!document.hidden&&idleScroll()){fitDock();applyFollow();}},1200);}
+function startFit(){let t=null;const d=()=>{clearTimeout(t);t=setTimeout(function run(){if(kbBusy()){t=setTimeout(run,700);return;}fitDock();applyFollow();},150);};window.addEventListener('resize',d);window.addEventListener('orientationchange',d);window.visualViewport?.addEventListener('resize',d);[300,1200,3000,6000].forEach(ms=>setTimeout(()=>{fitDock();applyFollow(true);},ms));try{new MutationObserver(d).observe(document.head,{childList:true,subtree:true,characterData:true});const host=$('#top-bar')||document.body;new MutationObserver(d).observe(host,{attributes:true,attributeFilter:['class','style']});new MutationObserver(d).observe(document.documentElement,{attributes:true,attributeFilter:['class','style']});if(document.body!==host)new MutationObserver(d).observe(document.body,{attributes:true,attributeFilter:['class','style']});}catch(e){}setInterval(()=>{if(!document.hidden&&!kbBusy()&&idleScroll()){fitDock();applyFollow();}},1200);}
 /* ---------- 整套配置导出 / 导入 ---------- */
 const BK=[
  {id:'look',name:'布局与外观',sub:'卡片布局 · 顶部名片 · 顶部栏 · 浅深色',keys:['layout','layoutVer','headerAvatar','headerTitle','headerSub','headScale','footScale','theme','skin','layoutSlots','dock','dockFit']},
@@ -1573,20 +1573,15 @@ function kpBind(){if(KP.bound)return;KP.bound=true;
  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target?.id==='send_textarea')mark();},{capture:true,passive:true});
  /* 系统要求用户操作后才允许出声，点一下屏幕就顺手恢复 */
  ['pointerdown','touchend'].forEach(t=>document.addEventListener(t,()=>{if(!KP.on)return;if(KP.actx&&KP.actx.state!=='running')KP.actx.resume().catch(()=>{});if(KP.audioEl&&KP.audioEl.paused)KP.audioEl.play().catch(()=>{});},{capture:true,passive:true}));}
-/* ---- 输入栏键盘修复：点输入栏后键盘先弹、输入栏后上移，键盘被收掉 → 窗口期内自动重新聚焦 ---- */
-const KB={bound:false,tapAt:0,cancel:true,tries:0};
-function kbOn(){return kaCfg().fixKb!==false;}
-function kbWin(){return !KB.cancel&&Date.now()-KB.tapAt<3000;}
-function kbTyping(){const a=document.activeElement;return !!a&&a!==document.body&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'||a.isContentEditable);}
-function kbRefocus(why){const ta=document.getElementById('send_textarea');if(!ta||!kbOn()||!kbWin()||KB.tries>=4||ta.disabled)return;
- if(document.activeElement===ta||kbTyping())return;
- KB.tries++;try{ta.focus({preventScroll:true});kaLog('输入栏失去焦点（'+why+'），已重新聚焦');}catch(e){}}
+/* ---- 输入栏键盘修复：键盘弹出/收起期间，暂停 iwas 自己的后台排版计算，并在收起后把页面偏移复位 ---- */
+const KB={bound:false,tapAt:0};
+function kbOn(){try{return kaCfg().fixKb!==false;}catch(e){return false;}}
+function kbBusy(){return kbOn()&&(document.activeElement?.id==='send_textarea'||Date.now()-KB.tapAt<2500);}
 function kbBind(){if(KB.bound)return;KB.bound=true;
- const isTa=t=>t&&t.id==='send_textarea';
- document.addEventListener('pointerdown',e=>{if(isTa(e.target)){KB.tapAt=Date.now();KB.cancel=false;KB.tries=0;setTimeout(()=>kbRefocus('点击后'),1200);}else KB.cancel=true;},{capture:true,passive:true});
- document.addEventListener('focusout',e=>{if(!isTa(e.target)||!kbOn()||!kbWin()||e.relatedTarget)return;setTimeout(()=>kbRefocus('布局变动'),60);},true);
- const rs=()=>{if(kbOn()&&kbWin())setTimeout(()=>kbRefocus('窗口变化'),80);};
- window.addEventListener('resize',rs,{passive:true});try{window.visualViewport?.addEventListener('resize',rs,{passive:true});}catch(e){}}
+ document.addEventListener('pointerdown',e=>{if(e.target?.id==='send_textarea')KB.tapAt=Date.now();},{capture:true,passive:true});
+ document.addEventListener('focusout',e=>{if(e.target?.id!=='send_textarea'||!kbOn())return;
+  /* iOS：键盘收起后页面有时停在被顶起的位置，留下一大块空白 */
+  [120,450].forEach(ms=>setTimeout(()=>{if(document.activeElement?.id==='send_textarea')return;try{if(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop){window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;}}catch(_){}},ms));},true);}
 function kaBoot(){kbBind();try{const st=kaLoad();KP.logs=Array.isArray(st.logs)?st.logs.slice(-40):[];
  if(kaCfg().enabled){if(st.lastAlive&&Date.now()-st.lastAlive>20000){KP.n.reload++;KP.logs.push(kaClock()+' 页面被重载，中间断了 '+kaFmt(Date.now()-st.lastAlive));}kaStart();}}catch(e){console.warn('[iwas] keepalive',e);}}
 
