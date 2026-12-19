@@ -52,7 +52,7 @@ function settings(){const c=ctx();c.extensionSettings ||= {};c.extensionSettings
  if(!Array.isArray(s.fontLibrary.urls))s.fontLibrary.urls=[];if(typeof s.fontLibrary.css!=='string')s.fontLibrary.css='';if(!s.fontLibrary.files||typeof s.fontLibrary.files!=='object')s.fontLibrary.files={};
  if(!Array.isArray(s.widgetProfiles))s.widgetProfiles=[];if(!s.dockFit||typeof s.dockFit!=='object')s.dockFit=structuredClone(defaults.dockFit);if(typeof s.dockFit.extra!=='number')s.dockFit.extra=0;if(typeof s.dockFit.sel!=='string')s.dockFit.sel='';if(!s.hide||typeof s.hide!=='object')s.hide=structuredClone(defaults.hide);for(const k of ['wand','opt'])if(!Array.isArray(s.hide[k]))s.hide[k]=[];
  if(!s.quoteMirror||typeof s.quoteMirror!=='object'||Array.isArray(s.quoteMirror))s.quoteMirror={};if(!s.hideOpen||typeof s.hideOpen!=='object')s.hideOpen={wand:false,opt:false};
- if(!s.keepAlive||typeof s.keepAlive!=='object')s.keepAlive=structuredClone(defaults.keepAlive);const ka=s.keepAlive;if(typeof ka.enabled!=='boolean')ka.enabled=false;if(!['notice','stop','retry'].includes(ka.action))ka.action='notice';ka.useEl=ka.useEl===true;ka.notify=ka.notify!==false;ka.kbFix=ka.kbFix!==false;ka.graceSec=Math.min(120,Math.max(10,Number(ka.graceSec)||25));
+ if(!s.keepAlive||typeof s.keepAlive!=='object')s.keepAlive=structuredClone(defaults.keepAlive);const ka=s.keepAlive;if(typeof ka.enabled!=='boolean')ka.enabled=false;if(!['notice','stop','retry'].includes(ka.action))ka.action='notice';ka.useEl=ka.useEl===true;ka.notify=ka.notify!==false;ka.graceSec=Math.min(120,Math.max(10,Number(ka.graceSec)||25));
  const mm=s.music;musicNorm(mm);if(!Array.isArray(mm.queue))mm.queue=[];if(!(mm.idx>=0&&mm.idx<mm.queue.length))mm.idx=0;if(![0,1,2,3].includes(mm.mode))mm.mode=0;if(!mm.src)mm.src='netease-gd';
  return s;}
 function save(){try{ctx().saveSettingsDebounced?.();}catch(e){console.warn('[iwas] save settings',e);}}
@@ -182,7 +182,6 @@ function ensure(){
     <div class="iw-hide-row"><span><b>保活开关</b><small id="iw-ka-sub">已关闭</small></span><div class="iw-tgl" id="iw-ka-on" role="switch" aria-checked="false" tabindex="0" data-ka="toggle"><i></i></div></div>
     <div class="iw-hide-row"><span><b>隐藏播放器</b><small>额外循环播放一段静音音频，后台更不容易被冻结；可能占用系统的媒体控制</small></span><div class="iw-tgl" id="iw-ka-el" role="switch" aria-checked="false" tabindex="0" data-ka="useel"><i></i></div></div>
     <div class="iw-hide-row"><span><b>提示弹窗</b><small>判定卡住、或后台期间生成结束时，是否弹出提示；关闭后只记日志，不打扰</small></span><div class="iw-tgl" id="iw-ka-nt" role="switch" aria-checked="true" tabindex="0" data-ka="notify"><i></i></div></div>
-    <div class="iw-hide-row"><span><b>键盘弹出优化</b><small>点输入栏打字时，暂停插件的后台检测，避免键盘弹出时页面卡顿、键盘自己收回去；输入栏刚获得焦点就被抢走时，会自动再点回去一次</small></span><div class="iw-tgl" id="iw-ka-kb" role="switch" aria-checked="true" tabindex="0" data-ka="kbfix"><i></i></div></div>
     <div class="iw-hide-row"><span><b>等待时长</b><small>回到前台后，多久没有新内容才算卡住</small></span><div class="iw-ka-step"><button data-ka="g-" aria-label="减少">−</button><b id="iw-ka-g">25 秒</b><button data-ka="g+" aria-label="增加">+</button></div></div>
    </div>
    <div class="iw-label-s" style="margin-top:26px">ACTION · 卡住以后怎么办</div>
@@ -1154,7 +1153,7 @@ function fitDock(){const bar=$('#'+ROOT);if(!bar)return;const f=settings().dockF
  const o=$('#iw-fit-info');if(o)o.textContent=fitText();}
 function fitPanelHTML(){const f=settings().dockFit,on=f.auto!==false;
  return `<div class="iw-field iw-switch-row" style="margin-top:16px"><span><b class="iw-fl">自动避开美化顶栏</b><small>换美化后，自动把这条下移到美化顶栏下面，不再被盖住一半</small></span><div class="iw-tgl${on?' on':''}" role="switch" aria-checked="${on}" tabindex="0" data-fitauto><i></i></div></div><label class="iw-label">手动补偿 <b data-fv>${f.extra}</b>px（正数下移，负数上移）</label><input type="range" data-fr="extra" min="-40" max="120" step="1" value="${f.extra}"><label class="iw-label">指定美化顶栏（可选，CSS 选择器）</label><input data-ff="sel" value="${esc(f.sel)}" placeholder="例如 #top-bar，留空＝自动识别"><p class="iw-hint" id="iw-fit-info" style="margin:8px 2px 0">${esc(fitText())}</p><button class="iw-slot-btn" data-fitnow>重新检测</button>`;}
-function startFit(){let t=null;const d=()=>{clearTimeout(t);t=setTimeout(()=>{if(kbBusy())return;fitDock();applyFollow();},150);};window.addEventListener('resize',d);window.addEventListener('orientationchange',d);window.visualViewport?.addEventListener('resize',d);[300,1200,3000,6000].forEach(ms=>setTimeout(()=>{fitDock();applyFollow(true);},ms));try{new MutationObserver(d).observe(document.head,{childList:true,subtree:true,characterData:true});const host=$('#top-bar')||document.body;new MutationObserver(d).observe(host,{attributes:true,attributeFilter:['class','style']});new MutationObserver(d).observe(document.documentElement,{attributes:true,attributeFilter:['class','style']});if(document.body!==host)new MutationObserver(d).observe(document.body,{attributes:true,attributeFilter:['class','style']});}catch(e){}setInterval(()=>{if(!document.hidden&&idleScroll()&&!kbBusy()){fitDock();applyFollow();}},1200);}
+function startFit(){let t=null;const d=()=>{clearTimeout(t);t=setTimeout(()=>{fitDock();applyFollow();},150);};window.addEventListener('resize',d);window.addEventListener('orientationchange',d);window.visualViewport?.addEventListener('resize',d);[300,1200,3000,6000].forEach(ms=>setTimeout(()=>{fitDock();applyFollow(true);},ms));try{new MutationObserver(d).observe(document.head,{childList:true,subtree:true,characterData:true});const host=$('#top-bar')||document.body;new MutationObserver(d).observe(host,{attributes:true,attributeFilter:['class','style']});new MutationObserver(d).observe(document.documentElement,{attributes:true,attributeFilter:['class','style']});if(document.body!==host)new MutationObserver(d).observe(document.body,{attributes:true,attributeFilter:['class','style']});}catch(e){}setInterval(()=>{if(!document.hidden&&idleScroll()){fitDock();applyFollow();}},1200);}
 /* ---------- 整套配置导出 / 导入 ---------- */
 const BK=[
  {id:'look',name:'布局与外观',sub:'卡片布局 · 顶部名片 · 顶部栏 · 浅深色',keys:['layout','layoutVer','headerAvatar','headerTitle','headerSub','headScale','footScale','theme','skin','layoutSlots','dock','dockFit']},
@@ -1581,7 +1580,7 @@ function kaViewTimer(on){clearInterval(KP.uiTimer);KP.uiTimer=on?setInterval(kaR
 function kaRender(){const v=$('[data-view="keepalive"]');if(!v||v.hidden)return;const c=kaCfg(),on=KP.on;
  const put=(id,t)=>{const e=$('#'+id);if(e&&e.textContent!==t)e.textContent=t;};
  const sw=(id,b)=>{const e=$('#'+id);if(e){e.classList.toggle('on',b);e.setAttribute('aria-checked',b);}};
- sw('iw-ka-on',on);sw('iw-ka-el',c.useEl);sw('iw-ka-nt',c.notify!==false);sw('iw-ka-kb',c.kbFix!==false);
+ sw('iw-ka-on',on);sw('iw-ka-el',c.useEl);sw('iw-ka-nt',c.notify!==false);
  const age=Date.now()-KP.signalAt,signalOk=on&&!!KP.clk&&age<5000,audOk=(KP.actx&&KP.actx.state==='running')||(c.useEl&&KP.audioEl&&!KP.audioEl.paused);
  put('iw-ka-sub',!on?'已关闭':(signalOk&&audOk?'运行中 · '+kaFmt(Date.now()-KP.since):'正在恢复…'));
  put('iw-ka-a',!on?'未开启':(c.useEl?(KP.audioEl?(KP.audioEl.paused?'播放器暂停':'播放器播放'):'播放器未开')+' · ':'')+(KP.actx?({running:'breathing',suspended:'resting',closed:'off',interrupted:'interrupted'}[KP.actx.state]||KP.actx.state):'not started'));
@@ -1598,7 +1597,6 @@ function kaCopy(){const text=KP.logs.join('\n'),ok=()=>window.toastr?.success?.(
 function kaAction(a){const c=kaCfg();
  if(a==='toggle'){c.enabled=!c.enabled;save();c.enabled?kaStart():kaStop(false);}
  else if(a==='notify'){c.notify=!c.notify;save();if(!c.notify)kpNoticeOff();}
- else if(a==='kbfix'){c.kbFix=c.kbFix===false;save();kbApply();}
  else if(a==='useel'){c.useEl=!c.useEl;save();if(KP.on){kpEnsure();kaLog('隐藏播放器'+(c.useEl?'已开':'已关'));}}
  else if(a.startsWith('act:')){const k=a.slice(4);if(KA_DESC[k]){c.action=k;save();}}
  else if(a==='g-'){c.graceSec=Math.max(10,c.graceSec-5);save();}
@@ -1684,7 +1682,7 @@ function muBack(){mu.seeking=false;muTick(true);setTimeout(()=>muTick(true),400)
 function initMusic(){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)muBack();});window.addEventListener('pageshow',muBack);window.addEventListener('focus',muBack);
  document.addEventListener('pointerup',()=>{if(mu.seeking)setTimeout(()=>{mu.seeking=false;},500);},true);
- setInterval(()=>{if(idleScroll()&&!kbBusy())muTick(false);},1000);
+ setInterval(()=>{if(idleScroll())muTick(false);},1000);
  let sx=null,moved=false;
  document.addEventListener('pointerdown',e=>{const c=e.target.closest('#iw-home-grid .iw-mu-card');if(c){sx=e.clientX;moved=c.classList.contains('l')?-1:c.classList.contains('r')?1:0;}else sx=null;},true);
   document.addEventListener('pointercancel',()=>{sx=null;},true);
@@ -2041,28 +2039,6 @@ function avatarStart(){
  setTimeout(avatarMigrate,5000);
  const c=ctx(),ev=c.event_types||c.eventTypes;
  if(c.eventSource&&ev&&ev.CHAT_CHANGED)c.eventSource.on(ev.CHAT_CHANGED,()=>setTimeout(avatarMigrate,4000));}
-/* ===== 键盘弹出优化（放在保活页）：打字时暂停会强制重排的后台检测，并防止输入栏刚点开就失焦 ===== */
-const KB={typing:false,t0:0,lastPtr:0,endT:0,bound:false,retry:0};
-const kbOn=()=>{try{return settings().keepAlive?.kbFix!==false;}catch(e){return true;}};
-const kbBusy=()=>KB.typing&&kbOn();
-const KB_SEL='textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=file]):not([type=color]),[contenteditable=""],[contenteditable="true"]';
-const kbIsField=el=>!!el&&el.nodeType===1&&!!el.matches&&el.matches(KB_SEL);
-function kbApply(){try{document.documentElement.classList.toggle('iw-kb',kbBusy());}catch(e){}if(!kbBusy()&&!KB.typing){}}
-function kbEnd(){clearTimeout(KB.endT);KB.endT=setTimeout(()=>{if(kbIsField(document.activeElement))return;KB.typing=false;kbApply();try{fitDock();applyFollow();}catch(e){}},800);}
-function kbStart(){
- if(KB.bound)return;KB.bound=true;
- document.addEventListener('focusin',e=>{if(!kbIsField(e.target))return;clearTimeout(KB.endT);KB.typing=true;KB.t0=Date.now();KB.retry=0;kbApply();},true);
- document.addEventListener('pointerdown',()=>{KB.lastPtr=Date.now();},true);
- document.addEventListener('focusout',e=>{
-  if(!kbIsField(e.target))return;
-  const ta=e.target;
-  /* 刚点进输入栏不到 1 秒、期间没点过别处，却被抢走焦点：自动点回去一次 */
-  if(kbOn()&&ta.id==='send_textarea'&&Date.now()-KB.t0<1000&&KB.lastPtr<=KB.t0&&!e.relatedTarget&&KB.retry<1){
-   KB.retry++;setTimeout(()=>{const a=document.activeElement;if(ta.isConnected&&(!a||a===document.body||a===document.documentElement)){try{ta.focus({preventScroll:true});}catch(err){}}},60);}
-  kbEnd();
- },true);
- document.addEventListener('visibilitychange',()=>{if(document.hidden){KB.typing=false;kbApply();}});
- kbApply();}
 function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();try{applyBodyFont();}catch(e){console.warn('[iwas] body font',e);}skinLoadCache();injectSkinCss();patchCss();initMusic();kaBoot();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyUiColors();applyCss(settings().customCss);renderWidgetStyle();startFit();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
  reapplyLook();watchLook();[1200,3500,8000].forEach(ms=>setTimeout(()=>{reapplyLook();applyUiColors();applyAvatars();},ms));
  const c=ctx();const ev=c.event_types||c.eventTypes;
@@ -2071,7 +2047,7 @@ function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();
  if(observer)observer.disconnect();
  const chat=$('#chat');
  if(chat){let t=null;observer=new MutationObserver(()=>{if(t)clearTimeout(t);t=setTimeout(()=>{if(!chat.isConnected)return;observer.disconnect();try{applyAvatars();applyQuoteToMessages();fontFrames();}catch(error){console.warn('[iwas] chat decoration skipped',error);}finally{if(chat.isConnected)observer.observe(chat,{childList:true,subtree:true});}},450);});observer.observe(chat,{childList:true,subtree:true});}
- maskObserve();maskSchedule();ceSync();renderCeUI();try{aliasStart();}catch(e){console.warn('[iwas] alias',e);}try{avatarStart();}catch(e){console.warn('[iwas] avatar',e);}try{kbStart();}catch(e){console.warn('[iwas] kb',e);}try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;const f=bodyFontCfg().family;if(f&&!fontMem.has(f)){fontTry[f]=0;loadFontRuntime(f);}const q=chatData?.().quote?.fontFamily;if(q&&!fontMem.has(q)){fontTry[q]=0;loadFontRuntime(q);}});}catch(e){}console.log('[iwas] v0.6.37 loaded');
+ maskObserve();maskSchedule();ceSync();renderCeUI();try{aliasStart();}catch(e){console.warn('[iwas] alias',e);}try{avatarStart();}catch(e){console.warn('[iwas] avatar',e);}try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;const f=bodyFontCfg().family;if(f&&!fontMem.has(f)){fontTry[f]=0;loadFontRuntime(f);}const q=chatData?.().quote?.fontFamily;if(q&&!fontMem.has(q)){fontTry[q]=0;loadFontRuntime(q);}});}catch(e){}console.log('[iwas] v0.6.37 loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
