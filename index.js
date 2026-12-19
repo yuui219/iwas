@@ -27,7 +27,7 @@ function defaultLayout(){return [
  {id:'widget',type:'widget',title:'WIDGET',size:'full'}
 ];}
 const defaults={headerAvatar:'',headerTitle:'𝗹𝗼𝘃𝗲 𝘂 - ⩊ - 𝗮𝗻𝘆𝘂𝗲',headerSub:'★ :☆あぃしてる :★',recentPeople:[],avatarProfiles:[{name:'默认',char:'',user:''}],activeAvatar:0,avatarMirror:{},lookT:0,quote:{mode:'three',colors:['#d58ca7','#a58acb','#83a9c5'],keepDeco:true,enabled:false,fontFamily:'',fontSize:null,fontWeight:null,letterSpacing:null,lineHeight:null,fontEnabled:false},
- fontLibrary:{fonts:[],urls:[],files:{}},cssProfiles:[],activeCss:0,customCss:'',uiColor:{light:{},dark:{}},uiColorProfiles:[],widgetText:'',widgetCss:'',theme:'light',skin:'',skinBackup:null,skinPal:{},layoutSlots:[],layoutPrev:null,headScale:1,footScale:1,quoteProfiles:[],quoteMirror:{},keepAlive:{enabled:false,action:'notice',notify:true,useEl:false,graceSec:25},hideOpen:{wand:false,opt:false},dock:{placeholder:'搜索正文聊天记录…',iconL:'sparkle',iconR:'chatheart',imgL:'',imgR:'',h:38,w:100,mt:0,mb:0,r:0,followTheme:true,followPanels:false},dockFit:{auto:true,extra:0,sel:''},widgetProfiles:[],hide:{wandBtn:false,optBtn:false,wand:[],opt:[]},music:{queue:[],idx:0,mode:0,src:'netease-gd',lists:[],active:'',api:''},nameMask:{enabled:false,names:[],mode:'text',replacement:'♡',image:'',width:48},activeLayoutId:''};
+ fontLibrary:{fonts:[],urls:[],files:{}},cssProfiles:[],activeCss:0,customCss:'',uiColor:{light:{},dark:{}},uiColorProfiles:[],widgetText:'',widgetCss:'',theme:'light',skin:'',skinBackup:null,skinPal:{},layoutSlots:[],layoutPrev:null,headScale:1,footScale:1,quoteProfiles:[],quoteMirror:{},keepAlive:{enabled:false,action:'notice',notify:true,useEl:false,graceSec:25,fixKb:true},hideOpen:{wand:false,opt:false},dock:{placeholder:'搜索正文聊天记录…',iconL:'sparkle',iconR:'chatheart',imgL:'',imgR:'',h:38,w:100,mt:0,mb:0,r:0,followTheme:true,followPanels:false},dockFit:{auto:true,extra:0,sel:''},widgetProfiles:[],hide:{wandBtn:false,optBtn:false,wand:[],opt:[]},music:{queue:[],idx:0,mode:0,src:'netease-gd',lists:[],active:'',api:''},nameMask:{enabled:false,names:[],mode:'text',replacement:'♡',image:'',width:48},activeLayoutId:''};
 const CK_KEY='iwas_music_cookie';
 const ckLoad=()=>{try{return localStorage.getItem(CK_KEY)||'';}catch(e){return'';}};
 const ckSave=v=>{try{v=String(v||'').trim();if(v)localStorage.setItem(CK_KEY,v);else localStorage.removeItem(CK_KEY);}catch(e){}};
@@ -52,7 +52,7 @@ function settings(){const c=ctx();c.extensionSettings ||= {};c.extensionSettings
  if(!Array.isArray(s.fontLibrary.urls))s.fontLibrary.urls=[];if(typeof s.fontLibrary.css!=='string')s.fontLibrary.css='';if(!s.fontLibrary.files||typeof s.fontLibrary.files!=='object')s.fontLibrary.files={};
  if(!Array.isArray(s.widgetProfiles))s.widgetProfiles=[];if(!s.dockFit||typeof s.dockFit!=='object')s.dockFit=structuredClone(defaults.dockFit);if(typeof s.dockFit.extra!=='number')s.dockFit.extra=0;if(typeof s.dockFit.sel!=='string')s.dockFit.sel='';if(!s.hide||typeof s.hide!=='object')s.hide=structuredClone(defaults.hide);for(const k of ['wand','opt'])if(!Array.isArray(s.hide[k]))s.hide[k]=[];
  if(!s.quoteMirror||typeof s.quoteMirror!=='object'||Array.isArray(s.quoteMirror))s.quoteMirror={};if(!s.hideOpen||typeof s.hideOpen!=='object')s.hideOpen={wand:false,opt:false};
- if(!s.keepAlive||typeof s.keepAlive!=='object')s.keepAlive=structuredClone(defaults.keepAlive);const ka=s.keepAlive;if(typeof ka.enabled!=='boolean')ka.enabled=false;if(!['notice','stop','retry'].includes(ka.action))ka.action='notice';ka.useEl=ka.useEl===true;ka.notify=ka.notify!==false;ka.graceSec=Math.min(120,Math.max(10,Number(ka.graceSec)||25));
+ if(!s.keepAlive||typeof s.keepAlive!=='object')s.keepAlive=structuredClone(defaults.keepAlive);const ka=s.keepAlive;if(typeof ka.enabled!=='boolean')ka.enabled=false;if(!['notice','stop','retry'].includes(ka.action))ka.action='notice';ka.useEl=ka.useEl===true;ka.fixKb=ka.fixKb!==false;ka.notify=ka.notify!==false;ka.graceSec=Math.min(120,Math.max(10,Number(ka.graceSec)||25));
  const mm=s.music;musicNorm(mm);if(!Array.isArray(mm.queue))mm.queue=[];if(!(mm.idx>=0&&mm.idx<mm.queue.length))mm.idx=0;if(![0,1,2,3].includes(mm.mode))mm.mode=0;if(!mm.src)mm.src='netease-gd';
  return s;}
 function save(){try{ctx().saveSettingsDebounced?.();}catch(e){console.warn('[iwas] save settings',e);}}
@@ -183,6 +183,7 @@ function ensure(){
     <div class="iw-hide-row"><span><b>隐藏播放器</b><small>额外循环播放一段静音音频，后台更不容易被冻结；可能占用系统的媒体控制</small></span><div class="iw-tgl" id="iw-ka-el" role="switch" aria-checked="false" tabindex="0" data-ka="useel"><i></i></div></div>
     <div class="iw-hide-row"><span><b>提示弹窗</b><small>判定卡住、或后台期间生成结束时，是否弹出提示；关闭后只记日志，不打扰</small></span><div class="iw-tgl" id="iw-ka-nt" role="switch" aria-checked="true" tabindex="0" data-ka="notify"><i></i></div></div>
     <div class="iw-hide-row"><span><b>等待时长</b><small>回到前台后，多久没有新内容才算卡住</small></span><div class="iw-ka-step"><button data-ka="g-" aria-label="减少">−</button><b id="iw-ka-g">25 秒</b><button data-ka="g+" aria-label="增加">+</button></div></div>
+    <div class="iw-hide-row"><span><b>修复输入栏键盘</b><small>点输入栏后，键盘先弹出、输入栏晚一步才上移，导致键盘被收起的问题；开启后会在这段时间里自动把输入栏重新聚焦。不依赖上面的保活开关</small></span><div class="iw-tgl" id="iw-ka-kb" role="switch" aria-checked="true" tabindex="0" data-ka="fixkb"><i></i></div></div>
    </div>
    <div class="iw-label-s" style="margin-top:26px">ACTION · 卡住以后怎么办</div>
    <div class="iw-seg"><button id="iw-ka-a-notice" data-ka="act:notice">提示</button><button id="iw-ka-a-stop" data-ka="act:stop">自动停止</button><button id="iw-ka-a-retry" data-ka="act:retry">重新生成</button></div>
@@ -1572,7 +1573,21 @@ function kpBind(){if(KP.bound)return;KP.bound=true;
  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target?.id==='send_textarea')mark();},{capture:true,passive:true});
  /* 系统要求用户操作后才允许出声，点一下屏幕就顺手恢复 */
  ['pointerdown','touchend'].forEach(t=>document.addEventListener(t,()=>{if(!KP.on)return;if(KP.actx&&KP.actx.state!=='running')KP.actx.resume().catch(()=>{});if(KP.audioEl&&KP.audioEl.paused)KP.audioEl.play().catch(()=>{});},{capture:true,passive:true}));}
-function kaBoot(){try{const st=kaLoad();KP.logs=Array.isArray(st.logs)?st.logs.slice(-40):[];
+/* ---- 输入栏键盘修复：点输入栏后键盘先弹、输入栏后上移，键盘被收掉 → 窗口期内自动重新聚焦 ---- */
+const KB={bound:false,tapAt:0,cancel:true,tries:0};
+function kbOn(){return kaCfg().fixKb!==false;}
+function kbWin(){return !KB.cancel&&Date.now()-KB.tapAt<3000;}
+function kbTyping(){const a=document.activeElement;return !!a&&a!==document.body&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'||a.isContentEditable);}
+function kbRefocus(why){const ta=document.getElementById('send_textarea');if(!ta||!kbOn()||!kbWin()||KB.tries>=4||ta.disabled)return;
+ if(document.activeElement===ta||kbTyping())return;
+ KB.tries++;try{ta.focus({preventScroll:true});kaLog('输入栏失去焦点（'+why+'），已重新聚焦');}catch(e){}}
+function kbBind(){if(KB.bound)return;KB.bound=true;
+ const isTa=t=>t&&t.id==='send_textarea';
+ document.addEventListener('pointerdown',e=>{if(isTa(e.target)){KB.tapAt=Date.now();KB.cancel=false;KB.tries=0;setTimeout(()=>kbRefocus('点击后'),1200);}else KB.cancel=true;},{capture:true,passive:true});
+ document.addEventListener('focusout',e=>{if(!isTa(e.target)||!kbOn()||!kbWin()||e.relatedTarget)return;setTimeout(()=>kbRefocus('布局变动'),60);},true);
+ const rs=()=>{if(kbOn()&&kbWin())setTimeout(()=>kbRefocus('窗口变化'),80);};
+ window.addEventListener('resize',rs,{passive:true});try{window.visualViewport?.addEventListener('resize',rs,{passive:true});}catch(e){}}
+function kaBoot(){kbBind();try{const st=kaLoad();KP.logs=Array.isArray(st.logs)?st.logs.slice(-40):[];
  if(kaCfg().enabled){if(st.lastAlive&&Date.now()-st.lastAlive>20000){KP.n.reload++;KP.logs.push(kaClock()+' 页面被重载，中间断了 '+kaFmt(Date.now()-st.lastAlive));}kaStart();}}catch(e){console.warn('[iwas] keepalive',e);}}
 
 /* ---- 面板 ---- */
@@ -1580,7 +1595,7 @@ function kaViewTimer(on){clearInterval(KP.uiTimer);KP.uiTimer=on?setInterval(kaR
 function kaRender(){const v=$('[data-view="keepalive"]');if(!v||v.hidden)return;const c=kaCfg(),on=KP.on;
  const put=(id,t)=>{const e=$('#'+id);if(e&&e.textContent!==t)e.textContent=t;};
  const sw=(id,b)=>{const e=$('#'+id);if(e){e.classList.toggle('on',b);e.setAttribute('aria-checked',b);}};
- sw('iw-ka-on',on);sw('iw-ka-el',c.useEl);sw('iw-ka-nt',c.notify!==false);
+ sw('iw-ka-on',on);sw('iw-ka-el',c.useEl);sw('iw-ka-nt',c.notify!==false);sw('iw-ka-kb',c.fixKb!==false);
  const age=Date.now()-KP.signalAt,signalOk=on&&!!KP.clk&&age<5000,audOk=(KP.actx&&KP.actx.state==='running')||(c.useEl&&KP.audioEl&&!KP.audioEl.paused);
  put('iw-ka-sub',!on?'已关闭':(signalOk&&audOk?'运行中 · '+kaFmt(Date.now()-KP.since):'正在恢复…'));
  put('iw-ka-a',!on?'未开启':(c.useEl?(KP.audioEl?(KP.audioEl.paused?'播放器暂停':'播放器播放'):'播放器未开')+' · ':'')+(KP.actx?({running:'breathing',suspended:'resting',closed:'off',interrupted:'interrupted'}[KP.actx.state]||KP.actx.state):'not started'));
@@ -1597,6 +1612,7 @@ function kaCopy(){const text=KP.logs.join('\n'),ok=()=>window.toastr?.success?.(
 function kaAction(a){const c=kaCfg();
  if(a==='toggle'){c.enabled=!c.enabled;save();c.enabled?kaStart():kaStop(false);}
  else if(a==='notify'){c.notify=!c.notify;save();if(!c.notify)kpNoticeOff();}
+ else if(a==='fixkb'){c.fixKb=!c.fixKb;save();kaLog('输入栏键盘修复'+(c.fixKb?'已开':'已关'));}
  else if(a==='useel'){c.useEl=!c.useEl;save();if(KP.on){kpEnsure();kaLog('隐藏播放器'+(c.useEl?'已开':'已关'));}}
  else if(a.startsWith('act:')){const k=a.slice(4);if(KA_DESC[k]){c.action=k;save();}}
  else if(a==='g-'){c.graceSec=Math.max(10,c.graceSec-5);save();}
