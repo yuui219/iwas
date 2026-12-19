@@ -200,6 +200,10 @@ function ensure(){
  <div id="iw-chat-main">
   <button class="iw-primary" data-new-chat>${icon('plus')}新建聊天</button>
   <div class="iw-label-s">SWITCH · 点击切换聊天</div><div id="iw-mgr-list"></div>
+  <div class="iw-alias-card" id="iw-alias-card">
+   <div class="iw-alias-head"><b>角色备注名</b><small id="iw-alias-hint">仅对当前聊天窗口生效</small></div>
+   <div class="iw-alias-row"><input id="iw-alias-input" type="text" maxlength="40" autocomplete="off" placeholder="输入备注名"><button type="button" class="iw-alias-save" data-alias-save>保存</button><button type="button" class="iw-alias-clear" data-alias-clear aria-label="清除备注">清除</button></div>
+  </div>
   <div class="iw-mask-entry">
    <button type="button" class="iw-mask-entry-copy" data-mask-open aria-label="打开文字打码设置"><span><b>文字打码</b><small>自定义名字与替换内容</small></span></button>
    <div class="iw-mask-entry-actions"><span class="iw-mask-status" id="iw-mask-status">已关闭</span><button class="iw-tgl" id="iw-mask-quick" data-mask-toggle role="switch" aria-label="开关文字打码" aria-checked="false"><i></i></button></div>
@@ -496,7 +500,7 @@ function applyDock(){const bar=$('#'+ROOT);if(!bar)return;const d=dockCfg(),st=b
 function renderSettings(){const s=settings(),t=s.theme;$$('[data-theme]').forEach(b=>b.classList.toggle('active',!s.skin&&b.dataset.theme===t));$$('[data-skin]').forEach(b=>b.classList.toggle('active',b.dataset.skin===s.skin));skinDots();}
 function applyScales(){const s=settings();const h=$('#iw-head'),f=$('.iw-foot');if(h)h.style.zoom=(Number(s.headScale)||1)===1?'':s.headScale;if(f)f.style.zoom=(Number(s.footScale)||1)===1?'':s.footScale;}
 function applyHead(){applyScales();applyHeadTx();applyModBox();const s=settings();const t=$('#iw-head-title'),u=$('#iw-head-sub');if(t)t.textContent=s.headerTitle||'';if(u)u.textContent=s.headerSub||'';applyHeaderAvatar();}
-function updateFoot(){const it=currentItem();const n=$('#iw-now-name');if(n)n.textContent=it?.name||ctx().name2||'未选择角色';const im=$('.iw-now img');if(im){if(it?.avatar){im.src=it.avatar;im.style.display='block';}else im.style.display='none';}}
+function updateFoot(){const it=currentItem();const n=$('#iw-now-name');if(n)n.textContent=(it&&it.type==='char'&&aliasCur())||it?.name||ctx().name2||'未选择角色';const im=$('.iw-now img');if(im){if(it?.avatar){im.src=it.avatar;im.style.display='block';}else im.style.display='none';}}
 /* ---------- blocks ---------- */
 function stackHTML(list,n){return list.slice(0,n).map(x=>`<img src="${esc(x.avatar)}" alt="" onerror="this.style.opacity='.2'">`).join('');}
 /* ---------- v0.5.6 · 文案文字样式 / 图片遮罩 ---------- */
@@ -653,7 +657,7 @@ function chatTimeline(list,item){const cur=currentItem(),isCur=sameItem(cur,item
  const av=item?.avatar?`<img class="iw-tl-av" src="${esc(item.avatar)}" onerror="this.style.opacity='.15'">`:'<span class="iw-tl-av"></span>';
  if(!list)return '<p class="iw-hint">无法直接读取该角色的聊天列表。</p>'+(isCur?'<button class="iw-primary" data-open-native-chats>打开酒馆聊天记录列表</button>':'');
  if(!list.length)return '<p class="iw-hint">这个角色还没有聊天记录。</p>';
- return `<div class="iw-tl2">${list.map(x=>{const t=fmtTime(x.time),name=x.file.replace(/\.jsonl$/,''),now=isCur&&name===chatId;let dn=name.replace(/\s*[-–—_]\s*\d{4}[-.\/]\d{1,2}[-.\/]\d{1,2}.*$/,'').trim();if(!dn||/^\d{4}[-.\/]\d/.test(dn))dn=item.name||name;return `<button class="iw-tl-row${now?' on':''}" data-open-chat="${esc(x.file)}" data-chat-ref="${item.type}:${esc(item.id)}"><span class="iw-tl-time"><b>${t.a}</b><small>${t.b}</small></span><i class="iw-dot"></i>${av}<span class="iw-tl-body"><b><span class="iw-tl-name">${esc(dn)}</span><em class="iw-tag">${now?'Now':(x.count??'Chat')+(x.count!=null?' notes':'')}</em></b><small>${esc(x.mes||'点击切换到这条聊天')}</small></span></button>`;}).join('')}</div>`;}
+ return `<div class="iw-tl2">${list.map(x=>{const t=fmtTime(x.time),name=x.file.replace(/\.jsonl$/,''),now=isCur&&name===chatId;let dn=name.replace(/\s*[-–—_]\s*\d{4}[-.\/]\d{1,2}[-.\/]\d{1,2}.*$/,'').trim();if(!dn||/^\d{4}[-.\/]\d/.test(dn))dn=item.name||name;{const al=item.type==='char'?aliasGet(ctx().characters?.[item.id]?.avatar,name):'';if(al)dn=al;}return `<button class="iw-tl-row${now?' on':''}" data-open-chat="${esc(x.file)}" data-chat-ref="${item.type}:${esc(item.id)}"><span class="iw-tl-time"><b>${t.a}</b><small>${t.b}</small></span><i class="iw-dot"></i>${av}<span class="iw-tl-body"><b><span class="iw-tl-name">${esc(dn)}</span><em class="iw-tag">${now?'Now':(x.count??'Chat')+(x.count!=null?' notes':'')}</em></b><small>${esc(x.mes||'点击切换到这条聊天')}</small></span></button>`;}).join('')}</div>`;}
 async function loadChatsCached(item,force){const key=item.type+':'+item.id;if(!force&&swCache.key===key&&Date.now()-swCache.t<8000)return swCache.list;const list=await loadChats(item);swCache={key,t:Date.now(),list};return list;}
 async function renderSwitcher(force){if(!swOpen||!$('#iw-home-grid .iw-sw-panel'))return;const cur=currentItem();let rec=(settings().recentPeople||[]).slice(0,8);if(cur&&!rec.some(x=>sameItem(x,cur)))rec.unshift(cur);
  if(!swSel||!rec.some(x=>sameItem(x,swSel)))swSel=cur||rec[0]||null;
@@ -754,7 +758,7 @@ function maskSaveFromUI(){
  $$('[data-mask-mode]').forEach(b=>{if(b.classList.contains('on'))c.mode=b.dataset.maskMode;});
  save();maskApply();renderMaskUI();window.toastr?.success?.('名字打码已保存并应用','iwas');
 }
-async function renderMgr(){const box=$('#iw-mgr-list');if(!box)return;renderMaskUI();renderCeUI();maskObserve();maskSchedule();renderManager();const item=currentItem();if(!item){box.innerHTML='<p class="iw-hint">请先打开一个角色。</p>';return;}box.innerHTML='<p class="iw-hint">读取聊天列表…</p>';const chats=await loadChats(item);box.innerHTML=chatTimeline(chats,item);}
+async function renderMgr(){const box=$('#iw-mgr-list');if(!box)return;aliasRenderUI();renderMaskUI();renderCeUI();maskObserve();maskSchedule();renderManager();const item=currentItem();if(!item){box.innerHTML='<p class="iw-hint">请先打开一个角色。</p>';return;}box.innerHTML='<p class="iw-hint">读取聊天列表…</p>';const chats=await loadChats(item);box.innerHTML=chatTimeline(chats,item);}
 function rememberCurrent(){const s=settings();const item=currentItem();if(item){s.recentPeople=(s.recentPeople||[]).filter(x=>!(x.type===item.type&&String(x.id)===String(item.id)));s.recentPeople.unshift(item);s.recentPeople=s.recentPeople.slice(0,12);save();}updateFoot();renderHome();}
 function clickNativeCharacter(type,id){const selectors=type==='group'?[`#group_list [data-group-id="${CSS.escape(String(id))}"]`,`#group_list .group_select[data-id="${CSS.escape(String(id))}"]`]:[`#rm_print [data-chid="${CSS.escape(String(id))}"]`,`#rm_print .character_select[data-chid="${CSS.escape(String(id))}"]`,`#character-list [data-chid="${CSS.escape(String(id))}"]`];for(const sel of selectors){const el=$(sel);if(el){el.click();return true;}}const opener=$('#rm_button');if(opener)opener.click();window.toastr?.info?.('已打开酒馆角色列表，请在原生列表中选择角色。','iwas');return false;}
 function renderManager(){const el=$('#iw-message-count');if(el)el.textContent=String(currentChat().length);}
@@ -1814,17 +1818,17 @@ const CE_CSS=`
 .cce-btn{position:absolute;right:0;top:0;width:44px;height:100%;z-index:5;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cce-btn::after{content:'';width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--cce-fg,var(--SmartThemeBodyColor,#888)) 42%,transparent);transition:all .2s;pointer-events:none}
 .cce-btn.open::after{background:var(--cce-accent,var(--SmartThemeQuoteColor,currentColor));box-shadow:0 0 0 3px color-mix(in srgb,var(--cce-accent,var(--SmartThemeQuoteColor,currentColor)) 25%,transparent)}
-.cce-panel{display:block!important;box-sizing:border-box;flex:0 0 calc(100% - 28px)!important;max-width:calc(100% - 28px)!important;grid-column:1 / -1;align-self:flex-start!important;height:auto;min-height:0!important;overflow:visible!important;margin:0 8px 8px 20px;padding:4px 0 4px 18px;color:var(--SmartThemeBodyColor,inherit)}
+.cce-panel{display:block!important;box-sizing:border-box;flex:0 0 calc(100% - 28px)!important;max-width:calc(100% - 28px)!important;width:calc(100% - 28px);grid-column:1 / -1;align-self:flex-start!important;flex-shrink:0!important;height:auto;min-height:0!important;max-height:none!important;overflow:visible!important;position:relative;margin:0 8px 8px 20px;padding:4px 0 4px 18px;color:var(--SmartThemeBodyColor,inherit)}
 .cce-inner{display:block!important}
-.cce-row{position:relative;display:block!important;box-sizing:border-box;width:100%;min-height:42px;padding:6px 4px 6px 42px;cursor:pointer;border-radius:8px;color:var(--cce-fg,var(--SmartThemeBodyColor,inherit))}
+.cce-row{position:relative;display:block!important;box-sizing:border-box;width:100%;height:auto!important;min-height:46px;flex:none!important;margin:0!important;padding:6px 4px 6px 42px;cursor:pointer;border-radius:8px;color:var(--cce-fg,var(--SmartThemeBodyColor,inherit))}
 .cce-row:hover,.cce-row:active{background:color-mix(in srgb,var(--cce-accent,var(--SmartThemeQuoteColor,#888)) 16%,transparent)}
 .cce-row::before{content:'';position:absolute;left:-23px;top:50%;transform:translateY(-50%);width:8px;height:8px;border-radius:50%;background:var(--cce-accent,var(--SmartThemeQuoteColor,#888));z-index:1}
 .cce-row:not(:last-child)::after{content:'';position:absolute;left:-20px;top:50%;height:100%;width:2px;background:color-mix(in srgb,var(--cce-accent,var(--SmartThemeQuoteColor,#888)) 38%,transparent)}
 .cce-row img{position:absolute;left:4px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1.5px var(--cce-line,var(--SmartThemeBorderColor,transparent))}
-.cce-top{display:block;white-space:nowrap;overflow:hidden;line-height:1.6}
-.cce-time{float:right;color:color-mix(in srgb,var(--cce-fg,var(--SmartThemeBodyColor,#888)) 55%,transparent);font-size:.7em;line-height:2.2}
-.cce-name{display:inline-block;vertical-align:middle;max-width:55%;font-weight:700;font-size:.9em;overflow:hidden;text-overflow:ellipsis}
-.cce-badge{display:inline-block;vertical-align:middle;margin-left:6px;background:color-mix(in srgb,var(--cce-accent,var(--SmartThemeQuoteColor,#888)) 24%,transparent)!important;color:var(--cce-fg,var(--SmartThemeBodyColor,inherit))!important;border-radius:999px;padding:0 8px;font-size:.72em;line-height:1.7;opacity:1!important}
+.cce-top{display:flex!important;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;line-height:1.6}
+.cce-time{flex:none;margin-left:auto;padding-left:6px;color:color-mix(in srgb,var(--cce-fg,var(--SmartThemeBodyColor,#888)) 55%,transparent);font-size:.7em;line-height:1.6;white-space:nowrap}
+.cce-name{display:block;flex:0 1 auto;min-width:0;font-weight:700;font-size:.9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cce-badge{display:block;flex:none;margin-left:0;white-space:nowrap;background:color-mix(in srgb,var(--cce-accent,var(--SmartThemeQuoteColor,#888)) 24%,transparent)!important;color:var(--cce-fg,var(--SmartThemeBodyColor,inherit))!important;border-radius:999px;padding:0 8px;font-size:.72em;line-height:1.7;opacity:1!important}
 .cce-prev{display:block;color:color-mix(in srgb,var(--cce-fg,var(--SmartThemeBodyColor,#888)) 62%,transparent);font-size:.78em;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cce-tip{padding:10px 6px;color:color-mix(in srgb,var(--cce-fg,var(--SmartThemeBodyColor,#888)) 60%,transparent)}
 `;
@@ -1842,8 +1846,12 @@ function ceFindChar(entity){
  if(i>=0)return{chid:String(i),ch:chars[i]};
  return null;}
 /* 聊天文件名不是默认格式「角色名 - 日期@时分秒」，就当作备注显示 */
-function ceTitle(ch,file){const s=ceStrip(file);return /^.+ - \d{4}-\d{1,2}-\d{1,2}@\d+h\d+m\d+s(\d+ms)?$/.test(s)?ch.name:s;}
-function ceTime(t){const d=new Date(t);if(isNaN(d))return String(t||'');const p=n=>String(n).padStart(2,'0');return`${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;}
+function ceTitle(ch,file){const s=ceStrip(file);const al=aliasGet(ch.avatar,s);if(al)return al;return /^(.+ - )?\d{4}-\d{1,2}-\d{1,2}\s*@\s*\d+h\s*\d+m\s*\d+s(\s*\d+ms)?$/.test(s)?ch.name:s;}
+function ceTime(t){let d=new Date(t);const p=n=>String(n).padStart(2,'0');
+ if(isNaN(d)&&typeof t==='string'){/* 兼容 "December 28, 2025 1:55am" 这类英文日期 */const m=t.match(/([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})\s+(\d{1,2}):(\d{2})\s*([ap]m)?/i);if(m){const mon=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[1].slice(0,3).toLowerCase());if(mon>=0){let h=+m[4];const ap=(m[6]||'').toLowerCase();if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0;d=new Date(+m[3],mon,+m[2],h,+m[5]);}}}
+ if(isNaN(d))return String(t||'').slice(0,16);
+ const yr=d.getFullYear()!==new Date().getFullYear()?String(d.getFullYear()).slice(2)+'-':'';
+ return`${yr}${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;}
 async function ceFetchChats(ch){
  const c=ctx();
  const headers=typeof c.getRequestHeaders==='function'?c.getRequestHeaders():{'Content-Type':'application/json'};
@@ -1875,8 +1883,10 @@ async function ceTogglePanel(entity,btn){
  const panel=document.createElement('div');panel.className='cce-panel';
  const inner=document.createElement('div');inner.className='cce-inner';panel.append(inner);
  /* 用内容实际高度定高，避免被外层列表布局撑出空白 */
- const fit=()=>{const h=inner.offsetHeight+8;panel.style.setProperty('height',h+'px','important');panel.style.setProperty('max-height',h+'px','important');};
- new ResizeObserver(fit).observe(inner);
+ const fit=()=>{if(!panel.isConnected)return;const last=inner.lastElementChild;const need=Math.max(inner.scrollHeight||0,inner.getBoundingClientRect().height||0,last?(last.offsetTop+last.offsetHeight):0);if(need<2)return;const h=Math.ceil(need)+10;panel.style.setProperty('height',h+'px','important');panel.style.setProperty('min-height',h+'px','important');panel.style.setProperty('max-height','none','important');};
+ try{const ro=new ResizeObserver(fit);ro.observe(inner);ro.observe(panel);}catch(_){}
+ [80,300,900,2000].forEach(ms=>setTimeout(fit,ms));window.addEventListener('resize',fit);try{document.fonts?.ready?.then(fit);}catch(_){}
+ inner.addEventListener('load',fit,true);panel._cceFit=fit;
  inner.innerHTML='<div class="cce-tip">加载中…</div>';
  entity.after(panel);btn.classList.add('open');
  try{
@@ -1886,7 +1896,7 @@ async function ceTogglePanel(entity,btn){
   const chats=await ceFetchChats(ch);
   if(!chats.length){inner.innerHTML='<div class="cce-tip">这个角色还没有聊天记录</div>';return;}
   const av=`/thumbnail?type=avatar&file=${encodeURIComponent(ch.avatar)}`;
-  inner.innerHTML=chats.map(it=>`<div class="cce-row" data-file="${esc(it.file_name)}"><img src="${av}" loading="lazy"><div class="cce-top"><span class="cce-time">${esc(ceTime(it.last_mes))}</span><span class="cce-name">${esc(ceTitle(ch,it.file_name))}</span><span class="cce-badge">${it.chat_items??0} 楼</span></div><div class="cce-prev">${esc(String(it.mes||'').replace(/\s+/g,' ').slice(0,60))}</div></div>`).join('');
+  inner.innerHTML=chats.map(it=>`<div class="cce-row" data-file="${esc(it.file_name)}"><img src="${av}" loading="lazy"><div class="cce-top"><span class="cce-name">${esc(ceTitle(ch,it.file_name))}</span><span class="cce-badge">${it.chat_items??0} 楼</span><span class="cce-time">${esc(ceTime(it.last_mes))}</span></div><div class="cce-prev">${esc(String(it.mes||'').replace(/\s+/g,' ').slice(0,60))}</div></div>`).join('');
   panel.querySelectorAll('.cce-row').forEach(row=>row.addEventListener('click',e=>{e.stopPropagation();ceOpenChat(chid,row.dataset.file,row);}));
  }catch(e){console.error('[iwas] 角色聊天展开',e);inner.innerHTML=`<div class="cce-tip">加载失败：${esc(e.message)}</div>`;}}
 function ceOnClick(e){
@@ -1915,6 +1925,58 @@ function renderCeUI(){
  const on=!!ceCfg().enabled,q=$('#iw-ce-quick');
  if(q){q.classList.toggle('on',on);q.setAttribute('aria-checked',on);}
  const st=$('#iw-ce-status');if(st)st.textContent=on?'已开启':'已关闭';}
+/* ===== 聊天备注名：每个聊天窗口单独设置，互不影响 ===== */
+function aliasMap(){const s=settings();if(!s.chatAlias||typeof s.chatAlias!=='object')s.chatAlias={};return s.chatAlias;}
+function aliasKey(avatar,chat){return avatar&&chat?String(avatar)+'|'+String(chat).replace(/\.jsonl$/i,''):'';}
+function aliasGet(avatar,chat){const k=aliasKey(avatar,chat);return k?String(aliasMap()[k]||''):'';}
+function aliasCurChar(){const c=ctx();if(c.groupId)return null;return c.characters?.[c.characterId]||null;}
+function aliasCurKey(){const c=ctx(),ch=aliasCurChar();return ch?aliasKey(ch.avatar,c.chatId):'';}
+function aliasCur(){const k=aliasCurKey();return k?String(aliasMap()[k]||''):'';}
+function aliasNameText(n){let t='';n.childNodes.forEach(x=>{t+=(x.nodeType===1&&x.classList?.contains('iw-mask-node'))?(x.dataset.original||x.textContent):x.textContent;});return t;}
+function aliasApply(){
+ const root=$('#chat');if(!root)return;
+ const ch=aliasCurChar(),al=ch?aliasCur():'',base=ch?.name||ctx().name2||'';
+ $$('.mes',root).forEach(m=>{
+  if(m.getAttribute('is_user')==='true'||m.getAttribute('is_system')==='true')return;
+  const n=m.querySelector('.name_text');if(!n)return;
+  const orig=m.getAttribute('ch_name')||base;
+  if(al&&(n.dataset.iwAlias||!orig||orig===base)){
+   if(aliasNameText(n)!==al){n.textContent=al;}
+   n.dataset.iwAlias='1';
+  }else if(n.dataset.iwAlias){
+   delete n.dataset.iwAlias;if(aliasNameText(n)!==orig)n.textContent=orig;
+  }});
+ if(typeof maskSchedule==='function'&&maskCfg().enabled)maskSchedule();}
+let aliasTimer=0,aliasObs=null,aliasBound=false;
+function aliasSchedule(){clearTimeout(aliasTimer);aliasTimer=setTimeout(()=>{try{aliasApply();}catch(e){console.warn('[iwas] alias apply',e);}},120);}
+function aliasRenderUI(){
+ const inp=$('#iw-alias-input'),hint=$('#iw-alias-hint'),card=$('#iw-alias-card');if(!inp)return;
+ const ch=aliasCurChar(),c=ctx(),k=aliasCurKey();
+ const ok=!!k;card?.classList.toggle('off',!ok);inp.disabled=!ok;
+ inp.placeholder=ok?`当前角色：${ch.name}`:'请先打开一个角色聊天';
+ if(document.activeElement!==inp)inp.value=ok?aliasCur():'';
+ if(hint)hint.textContent=ok?'仅对当前聊天窗口生效，切换到其他聊天不会自动应用':(c.groupId?'群聊暂不支持备注名':'未打开聊天');}
+function aliasSave(v){
+ const k=aliasCurKey();if(!k){window.toastr?.warning?.('请先打开一个角色聊天','iwas');return;}
+ const m=aliasMap();v=String(v||'').trim().slice(0,40);
+ if(v)m[k]=v;else delete m[k];
+ const ks=Object.keys(m);if(ks.length>2000)ks.slice(0,ks.length-2000).forEach(x=>delete m[x]);
+ save();aliasApply();aliasRenderUI();try{updateFoot();}catch(_){}
+ try{swCache={key:'',t:0,list:null};}catch(_){}
+ try{renderMgr();}catch(_){}try{if(typeof renderSwitcher==='function')renderSwitcher(true);}catch(_){}
+ $$('.cce-btn.open').forEach(b=>{const en=b.closest('.character_select');if(en){b.classList.remove('open');en.nextElementSibling?.classList?.contains('cce-panel')&&en.nextElementSibling.remove();}});
+ window.toastr?.success?.(v?'备注名已保存（仅当前聊天窗口）':'已清除备注名','iwas');}
+function aliasStart(){
+ if(aliasBound)return;aliasBound=true;
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('[data-alias-save]')){e.preventDefault();aliasSave($('#iw-alias-input')?.value);return;}
+  if(e.target.closest?.('[data-alias-clear]')){e.preventDefault();const i=$('#iw-alias-input');if(i)i.value='';aliasSave('');}});
+ document.addEventListener('keydown',e=>{if(e.target?.id==='iw-alias-input'&&e.key==='Enter'){e.preventDefault();aliasSave(e.target.value);}});
+ const c=ctx(),ev=c.event_types||c.eventTypes;
+ if(c.eventSource&&ev)['CHAT_CHANGED','MESSAGE_RECEIVED','MESSAGE_SENT','MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED','CHARACTER_MESSAGE_RENDERED','USER_MESSAGE_RENDERED','APP_READY'].forEach(k=>{if(ev[k])c.eventSource.on(ev[k],()=>{aliasSchedule();if(k==='CHAT_CHANGED'){setTimeout(aliasRenderUI,200);setTimeout(()=>{try{updateFoot();}catch(_){}},250);}});});
+ const hook=()=>{const chat=$('#chat');if(!chat)return false;aliasObs?.disconnect();aliasObs=new MutationObserver(aliasSchedule);aliasObs.observe(chat,{childList:true,subtree:true});return true;};
+ if(!hook()){let n=0;const t=setInterval(()=>{if(hook()||++n>20)clearInterval(t);},1000);}
+ aliasSchedule();aliasRenderUI();try{updateFoot();}catch(_){}}
 function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();try{applyBodyFont();}catch(e){console.warn('[iwas] body font',e);}skinLoadCache();injectSkinCss();patchCss();initMusic();kaBoot();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyUiColors();applyCss(settings().customCss);renderWidgetStyle();startFit();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
  reapplyLook();watchLook();[1200,3500,8000].forEach(ms=>setTimeout(()=>{reapplyLook();applyUiColors();applyAvatars();},ms));
  const c=ctx();const ev=c.event_types||c.eventTypes;
@@ -1923,7 +1985,7 @@ function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();
  if(observer)observer.disconnect();
  const chat=$('#chat');
  if(chat){let t=null;observer=new MutationObserver(()=>{if(t)clearTimeout(t);t=setTimeout(()=>{if(!chat.isConnected)return;observer.disconnect();try{applyAvatars();applyQuoteToMessages();fontFrames();}catch(error){console.warn('[iwas] chat decoration skipped',error);}finally{if(chat.isConnected)observer.observe(chat,{childList:true,subtree:true});}},450);});observer.observe(chat,{childList:true,subtree:true});}
- maskObserve();maskSchedule();ceSync();renderCeUI();console.log('[iwas] v0.6.25 loaded');
+ maskObserve();maskSchedule();ceSync();renderCeUI();try{aliasStart();}catch(e){console.warn('[iwas] alias',e);}console.log('[iwas] v0.6.37 loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
