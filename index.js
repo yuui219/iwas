@@ -27,7 +27,7 @@ function defaultLayout(){return [
  {id:'widget',type:'widget',title:'WIDGET',size:'full'}
 ];}
 const defaults={headerAvatar:'',headerTitle:'𝗹𝗼𝘃𝗲 𝘂 - ⩊ - 𝗮𝗻𝘆𝘂𝗲',headerSub:'★ :☆あぃしてる :★',recentPeople:[],avatarProfiles:[{name:'默认',char:'',user:''}],activeAvatar:0,avatarMirror:{},lookT:0,quote:{mode:'three',colors:['#d58ca7','#a58acb','#83a9c5'],keepDeco:true,enabled:false,fontFamily:'',fontSize:null,fontWeight:null,letterSpacing:null,lineHeight:null,fontEnabled:false},
- fontLibrary:{fonts:[],urls:[],files:{}},cssProfiles:[],activeCss:0,customCss:'',uiColor:{light:{},dark:{}},uiColorProfiles:[],widgetText:'',widgetCss:'',theme:'light',skin:'',skinBackup:null,skinPal:{},layoutSlots:[],layoutPrev:null,headScale:1,footScale:1,quoteProfiles:[],quoteMirror:{},keepAlive:{enabled:false,action:'notice',notify:true,useEl:false,graceSec:25,fixKb:true},hideOpen:{wand:false,opt:false},dock:{placeholder:'搜索正文聊天记录…',iconL:'sparkle',iconR:'chatheart',imgL:'',imgR:'',h:38,w:100,mt:0,mb:0,r:0,followTheme:true,followPanels:false},dockFit:{auto:true,extra:0,sel:''},widgetProfiles:[],hide:{wandBtn:false,optBtn:false,wand:[],opt:[]},music:{queue:[],idx:0,mode:0,src:'netease-gd',lists:[],active:'',api:''},nameMask:{enabled:false,names:[],mode:'text',replacement:'♡',image:'',width:48},activeLayoutId:''};
+ fontLibrary:{fonts:[],urls:[],files:{}},cssProfiles:[],activeCss:0,customCss:'',uiColor:{light:{},dark:{}},uiColorProfiles:[],widgetText:'',widgetCss:'',theme:'light',skin:'',skinBackup:null,skinPal:{},layoutSlots:[],layoutPrev:null,headScale:1,footScale:1,quoteProfiles:[],quoteMirror:{},keepAlive:{enabled:false,action:'notice',notify:true,useEl:false,graceSec:25,fixKb:true,sound:'off',blockSound:false},hideOpen:{wand:false,opt:false},dock:{placeholder:'搜索正文聊天记录…',iconL:'sparkle',iconR:'chatheart',imgL:'',imgR:'',h:38,w:100,mt:0,mb:0,r:0,followTheme:true,followPanels:false},dockFit:{auto:true,extra:0,sel:''},widgetProfiles:[],hide:{wandBtn:false,optBtn:false,wand:[],opt:[]},music:{queue:[],idx:0,mode:0,src:'netease-gd',lists:[],active:'',api:''},nameMask:{enabled:false,names:[],mode:'text',replacement:'♡',image:'',width:48},activeLayoutId:''};
 const CK_KEY='iwas_music_cookie';
 const ckLoad=()=>{try{return localStorage.getItem(CK_KEY)||'';}catch(e){return'';}};
 const ckSave=v=>{try{v=String(v||'').trim();if(v)localStorage.setItem(CK_KEY,v);else localStorage.removeItem(CK_KEY);}catch(e){}};
@@ -52,7 +52,7 @@ function settings(){const c=ctx();c.extensionSettings ||= {};c.extensionSettings
  if(!Array.isArray(s.fontLibrary.urls))s.fontLibrary.urls=[];if(typeof s.fontLibrary.css!=='string')s.fontLibrary.css='';if(!s.fontLibrary.files||typeof s.fontLibrary.files!=='object')s.fontLibrary.files={};
  if(!Array.isArray(s.widgetProfiles))s.widgetProfiles=[];if(!s.dockFit||typeof s.dockFit!=='object')s.dockFit=structuredClone(defaults.dockFit);if(typeof s.dockFit.extra!=='number')s.dockFit.extra=0;if(typeof s.dockFit.sel!=='string')s.dockFit.sel='';if(!s.hide||typeof s.hide!=='object')s.hide=structuredClone(defaults.hide);for(const k of ['wand','opt'])if(!Array.isArray(s.hide[k]))s.hide[k]=[];
  if(!s.quoteMirror||typeof s.quoteMirror!=='object'||Array.isArray(s.quoteMirror))s.quoteMirror={};if(!s.hideOpen||typeof s.hideOpen!=='object')s.hideOpen={wand:false,opt:false};
- if(!s.keepAlive||typeof s.keepAlive!=='object')s.keepAlive=structuredClone(defaults.keepAlive);const ka=s.keepAlive;if(typeof ka.enabled!=='boolean')ka.enabled=false;if(!['notice','stop','retry'].includes(ka.action))ka.action='notice';ka.useEl=ka.useEl===true;ka.fixKb=ka.fixKb!==false;ka.notify=ka.notify!==false;ka.graceSec=Math.min(120,Math.max(10,Number(ka.graceSec)||25));
+ if(!s.keepAlive||typeof s.keepAlive!=='object')s.keepAlive=structuredClone(defaults.keepAlive);const ka=s.keepAlive;if(typeof ka.enabled!=='boolean')ka.enabled=false;if(!['notice','stop','retry'].includes(ka.action))ka.action='notice';ka.useEl=ka.useEl===true;if(!['off','gen','always'].includes(ka.sound))ka.sound='off';ka.blockSound=ka.blockSound===true;ka.fixKb=ka.fixKb!==false;ka.notify=ka.notify!==false;ka.graceSec=Math.min(120,Math.max(10,Number(ka.graceSec)||25));
  const mm=s.music;musicNorm(mm);if(!Array.isArray(mm.queue))mm.queue=[];if(!(mm.idx>=0&&mm.idx<mm.queue.length))mm.idx=0;if(![0,1,2,3].includes(mm.mode))mm.mode=0;if(!mm.src)mm.src='netease-gd';
  return s;}
 function save(){try{ctx().saveSettingsDebounced?.();}catch(e){console.warn('[iwas] save settings',e);}}
@@ -177,14 +177,19 @@ function ensure(){
    <div class="iw-label-s" style="margin-top:26px">WIDGET ARCHIVE · 小组件存档</div><div class="iw-row"><input id="iw-wg-name" placeholder="存档名称"><button data-wga="save">保存当前</button></div><div id="iw-wg-list"></div><p class="iw-hint">点存档名称可载入到上面的编辑框；同名保存会覆盖。</p>
    <div class="iw-label-s" style="margin-top:26px">EXPORT / IMPORT · 导出导入</div><div class="iw-seg"><button data-wga="exportAll">${icon('export')}导出全部存档</button><button data-wga="exportCur">${icon('export')}导出当前内容</button></div><button class="iw-slot-btn" data-wga="copyAll">复制全部存档代码</button><button class="iw-slot-btn" data-wga="importFile">${icon('import')}从文件导入</button><label class="iw-label">或粘贴导出的代码</label><textarea id="iw-wg-paste" spellcheck="false" placeholder="把导出的 JSON 粘贴到这里…"></textarea><button class="iw-primary" data-wga="importPaste">导入粘贴的代码</button><p class="iw-hint">导入的小组件会作为新存档加入，不会覆盖已有存档。</p></section>
   <section class="iw-view" data-view="hide" hidden>${sub('', '隐藏菜单按钮','settings')}<p class="iw-hint">打开开关＝隐藏该按钮，关闭＝显示。设置对所有聊天通用，随时可以回来改。</p><div id="iw-hide-body"></div></section>
-  <section class="iw-view" data-view="keepalive" hidden>${sub('', '保活','settings')}<p class="iw-hint">手机切到后台时，酒馆页面容易被系统冻结，正在生成的回复就卡住不动。打开后会用静音音频、存活信号和占位锁尽量保持页面活着；回到前台发现生成卡住时，按下面的方式处理，并记录从发送到出字的时间线。</p>
+  <section class="iw-view" data-view="keepalive" hidden>${sub('', '保活','settings')}<p class="iw-hint">手机切到后台时，酒馆页面容易被系统冻结，正在生成的回复就卡住不动。打开后会尽量保持页面活着（默认不占用声音，可在下面改）；回到前台发现生成卡住时，按下面的方式处理，并记录从发送到出字的时间线。</p>
    <div class="iw-hide-list">
     <div class="iw-hide-row"><span><b>保活开关</b><small id="iw-ka-sub">已关闭</small></span><div class="iw-tgl" id="iw-ka-on" role="switch" aria-checked="false" tabindex="0" data-ka="toggle"><i></i></div></div>
-    <div class="iw-hide-row"><span><b>隐藏播放器</b><small>额外循环播放一段静音音频，后台更不容易被冻结；可能占用系统的媒体控制</small></span><div class="iw-tgl" id="iw-ka-el" role="switch" aria-checked="false" tabindex="0" data-ka="useel"><i></i></div></div>
+    <div class="iw-hide-row"><span><b>隐藏播放器</b><small>额外循环播放一段静音音频，后台更不容易被冻结；可能占用系统的媒体控制。「不用声音」时不生效</small></span><div class="iw-tgl" id="iw-ka-el" role="switch" aria-checked="false" tabindex="0" data-ka="useel"><i></i></div></div>
     <div class="iw-hide-row"><span><b>提示弹窗</b><small>判定卡住、或后台期间生成结束时，是否弹出提示；关闭后只记日志，不打扰</small></span><div class="iw-tgl" id="iw-ka-nt" role="switch" aria-checked="true" tabindex="0" data-ka="notify"><i></i></div></div>
     <div class="iw-hide-row"><span><b>等待时长</b><small>回到前台后，多久没有新内容才算卡住</small></span><div class="iw-ka-step"><button data-ka="g-" aria-label="减少">−</button><b id="iw-ka-g">25 秒</b><button data-ka="g+" aria-label="增加">+</button></div></div>
     <div class="iw-hide-row"><span><b>修复输入栏键盘</b><small>点输入栏、键盘弹出期间，暂停 iwas 自己的后台排版计算（减少卡顿），并在键盘收起后把页面位置复位（消除键盘下方的空白）。不依赖上面的保活开关</small></span><div class="iw-tgl" id="iw-ka-kb" role="switch" aria-checked="true" tabindex="0" data-ka="fixkb"><i></i></div></div>
    </div>
+   <div class="iw-label-s" style="margin-top:26px">SOUND · 保活声音</div>
+   <div class="iw-seg"><button id="iw-ka-s-off" data-ka="snd:off">不用声音</button><button id="iw-ka-s-gen" data-ka="snd:gen">仅生成时</button><button id="iw-ka-s-always" data-ka="snd:always">一直播放</button></div>
+   <p class="iw-hint">「不用声音」不会打扰视频，但切后台时页面更容易被冻结。另外两项保活更稳，可能让别的 App 声音变小或变闷。</p>
+   <div class="iw-hide-list"><div class="iw-hide-row"><span><b>拦截其他声音</b><small>把别的脚本 / 插件的声音静音（提示音、朗读也会没声），iwas 音乐播放器不受影响。不依赖保活开关</small></span><div class="iw-tgl" id="iw-ka-blk" role="switch" aria-checked="false" tabindex="0" data-ka="block"><i></i></div></div></div>
+   <div class="iw-seg"><button data-ka="sndcheck">查一下现在谁在出声</button></div>
    <div class="iw-label-s" style="margin-top:26px">ACTION · 卡住以后怎么办</div>
    <div class="iw-seg"><button id="iw-ka-a-notice" data-ka="act:notice">提示</button><button id="iw-ka-a-stop" data-ka="act:stop">自动停止</button><button id="iw-ka-a-retry" data-ka="act:retry">重新生成</button></div>
    <p class="iw-hint" id="iw-ka-desc"></p>
@@ -210,7 +215,7 @@ function ensure(){
    <button type="button" class="iw-mask-entry-copy" data-mask-open aria-label="打开文字打码设置"><span><b>文字打码</b><small>自定义名字与替换内容</small></span></button>
    <div class="iw-mask-entry-actions"><span class="iw-mask-status" id="iw-mask-status">已关闭</span><button class="iw-tgl" id="iw-mask-quick" data-mask-toggle role="switch" aria-label="开关文字打码" aria-checked="false"><i></i></button></div>
   </div>
-  <div class="iw-stat"><span>当前聊天消息</span><b id="iw-message-count">0</b></div><div class="iw-stat iw-ce-row"><span>角色聊天展开</span><button class="iw-tgl" id="iw-ce-quick" data-ce-toggle role="switch" aria-label="开关角色聊天展开" aria-checked="true"><i></i></button></div><div class="iw-ce-actions"><button class="iw-manager-action" data-manager="top">回到顶部</button><button class="iw-manager-action" data-manager="refresh">刷新列表</button></div>
+  <div class="iw-stat"><span>当前聊天消息</span><b id="iw-message-count">0</b></div><div class="iw-stat iw-ce-row"><span>角色聊天展开</span><button class="iw-tgl" id="iw-ce-quick" data-ce-toggle role="switch" aria-label="开关角色聊天展开" aria-checked="true"><i></i></button></div><div class="iw-ce-actions"><button class="iw-manager-action" data-manager="top">回到顶部</button><button class="iw-manager-action" data-manager="bottom">回到底部</button><button class="iw-manager-action" data-manager="refresh">刷新列表</button></div>
  </div>
  <div id="iw-mask-page" hidden>
   <div class="iw-subhead"><button data-mask-back aria-label="返回">${icon('chev')}</button><b>文字打码</b></div>
@@ -796,7 +801,7 @@ function fontFiles(){const lib=qFontLibrary();lib.files ||= {};return lib.files;
 function loadFontRuntime(name){if(!name)return Promise.resolve();if(fontMem.has(name))return Promise.resolve();if(fontLoading[name])return fontLoading[name];fontLoading[name]=(async()=>{let ok=false;try{await fontReady;let buf=await fontIdb('readonly',st=>st.get(name)),from='idb';if(!buf){const d=fontFiles()[name];if(d){buf=dataUrlBuf(d);from='legacy';}}if(!buf){const rm=qFontLibrary().remote?.[name];if(rm&&rm.path){buf=await fontRemoteLoad(rm.path);if(buf)from='remote';}}if(buf){fontBuf.set(name,buf);const face=new FontFace(qFontName(name),buf);await face.load();document.fonts.add(face);fontMem.set(name,face);ok=true;setTimeout(fontFrames,0);updateBodyFontPreview();updateQFontPreview();if(from==='remote'){fontIdb('readwrite',st=>st.put(buf,name)).then(r=>{if(r!==undefined)fontKeys.add(name);});}else if(!(qFontLibrary().remote&&qFontLibrary().remote[name])&&!fontBackupTried.has(name)){fontBackupTried.add(name);fontRemoteSave(name,buf,fontSniff(buf)).then(r=>{if(r)save();});}}}catch(e){console.warn('[iwas] font load',name,e);}finally{delete fontLoading[name];}if(!ok){const n=fontTry[name]=(fontTry[name]||0)+1;if(n<=5&&(fontHas(name)||fontDbFailed||fontTry[name]<=2))setTimeout(()=>loadFontRuntime(name),Math.min(9000,1500*n));}})();return fontLoading[name];}
 function bodyFontCfg(){const s=settings();if(!s.bodyFont||typeof s.bodyFont!=='object')s.bodyFont={family:'',globalFontSize:null,chatFontSize:null,fontWeight:null,letterSpacing:null,lineHeight:null,globalFontColor:'',savedColors:[]};if(!Array.isArray(s.bodyFont.savedColors))s.bodyFont.savedColors=[];return s.bodyFont;}
 function bodyFontInstall(){$('#iwas-body-font-imports')?.remove();}/* 已移除「导入字体 CSS」：不再加载外链 @import */
-function applyBodyFont(){const f=bodyFontCfg();bodyFontInstall();if(f.family)loadFontRuntime(f.family);const rules=[];if(f.family)rules.push(`font-family:"${qFontName(f.family)}",sans-serif!important`);if(f.fontWeight!=null)rules.push(`font-weight:${Number(f.fontWeight)}!important`);const chat=[];if(f.chatFontSize!=null)chat.push(`font-size:${Number(f.chatFontSize)}px!important`);if(f.letterSpacing!=null)chat.push(`letter-spacing:${Number(f.letterSpacing)}px!important`);if(f.lineHeight!=null)chat.push(`line-height:${Number(f.lineHeight)}!important`);let css='';if(rules.length)css+=`body,.mes_text,#chat,.message,#send_textarea{${rules.join(';')}}`;if(f.family){const ff=`font-family:"${qFontName(f.family)}",sans-serif!important`;css+=`#send_form :not([class*="fa-"]):not(svg):not(path),#qr--bar :not([class*="fa-"]),.qr--button,.qr--button *,#extensionsMenu :not([class*="fa-"]),#options :not([class*="fa-"]),.options-content,.options-content *:not([class*="fa-"]),.list-group-item:not([class*="fa-"]),.popup :not([class*="fa-"]),.menu_button:not([class*="fa-"]),button:not([class*="fa-"]):not(.iw-step),select,input,textarea{${ff}}#chat .mes_text :not([class*="fa-"]):not(pre):not(code):not(pre *):not(code *):not(svg):not(svg *){${ff}}${[`:root{--mainFontFamily:"${qFontName(f.family)}",sans-serif!important}`,['#left-nav-panel','#right-nav-panel','#top-settings-holder','.drawer-content','.popup','.select2-container','.select2-dropdown','.ui-widget','.ui-menu','#completion_prompt_manager','#character_popup','#world_popup'].map(r=>`${r} :not([class*="fa-"]):not(i):not(svg):not(svg *):not(pre):not(code)`).join(',')+`{${ff}}`].join('')}`;}if(f.globalFontColor)css+=`:root{--SmartThemeBodyColor:${f.globalFontColor}!important}body,.mes_text,.mes_text p,.mes_text span:not([class*="fa-"]),.mes_text div,.mes_text b,.mes_text strong,.ch_name,.mes_timer,#send_textarea,.drawer-content label,.drawer-content span:not([class*="fa-"]),#extensions_menu,#extensions_menu .list-group-item,#extensions_menu span,#extensions_menu i,#extensionsMenuButton,.menu_button,.interactable{color:${f.globalFontColor}!important}`;if(f.globalFontSize!=null)css+=`body :not(.mes_text):not(.mes_text *){font-size:${Number(f.globalFontSize)}px!important}`;if(chat.length)css+=`#chat .mes .mes_text,#chat .mes .mes_text p,#chat .mes .mes_text span{${chat.join(';')}}`;let st=$('#iwas-body-font-style');if(!st){st=document.createElement('style');st.id='iwas-body-font-style';document.head.append(st);}if(st.textContent!==css)st.textContent=css;updateBodyFontPreview();fontFrames();}
+function applyBodyFont(){const f=bodyFontCfg();bodyFontInstall();if(f.family)loadFontRuntime(f.family);const rules=[];if(f.family)rules.push(`font-family:"${qFontName(f.family)}",sans-serif!important`);if(f.fontWeight!=null)rules.push(`font-weight:${Number(f.fontWeight)}!important`);const chat=[];if(f.chatFontSize!=null)chat.push(`font-size:${Number(f.chatFontSize)}px!important`);if(f.letterSpacing!=null)chat.push(`letter-spacing:${Number(f.letterSpacing)}px!important`);if(f.lineHeight!=null)chat.push(`line-height:${Number(f.lineHeight)}!important`);let css='';if(rules.length)css+=`body,.mes_text,#chat,.message,#send_textarea{${rules.join(';')}}`;if(f.family){const ff=`font-family:"${qFontName(f.family)}",sans-serif!important`;css+=`#send_form :not([class*="fa-"]):not(svg):not(path),#qr--bar :not([class*="fa-"]),.qr--button,.qr--button *,#extensionsMenu :not([class*="fa-"]),#options :not([class*="fa-"]),.options-content,.options-content *:not([class*="fa-"]),.list-group-item:not([class*="fa-"]),.popup :not([class*="fa-"]),.menu_button:not([class*="fa-"]),button:not([class*="fa-"]):not(.iw-step),select,input,textarea{${ff}}#chat .mes_text :not([class*="fa-"]):not(svg):not(svg *){${ff}}${[`:root{--mainFontFamily:"${qFontName(f.family)}",sans-serif!important}`,['#left-nav-panel','#right-nav-panel','#top-settings-holder','.drawer-content','.popup','.select2-container','.select2-dropdown','.ui-widget','.ui-menu','#completion_prompt_manager','#character_popup','#world_popup'].map(r=>`${r} :not([class*="fa-"]):not(i):not(svg):not(svg *)`).join(',')+`{${ff}}`].join('')}`;}if(f.family)css+=`:root{--monoFontFamily:"${qFontName(f.family)}",monospace!important}body ${FONT_SKIP}{font-family:"${qFontName(f.family)}",sans-serif!important}`;if(f.globalFontColor)css+=`:root{--SmartThemeBodyColor:${f.globalFontColor}!important}body,.mes_text,.mes_text p,.mes_text span:not([class*="fa-"]),.mes_text div,.mes_text b,.mes_text strong,.ch_name,.mes_timer,#send_textarea,.drawer-content label,.drawer-content span:not([class*="fa-"]),#extensions_menu,#extensions_menu .list-group-item,#extensions_menu span,#extensions_menu i,#extensionsMenuButton,.menu_button,.interactable{color:${f.globalFontColor}!important}`;if(f.globalFontSize!=null)css+=`body :not(.mes_text):not(.mes_text *){font-size:${Number(f.globalFontSize)}px!important}`;if(chat.length)css+=`#chat .mes .mes_text,#chat .mes .mes_text p,#chat .mes .mes_text span{${chat.join(';')}}`;let st=$('#iwas-body-font-style');if(!st){st=document.createElement('style');st.id='iwas-body-font-style';document.head.append(st);}if(st.textContent!==css)st.textContent=css;updateBodyFontPreview();fontFrames();}
 function updateBodyFontPreview(){const f=bodyFontCfg(),p=$('#iw-body-font-preview');if(!p)return;p.style.fontFamily=f.family?`"${qFontName(f.family)}",sans-serif`:'inherit';p.style.fontSize=(f.chatFontSize||16)+'px';p.style.fontWeight=f.fontWeight||400;p.style.letterSpacing=(f.letterSpacing??0)+'px';p.style.lineHeight=f.lineHeight||1.6;p.style.color=f.globalFontColor||'inherit';}
 function renderBodyFont(){const f=bodyFontCfg(),lib=qFontLibrary(),sel=$('#iw-body-font-family');if(!sel)return;const names=[...new Set([...fontNames(),...(f.family?[f.family]:[])])];sel.innerHTML='<option value="">跟随酒馆默认字体</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');sel.value=f.family||'';const defs=[['chatFontSize','正文对话字号',10,32,.5,16,'px'],['globalFontSize','全局界面字号',10,24,.5,14,'px'],['fontWeight','字体粗细',100,900,100,400,''],['letterSpacing','正文字符间距',-2,10,.1,0,'px'],['lineHeight','正文行间距',1,3,.05,1.6,'倍']];$('#iw-body-font-sliders').innerHTML=`${defs.map(([k,n,min,max,step,d,u])=>`<div class="iw-font-slider"><div class="iw-font-slider-title">${n}<b data-body-font-value="${k}">${f[k]??('默认 '+d)}${f[k]==null?'':u}</b></div><div class="iw-font-range"><button type="button" class="iw-step" data-step="-1" aria-label="减少">−</button><input type="range" data-body-font-range="${k}" min="${min}" max="${max}" step="${step}" value="${f[k]??d}"><button type="button" class="iw-step" data-step="1" aria-label="增加">+</button><button type="button" data-body-font-default="${k}">默认</button></div></div>`).join('')}`;$('#iw-body-font-color-text').value=f.globalFontColor||'';$('#iw-body-font-color').value=/^#[0-9a-f]{6}$/i.test(f.globalFontColor||'')?f.globalFontColor:'#333333';const sw=$('#iw-body-color-swatches');if(sw){const presets=['#000000','#3D352E','#4A4643','#6E5A4F','#9E7676','#6B7B6E','#6C7A89','#FFFFFF'];const colors=[...new Set([...presets,...f.savedColors])];sw.innerHTML=colors.map(c=>`<button type="button" data-body-color-pick="${c}" title="${c}" style="background:${c}"></button>`).join('');}updateBodyFontPreview();}
 let fontToastEl=null;function fontToastStart(){try{fontToastEnd();fontToastEl=window.toastr?.info?.('正在导入字体，较大的中文字体可能需要几十秒，请稍等…','iwas',{timeOut:0,extendedTimeOut:0});}catch(e){}}function fontToastEnd(){try{if(fontToastEl)window.toastr?.clear?.(fontToastEl);}catch(e){}fontToastEl=null;}
@@ -812,11 +817,24 @@ async function fontSaveFile(family,file){const buf=await file.arrayBuffer();awai
  else{const rem=await fontRemoteSave(family,buf,fontSniff(buf));if(rem)delete lib.files[family];else lib.files[family]=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result||''));r.onerror=rej;r.readAsDataURL(file);});save();}
  setTimeout(fontFrames,0);updateBodyFontPreview();updateQFontPreview();}
 /* 正文里的状态栏 / HTML 若渲染在 iframe 里，外层样式够不到：把字体和样式也塞进去 */
-function fontFrames(){try{const f=bodyFontCfg();if(!f.family)return;const name=qFontName(f.family);if(!fontBuf.has(name)){loadFontRuntime(name).then(()=>{if(fontBuf.has(name))fontFrames();});return;}
- const css=`*:not([class*="fa-"]):not(pre):not(code):not(svg):not(svg *){font-family:"${name}",sans-serif!important}`;
- $$('#chat iframe').forEach(fr=>{try{const d=fr.contentDocument;if(!d||!d.head)return;let st=d.getElementById('iwas-frame-font');if(!st){st=d.createElement('style');st.id='iwas-frame-font';d.head.append(st);}if(st.textContent!==css)st.textContent=css;
-  if(d.documentElement.dataset.iwFont!==name){d.documentElement.dataset.iwFont=name;const FF=fr.contentWindow.FontFace,face=new FF(name,fontBuf.get(name));face.load().then(()=>d.fonts.add(face)).catch(()=>{});}
-  if(!fr.dataset.iwFl){fr.dataset.iwFl='1';fr.addEventListener('load',()=>setTimeout(fontFrames,50));}}catch(e){}});}catch(e){}}
+/* 不能改字体的元素：各种图标字体、SVG、公式，以及引号字体的预览框 */
+const FONT_SKIP='*:not([class*="fa-"]):not(.fa):not(.fas):not(.far):not(.fab):not([class*="icon"]):not([class^="ri-"]):not([class^="bi-"]):not([class*="material-"]):not(i:empty):not(svg):not(svg *):not(.katex *):not(:where(#iw-qfont-preview,#iw-qfont-preview *))';
+const fontFaceDone=new WeakMap(),fontWatched=new WeakSet();
+function fontStyleInto(parent,doc,css){let st=[...parent.children].find(c=>c.tagName==='STYLE'&&c.dataset.iwFont);if(!css){st?.remove();return;}if(!st){st=doc.createElement('style');st.dataset.iwFont='1';parent.append(st);}if(st.textContent!==css)st.textContent=css;}
+/* 递归处理：任意位置的 iframe（含嵌套）和 shadow DOM */
+function fontWalk(root,name,css){root.querySelectorAll('*').forEach(el=>{
+ if(el.shadowRoot){try{fontStyleInto(el.shadowRoot,el.ownerDocument,name?`${FONT_SKIP}{font-family:"${name}",sans-serif!important}`:'');fontWatch(el.shadowRoot);fontWalk(el.shadowRoot,name,css);}catch(e){}}
+ if(el.tagName!=='IFRAME')return;
+ try{const d=el.contentDocument;if(!d||!d.head)return;fontStyleInto(d.head,d,css);
+  if(name&&fontFaceDone.get(d)!==name){fontFaceDone.set(d,name);const FF=el.contentWindow.FontFace,face=new FF(name,fontBuf.get(name));face.load().then(()=>d.fonts.add(face)).catch(()=>{});}
+  fontWatch(d);fontWalk(d,name,css);
+  if(!el.dataset.iwFl){el.dataset.iwFl='1';el.addEventListener('load',()=>setTimeout(fontFrames,50));}}catch(e){}});}
+/* 脚本后来才插入的界面，也要补上字体 */
+let fontScanTimer=0;
+function fontWatch(root){if(fontWatched.has(root))return;fontWatched.add(root);new MutationObserver(list=>{if(!bodyFontCfg().family||fontScanTimer)return;if(list.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&n.tagName!=='STYLE')))fontScanTimer=setTimeout(()=>{fontScanTimer=0;fontFrames();},600);}).observe(root,{childList:true,subtree:true});}
+function fontFrames(){try{const f=bodyFontCfg(),name=f.family?qFontName(f.family):'';if(name&&!fontBuf.has(name)){loadFontRuntime(name).then(()=>{if(fontBuf.has(name))fontFrames();});return;}
+ const css=name?`html body,html body ${FONT_SKIP}{font-family:"${name}",sans-serif!important}`:'';
+ if(name)fontWatch(document.body);fontWalk(document,name,css);}catch(e){}}
 let bfRaf=0;function applyBodyFontSoon(){if(bfRaf)return;bfRaf=requestAnimationFrame(()=>{bfRaf=0;applyBodyFont();});}
 async function importBodyFontFile(file){if(!file)return;const family=qFontName($('#iw-body-font-name')?.value||file.name.replace(/\.[^.]+$/,''));if(!family)return;try{fontToastStart();await fontSaveFile(family,file);bodyFontCfg().family=family;save();if($('#iw-body-font-name'))$('#iw-body-font-name').value='';renderBodyFont();renderQFont();applyBodyFont();fontToastEnd();window.toastr?.success?.('字体已导入并保存，下次进入酒馆会自动应用','iwas');}catch(e){fontToastEnd();window.toastr?.error?.('字体导入失败：'+(e?.message||e)+'（请确认是 TTF / OTF / WOFF / WOFF2 字体文件）','iwas');}}
 async function importQFontFile(file){if(!file)return;const family=qFontName($('#iw-qfont-name')?.value||file.name.replace(/\.[^.]+$/,''));if(!family)return;try{fontToastStart();await fontSaveFile(family,file);const q=chatData().quote;q.fontFamily=family;q.fontEnabled=true;saveChat();if($('#iw-qfont-name'))$('#iw-qfont-name').value='';renderBodyFont();renderQFont();applyQuoteTypography();fontToastEnd();window.toastr?.success?.('字体已导入并保存，下次进入酒馆会自动应用','iwas');}catch(e){fontToastEnd();window.toastr?.error?.('字体导入失败：'+(e?.message||e)+'（请确认是 TTF / OTF / WOFF / WOFF2 字体文件）','iwas');}}
@@ -1245,7 +1263,7 @@ const SRC=[
  ...[['kuwo','酷我'],['tencent','QQ·备'],['migu','咪咕'],['joox','JOOX']].map(([sv,lb])=>({id:'gd-'+sv,label:lb,search:q=>`${GD}?types=search&count=8&source=${sv}&name=${q}`,parse:j=>(Array.isArray(j)?j:[]).map(x=>({id:x.id,name:x.name,artist:nmOf(x.artist),picId:x.pic_id||'',cover:''})),url:id=>`${GD}?types=url&source=${sv}&id=${id}`,pick:j=>j?.url,pic:id=>`${GD}?types=pic&source=${sv}&id=${id}&size=300`})),
  ...[['tencent','QQ·三'],['kuwo','酷我·备']].map(([sv,lb])=>({id:'mt-'+sv,label:lb,search:q=>`${MTB}${sv}&type=search&id=${q}`,parse:j=>(Array.isArray(j)?j:[]).map(x=>({id:x.id,name:x.name,artist:nmOf(x.artist),cover:x.pic||''})),url:id=>`${MTB}${sv}&type=song&id=${id}`,pick:j=>j?.[0]?.url||j?.url}))
 ];
-const au=new Audio();au.preload='none';au.dataset.real='0';
+const au=new Audio();au.__iw=1;au.preload='none';au.dataset.real='0';
 const mu={cpIdx:null,qView:'songs',imp:'',impMsg:'',impBusy:false,dailyBusy:false,showAcc:false,playing:false,loading:false,q:'',results:[],showRes:false,showQ:false,busy:false,smsg:'',msg:'',seeking:false,fb:0,fails:0};
 let playTok=0,loadedIdx=-1,unlocked=false;
 function unlock(){if(unlocked)return;unlocked=true;try{au.dataset.real='0';au.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';au.play().catch(()=>{});}catch(e){}}
@@ -1491,14 +1509,14 @@ function kpSig(){const ch=document.getElementById('chat'),last=ch&&ch.lastElemen
 /* 第一层：WebAudio 循环播放一段几乎听不见的音（可选再接一个播放器元素） */
 function kpAudio(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
  if(KP.actx&&KP.actx.state==='closed'){kpPlayerOff();KP.actx=KP.gain=KP.clk=null;KP.clkType='';}
- if(!KP.actx){try{const cx=new AC({latencyHint:'playback'}),buf=cx.createBuffer(1,cx.sampleRate,cx.sampleRate),d=buf.getChannelData(0);
+ if(!KP.actx){try{const cx=new AC({latencyHint:'playback'});cx.__iw=1;const buf=cx.createBuffer(1,cx.sampleRate,cx.sampleRate),d=buf.getChannelData(0);
   for(let i=0;i<d.length;i++)d[i]=Math.sin(i*0.0042)*0.0006;
   const src=cx.createBufferSource();src.buffer=buf;src.loop=true;const g=cx.createGain();src.connect(g);g.connect(cx.destination);src.start();
   KP.actx=cx;KP.gain=g;KP.signalAt=Date.now();kpClock();}catch(e){KP.actx=null;return;}}
- if(KP.actx.state!=='running')KP.actx.resume().catch(()=>{});}
+ if(KP.actx.state!=='running'&&!document.hidden)KP.actx.resume().catch(()=>{});}
 function kpAudioOff(){kpPlayerOff();try{if(KP.clk&&KP.clk.disconnect){KP.clk.onaudioprocess=null;if(KP.clk.port)KP.clk.port.onmessage=null;KP.clk.disconnect();}}catch(e){}try{KP.actx&&KP.actx.close();}catch(e){}KP.actx=KP.gain=KP.clk=null;KP.clkType='';}
 function kpPlayer(){if(!KP.actx||!KP.actx.createMediaStreamDestination)return;
- if(!KP.audioEl){try{const sink=KP.actx.createMediaStreamDestination();KP.gain.connect(sink);const a=document.createElement('audio');a.setAttribute('playsinline','');a.style.cssText='position:fixed;width:0;height:0;opacity:0;pointer-events:none';a.srcObject=sink.stream;
+ if(!KP.audioEl){try{const sink=KP.actx.createMediaStreamDestination();KP.gain.connect(sink);const a=document.createElement('audio');a.__iw=1;a.setAttribute('playsinline','');a.style.cssText='position:fixed;width:0;height:0;opacity:0;pointer-events:none';a.srcObject=sink.stream;
   /* 只在前台时自己恢复播放，后台被别的 App 抢走音频时不去抢回来 */
   a.addEventListener('pause',()=>{if(KP.on&&KP.audioEl===a&&!document.hidden)setTimeout(()=>a.play().catch(()=>{}),500);});
   document.body.appendChild(a);KP.audioEl=a;KP.sink=sink;}catch(e){return;}}
@@ -1523,7 +1541,8 @@ function kpRevive(){const now=Date.now();if(now-KP.reviveAt<15000)return;KP.revi
 function kpLock(){const L=navigator.locks;if(!L||KP.lockOff)return;let off=null,quit=false;
  KP.lockOff=()=>{quit=true;if(off)off();};
  L.request('iwas-keepalive',{mode:'shared'},()=>new Promise(r=>{off=r;if(quit)r();})).catch(()=>{}).then(()=>{KP.lockOff=null;});}
-function kpEnsure(){kpAudio();if(kaCfg().useEl)kpPlayer();else kpPlayerOff();kpClock();if(KP.on&&KP.since&&Date.now()-KP.signalAt>8000&&Date.now()-KP.since>8000&&!document.hidden)kpRevive();kpLock();}
+const kpWantSound=()=>kaCfg().sound==='always'||(kaCfg().sound==='gen'&&kpBusy());
+function kpEnsure(){if(!kpWantSound()){if(KP.actx)kpAudioOff();KP.signalAt=Date.now();kpLock();return;}kpAudio();if(kaCfg().useEl)kpPlayer();else kpPlayerOff();kpClock();if(KP.on&&KP.since&&Date.now()-KP.signalAt>8000&&Date.now()-KP.since>8000&&!document.hidden)kpRevive();kpLock();}
 
 /* 卡死判断：生成中遇到冻结/切后台后，限时内聊天区没有任何新内容就算卡住 */
 function kpDoubt(why){if(!kpBusy())return;const g=KP.g;g.doubt=Date.now();g.handled=false;kaLog('生成中遇到'+why+'，观察 '+kaCfg().graceSec+' 秒');}
@@ -1572,7 +1591,35 @@ function kpBind(){if(KP.bound)return;KP.bound=true;
  document.addEventListener('click',e=>{if(e.target?.closest?.('#send_but'))mark();},{capture:true,passive:true});
  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target?.id==='send_textarea')mark();},{capture:true,passive:true});
  /* 系统要求用户操作后才允许出声，点一下屏幕就顺手恢复 */
- ['pointerdown','touchend'].forEach(t=>document.addEventListener(t,()=>{if(!KP.on)return;if(KP.actx&&KP.actx.state!=='running')KP.actx.resume().catch(()=>{});if(KP.audioEl&&KP.audioEl.paused)KP.audioEl.play().catch(()=>{});},{capture:true,passive:true}));}
+ ['pointerdown','touchend'].forEach(t=>document.addEventListener(t,()=>{if(!KP.on||!kpWantSound())return;if(KP.actx&&KP.actx.state!=='running')KP.actx.resume().catch(()=>{});if(KP.audioEl&&KP.audioEl.paused)KP.audioEl.play().catch(()=>{});},{capture:true,passive:true}));}
+/* ---- 声音排查：记录是谁在出声；打开拦截后，别的脚本 / 插件的声音一律静音（iwas 的音乐播放器除外） ---- */
+const SND={wins:new WeakSet(),els:new Set(),ctxs:new Set(),held:new Set(),muted:new Set(),seen:new Map(),timer:0};
+const sndBlock=()=>{try{return kaCfg().blockSound===true;}catch(e){return false;}};
+function sndWho(win,el){let who='';try{const urls=(new Error().stack||'').match(/(?:https?|blob|file):[^\s()]+/g)||[],clean=u=>u.replace(/(:\d+){1,2}$/,''),own=urls[0]&&clean(urls[0]),u=urls.map(clean).find(x=>x!==own);
+  if(u){const m=u.match(/extensions\/(?:third-party\/)?([^/]+)\//);who=m?'插件 '+decodeURIComponent(m[1]):decodeURIComponent(u.split(/[?#]/)[0].split('/').pop()||'');}
+  const fr=win!==window&&win.frameElement;if(fr)who='脚本框架 '+(fr.getAttribute('script_id')||fr.id||fr.name||fr.title||'未命名')+(who?' · '+who:'');
+  const src=el&&(el.currentSrc||el.src);if(src&&!/^(data|blob):/.test(src))who+=(who?' · ':'')+'文件 '+decodeURIComponent(src.split(/[?#]/)[0].split('/').pop());}catch(e){}return who||'来源不明';}
+function sndNote(kind,who){const k=kind+who,now=Date.now();if(now-(SND.seen.get(k)||0)<30000)return;SND.seen.set(k,now);kaLog((sndBlock()?'拦下':'发现')+kind+'：'+who);}
+function sndElement(win,el){if(!el||el.__iw)return;SND.els.add(el);if(el.muted)return;sndNote('声音播放',sndWho(win,el));if(sndBlock()){el.muted=true;SND.muted.add(el);}}
+function sndCtx(win,cx,started){if(!cx||cx.__iw||typeof cx.startRendering==='function')return false;SND.ctxs.add(cx);if(started)sndNote('网页音效',sndWho(win));return sndBlock();}
+function sndHook(win){try{if(SND.wins.has(win.document))return;SND.wins.add(win.document);
+  const wrap=(proto,key,make)=>{if(proto&&typeof proto[key]==='function')proto[key]=make(proto[key]);};
+  wrap(win.HTMLMediaElement?.prototype,'play',o=>function(...a){sndElement(win,this);return o.apply(this,a);});
+  wrap(win.AudioScheduledSourceNode?.prototype,'start',o=>function(...a){const r=o.apply(this,a),cx=this.context;if(sndCtx(win,cx,true)){SND.held.add(cx);cx.suspend().catch(()=>{});}return r;});
+  wrap(win.AudioContext?.prototype,'resume',o=>function(...a){if(sndCtx(win,this,false)){SND.held.add(this);return win.Promise.resolve();}return o.apply(this,a);});
+  wrap(win.speechSynthesis&&Object.getPrototypeOf(win.speechSynthesis),'speak',o=>function(...a){sndNote('语音朗读',sndWho(win));if(!sndBlock())return o.apply(this,a);});
+  win.document.addEventListener('play',e=>sndElement(win,e.target),true);
+  win.document.addEventListener('load',e=>{if(e.target?.tagName==='IFRAME')sndFrame(e.target);},true);}catch(e){}}
+function sndFrame(fr){try{if(fr.contentDocument){sndHook(fr.contentWindow);sndScan(fr.contentDocument);}}catch(e){}}
+function sndScan(doc){doc.querySelectorAll('iframe').forEach(sndFrame);doc.querySelectorAll('audio,video').forEach(el=>{if(el.__iw)return;SND.els.add(el);if(!el.paused&&!el.muted)sndElement(doc.defaultView,el);});}
+function sndApply(){if(sndBlock()){SND.els.forEach(el=>{if(!el.paused&&!el.muted){el.muted=true;SND.muted.add(el);}});SND.ctxs.forEach(cx=>{if(cx.state==='running'){SND.held.add(cx);cx.suspend().catch(()=>{});}});}
+ else{SND.muted.forEach(el=>{el.muted=false;});SND.muted.clear();SND.held.forEach(cx=>cx.resume().catch(()=>{}));SND.held.clear();}}
+function sndCheck(){sndScan(document);const list=[];
+ SND.els.forEach(el=>{if(!el.paused&&!el.muted&&!el.ended)list.push((el.currentSrc||el.src||'').replace(/^(data|blob):.*/,'内嵌音频').split('/').pop()||'音频 / 视频元素');});
+ SND.ctxs.forEach(cx=>{if(cx.state==='running')list.push('一个脚本的网页音效通道');else if(cx.state==='closed')SND.ctxs.delete(cx);});
+ if(KP.actx&&KP.actx.state==='running')list.push('iwas 保活声音');if(!au.paused&&!au.muted)list.push('iwas 音乐播放器');
+ KP.logOpen=true;kaLog(list.length?'现在占着声音的：'+list.join('、'):'现在没查到正在出声的东西');}
+function sndBoot(){sndHook(window);sndScan(document);if(!SND.timer)SND.timer=setInterval(()=>sndScan(document),3000);}
 /* ---- 输入栏键盘修复：键盘弹出/收起期间，暂停 iwas 自己的后台排版计算，并在收起后把页面偏移复位 ---- */
 const KB={bound:false,tapAt:0};
 function kbOn(){try{return kaCfg().fixKb!==false;}catch(e){return false;}}
@@ -1582,7 +1629,7 @@ function kbBind(){if(KB.bound)return;KB.bound=true;
  document.addEventListener('focusout',e=>{if(e.target?.id!=='send_textarea'||!kbOn())return;
   /* iOS：键盘收起后页面有时停在被顶起的位置，留下一大块空白 */
   [120,450].forEach(ms=>setTimeout(()=>{if(document.activeElement?.id==='send_textarea')return;try{if(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop){window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;}}catch(_){}},ms));},true);}
-function kaBoot(){kbBind();try{const st=kaLoad();KP.logs=Array.isArray(st.logs)?st.logs.slice(-40):[];
+function kaBoot(){kbBind();sndBoot();try{const st=kaLoad();KP.logs=Array.isArray(st.logs)?st.logs.slice(-40):[];
  if(kaCfg().enabled){if(st.lastAlive&&Date.now()-st.lastAlive>20000){KP.n.reload++;KP.logs.push(kaClock()+' 页面被重载，中间断了 '+kaFmt(Date.now()-st.lastAlive));}kaStart();}}catch(e){console.warn('[iwas] keepalive',e);}}
 
 /* ---- 面板 ---- */
@@ -1590,10 +1637,11 @@ function kaViewTimer(on){clearInterval(KP.uiTimer);KP.uiTimer=on?setInterval(kaR
 function kaRender(){const v=$('[data-view="keepalive"]');if(!v||v.hidden)return;const c=kaCfg(),on=KP.on;
  const put=(id,t)=>{const e=$('#'+id);if(e&&e.textContent!==t)e.textContent=t;};
  const sw=(id,b)=>{const e=$('#'+id);if(e){e.classList.toggle('on',b);e.setAttribute('aria-checked',b);}};
- sw('iw-ka-on',on);sw('iw-ka-el',c.useEl);sw('iw-ka-nt',c.notify!==false);sw('iw-ka-kb',c.fixKb!==false);
+ sw('iw-ka-on',on);sw('iw-ka-el',c.useEl);sw('iw-ka-nt',c.notify!==false);sw('iw-ka-kb',c.fixKb!==false);sw('iw-ka-blk',c.blockSound);['off','gen','always'].forEach(k=>$('#iw-ka-s-'+k)?.classList.toggle('active',c.sound===k));
  const age=Date.now()-KP.signalAt,signalOk=on&&!!KP.clk&&age<5000,audOk=(KP.actx&&KP.actx.state==='running')||(c.useEl&&KP.audioEl&&!KP.audioEl.paused);
- put('iw-ka-sub',!on?'已关闭':(signalOk&&audOk?'运行中 · '+kaFmt(Date.now()-KP.since):'正在恢复…'));
- put('iw-ka-a',!on?'未开启':(c.useEl?(KP.audioEl?(KP.audioEl.paused?'播放器暂停':'播放器播放'):'播放器未开')+' · ':'')+(KP.actx?({running:'breathing',suspended:'resting',closed:'off',interrupted:'interrupted'}[KP.actx.state]||KP.actx.state):'not started'));
+ const quiet=on&&!kpWantSound();
+ put('iw-ka-sub',!on?'已关闭':(quiet||(signalOk&&audOk)?'运行中 · '+kaFmt(Date.now()-KP.since):'正在恢复…'));
+ put('iw-ka-a',!on?'未开启':quiet?'未占用声音':(c.useEl?(KP.audioEl?(KP.audioEl.paused?'播放器暂停':'播放器播放'):'播放器未开')+' · ':'')+(KP.actx?({running:'breathing',suspended:'resting',closed:'off',interrupted:'interrupted'}[KP.actx.state]||KP.actx.state):'not started'));
  put('iw-ka-w',on?'still glowing':'asleep');
  put('iw-ka-c',KP.n.freeze+' / '+KP.n.reload+' / '+KP.n.stuck);
  put('iw-ka-g',c.graceSec+' 秒');
@@ -1608,6 +1656,9 @@ function kaAction(a){const c=kaCfg();
  if(a==='toggle'){c.enabled=!c.enabled;save();c.enabled?kaStart():kaStop(false);}
  else if(a==='notify'){c.notify=!c.notify;save();if(!c.notify)kpNoticeOff();}
  else if(a==='fixkb'){c.fixKb=!c.fixKb;save();kaLog('输入栏键盘修复'+(c.fixKb?'已开':'已关'));}
+ else if(a.startsWith('snd:')){c.sound=a.slice(4);save();if(KP.on)kpEnsure();kaLog('保活声音：'+{off:'不用声音',gen:'仅生成时',always:'一直播放'}[c.sound]);}
+ else if(a==='block'){c.blockSound=!c.blockSound;save();sndApply();kaLog('拦截其他声音'+(c.blockSound?'已开':'已关'));}
+ else if(a==='sndcheck')sndCheck();
  else if(a==='useel'){c.useEl=!c.useEl;save();if(KP.on){kpEnsure();kaLog('隐藏播放器'+(c.useEl?'已开':'已关'));}}
  else if(a.startsWith('act:')){const k=a.slice(4);if(KA_DESC[k]){c.action=k;save();}}
  else if(a==='g-'){c.graceSec=Math.max(10,c.graceSec-5);save();}
@@ -1807,7 +1858,7 @@ function bind(){
    const br=e.target.closest('[data-btnreset]');if(br){const b=findBlock(selId);if(b){delete b.btnImgs;touched();renderPanel();}return;}
    const bc=e.target.closest('[data-bclear]');if(bc){const b=findBlock(selId);if(b){b[bc.dataset.bclear]='';touched();renderPanel();}return;}
   const bd=e.target.closest('[data-bimgdel]');if(bd){const b=findBlock(selId);if(b){b.imgs.splice(Number(bd.dataset.bimgdel),1);touched();renderPanel();}return;}
-  const manager=e.target.closest('[data-manager]')?.dataset.manager;if(manager==='refresh')renderMgr();if(manager==='top')$('#chat')?.scrollTo({top:0,behavior:'smooth'});
+  const manager=e.target.closest('[data-manager]')?.dataset.manager;if(manager==='refresh')renderMgr();if(manager==='top')$('#chat')?.scrollTo({top:0,behavior:'smooth'});if(manager==='bottom'){const c=$('#chat');c?.scrollTo({top:c.scrollHeight,behavior:'smooth'});}
  });
  document.addEventListener('input',e=>{const t=e.target;
   if(t.dataset?.maskName!==undefined){maskCfg().names[Number(t.dataset.maskName)]=t.value;saveSoon();return;}
