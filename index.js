@@ -179,7 +179,18 @@ function ensure(){
   <section class="iw-view" data-view="hide" hidden>${sub('', '隐藏菜单按钮','settings')}<p class="iw-hint">打开开关＝隐藏该按钮，关闭＝显示。设置对所有聊天通用，随时可以回来改。</p><div id="iw-hide-body"></div></section>
   <section class="iw-view" data-view="reading" hidden>${sub('', '阅读定位','home')}<p class="iw-hint">回复生成完后，自动回到这条回复的正文开头，不用自己往上翻。开头的思考过程 / 折叠栏会跳过。</p>
    <div class="iw-hide-list"><div class="iw-hide-row"><span><b>生成完回到开头</b><small>生成结束后自动定位；这时你手动滑动屏幕，就不再抢着滚动</small></span><div class="iw-tgl" id="iw-read-on" role="switch" aria-checked="true" tabindex="0" data-read="toggle"><i></i></div></div></div>
-   <div class="iw-seg"><button data-read="now">现在跳到最新回复开头</button></div></section>
+   <div class="iw-seg"><button data-read="now">现在跳到最新回复开头</button></div>
+   <div class="iw-label-s" style="margin-top:26px">SMOOTH · 流畅优化</div><p class="iw-hint">一次开一项，试试哪个最有用；关掉就恢复原样。</p>
+   <div class="iw-hide-list">
+    <div class="iw-hide-row"><span><b>长聊天优化</b><small>屏幕外的旧楼层先不渲染。如果楼层里的悬浮界面错位或被裁掉，请关掉</small></span><div class="iw-tgl" id="iw-pf-lazy" role="switch" aria-checked="false" tabindex="0" data-perf="lazy"><i></i></div></div>
+    <div class="iw-hide-row"><span><b>关闭毛玻璃和阴影</b><small>手机滑动卡顿时优先试这个</small></span><div class="iw-tgl" id="iw-pf-noblur" role="switch" aria-checked="false" tabindex="0" data-perf="noblur"><i></i></div></div>
+    <div class="iw-hide-row"><span><b>关闭动画</b><small>切换页面、弹窗直接出现；美化里的动态装饰也会停</small></span><div class="iw-tgl" id="iw-pf-noanim" role="switch" aria-checked="false" tabindex="0" data-perf="noanim"><i></i></div></div>
+   </div>
+   <div class="iw-label-s" style="margin-top:26px">LOAD · 打开聊天时加载的楼层</div>
+   <div class="iw-seg"><button data-perf="load:20">20 层</button><button data-perf="load:50">50 层</button><button data-perf="load:100">100 层</button><button data-perf="load:0">全部</button></div>
+   <p class="iw-hint">改的是酒馆自带的设置，聊天记录不会删；更早的楼层可以点「显示更多消息」。</p>
+   <div class="iw-seg"><button data-perf="check">卡顿体检</button></div>
+   <p class="iw-hint" id="iw-pf-report" style="white-space:pre-line"></p></section>
   <section class="iw-view" data-view="keepalive" hidden>${sub('', '保活','settings')}<p class="iw-hint">手机切到后台时，酒馆页面容易被系统冻结，正在生成的回复就卡住不动。打开后会尽量保持页面活着（默认不占用声音，可在下面改）；回到前台发现生成卡住时，按下面的方式处理，并记录从发送到出字的时间线。</p>
    <div class="iw-hide-list">
     <div class="iw-hide-row"><span><b>保活开关</b><small id="iw-ka-sub">已关闭</small></span><div class="iw-tgl" id="iw-ka-on" role="switch" aria-checked="false" tabindex="0" data-ka="toggle"><i></i></div></div>
@@ -834,7 +845,8 @@ function fontWalk(root,name,css){root.querySelectorAll('*').forEach(el=>{
   if(!el.dataset.iwFl){el.dataset.iwFl='1';el.addEventListener('load',()=>setTimeout(fontFrames,50));}}catch(e){}});}
 /* 脚本后来才插入的界面，也要补上字体 */
 let fontScanTimer=0;
-function fontWatch(root){if(fontWatched.has(root))return;fontWatched.add(root);new MutationObserver(list=>{if(!bodyFontCfg().family||fontScanTimer)return;if(list.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&n.tagName!=='STYLE')))fontScanTimer=setTimeout(()=>{fontScanTimer=0;fontFrames();},600);}).observe(root,{childList:true,subtree:true});}
+const fontNeedsScan=n=>n.nodeType===1&&(n.tagName==='IFRAME'||!!n.shadowRoot||[...n.getElementsByTagName('*')].some(e=>e.tagName==='IFRAME'||e.shadowRoot));
+function fontWatch(root){if(fontWatched.has(root))return;fontWatched.add(root);new MutationObserver(list=>{if(!bodyFontCfg().family||fontScanTimer)return;if(list.some(m=>[...m.addedNodes].some(fontNeedsScan)))fontScanTimer=setTimeout(()=>{fontScanTimer=0;fontFrames();},600);}).observe(root,{childList:true,subtree:true});}
 function fontFrames(){try{const f=bodyFontCfg(),name=f.family?qFontName(f.family):'';if(name&&!fontBuf.has(name)){loadFontRuntime(name).then(()=>{if(fontBuf.has(name))fontFrames();});return;}
  const css=name?`html body,html body ${FONT_SKIP}{font-family:"${name}",sans-serif!important}`:'';
  if(name)fontWatch(document.body);fontWalk(document,name,css);}catch(e){}}
@@ -1597,7 +1609,22 @@ function kpBind(){if(KP.bound)return;KP.bound=true;
  ['pointerdown','touchend'].forEach(t=>document.addEventListener(t,()=>{if(!KP.on||!kpWantSound())return;if(KP.actx&&KP.actx.state!=='running')KP.actx.resume().catch(()=>{});if(KP.audioEl&&KP.audioEl.paused)KP.audioEl.play().catch(()=>{});},{capture:true,passive:true}));}
 /* ---- 阅读定位：回复生成完后回到正文开头 ---- */
 const RD={live:false,timers:[],bound:false};
-function readRender(){const e=$('#iw-read-on'),b=settings().autoTop!==false;if(e){e.classList.toggle('on',b);e.setAttribute('aria-checked',b);}}
+function readRender(){const sw=(id,b)=>{const e=$('#'+id);if(e){e.classList.toggle('on',b);e.setAttribute('aria-checked',b);}};sw('iw-read-on',settings().autoTop!==false);const p=perfCfg();['lazy','noblur','noanim'].forEach(k=>sw('iw-pf-'+k,p[k]===true));
+ const now=$('#chat_truncation')?.value;$$('[data-perf^="load:"]').forEach(b=>b.classList.toggle('active',b.dataset.perf==='load:'+now));}
+/* ---- 流畅优化 ---- */
+function perfCfg(){const s=settings();if(!s.perf||typeof s.perf!=='object')s.perf={lazy:false,noblur:false,noanim:false};return s.perf;}
+function perfApply(){const p=perfCfg();let css='';
+ if(p.lazy)css+='#chat>.mes:nth-last-child(n+4){content-visibility:auto;contain-intrinsic-size:auto 500px}';
+ if(p.noblur)css+='*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important}';
+ if(p.noanim)css+='*,*::before,*::after{transition-duration:.001s!important;transition-delay:0s!important;animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important}';
+ let st=$('#iwas-perf-style');if(!st){st=document.createElement('style');st.id='iwas-perf-style';document.head.append(st);}if(st.textContent!==css)st.textContent=css;}
+async function perfLoad(n){const input=$('#chat_truncation');if(!input){window.toastr?.warning?.('没找到酒馆的楼层设置，请到酒馆「用户设置」里改加载消息数量','iwas');return;}
+ input.value=String(n);if(window.jQuery)window.jQuery(input).trigger('input');else input.dispatchEvent(new Event('input',{bubbles:true}));readRender();
+ if(kpBusy()){window.toastr?.info?.('已保存，下次打开聊天生效','iwas');return;}
+ try{await ctx().reloadCurrentChat?.();window.toastr?.success?.(n?`现在只加载最近 ${n} 层`:'现在加载全部楼层','iwas');}catch(e){window.toastr?.info?.('已保存，下次打开聊天生效','iwas');}}
+function perfCheck(){const floors=$$('#chat>.mes').length,nodes=document.getElementsByTagName('*').length,frames=$$('iframe').length,styles=$$('style').length;
+ const tips=[];if(floors>50)tips.push('加载的楼层偏多：把加载楼层调到 20 或 50。');if(frames>3)tips.push('内嵌界面（状态栏 / 脚本）偏多：它们很吃性能，可以停掉不用的脚本，或用正则只渲染最近几层。');if(nodes>15000)tips.push('页面元素很多：开「长聊天优化」，减少加载楼层。');if(styles>80)tips.push('样式表很多：可以停掉不用的美化和插件。');
+ const r=$('#iw-pf-report');if(r)r.textContent=`已加载楼层：${floors}\n页面元素：${nodes}\n内嵌界面：${frames}\n样式表：${styles}\n\n${tips.join('\n')||'这几项看起来正常。可以逐个停用插件 / 脚本，找出是哪个在拖慢。'}`;}
 function readTarget(mes){const body=mes.querySelector('.mes_text');if(!body)return mes;
  const content=body.querySelector('content, .custom-content');if(content&&content.getClientRects().length)return content;
  /* 跳过开头的思考 / 折叠栏 / 不显示的元素 */
@@ -1819,6 +1846,7 @@ function bind(){
   const wga=e.target.closest('[data-wga]');if(wga){widgetAction(wga.dataset.wga);return;}
   const hb=e.target.closest('[data-hb]');if(hb){const h=settings().hide,k=hb.dataset.hb+'Btn';h[k]=!h[k];save();applyHide();hb.classList.toggle('on',h[k]);hb.setAttribute('aria-checked',h[k]);return;}
   const hk=e.target.closest('[data-hk]');if(hk){const arr=settings().hide[hk.dataset.hg],key=hk.dataset.hk,i=arr.indexOf(key);if(i<0)arr.push(key);else arr.splice(i,1);save();applyHide();hk.classList.toggle('on',i<0);hk.setAttribute('aria-checked',i<0);return;}
+  const pf=e.target.closest('[data-perf]')?.dataset.perf;if(pf){if(pf==='check')perfCheck();else if(pf.startsWith('load:'))perfLoad(Number(pf.slice(5)));else{const p=perfCfg();p[pf]=!p[pf];save();perfApply();readRender();}return;}
   const rd=e.target.closest('[data-read]');if(rd){if(rd.dataset.read==='now'){if(readJump())panel('sidebar',false);else window.toastr?.info?.('还没有角色回复','iwas');}else{const st=settings();st.autoTop=st.autoTop===false;save();readRender();}return;}
   const kaB=e.target.closest('[data-ka]');if(kaB){kaAction(kaB.dataset.ka);return;}
   const hf=e.target.closest('[data-hfold]');if(hf){const s=settings();s.hideOpen[hf.dataset.hfold]=!s.hideOpen[hf.dataset.hfold];save();renderHide();return;}
@@ -2125,7 +2153,7 @@ function avatarStart(){
  setTimeout(avatarMigrate,5000);
  const c=ctx(),ev=c.event_types||c.eventTypes;
  if(c.eventSource&&ev&&ev.CHAT_CHANGED)c.eventSource.on(ev.CHAT_CHANGED,()=>setTimeout(avatarMigrate,4000));}
-function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();try{applyBodyFont();}catch(e){console.warn('[iwas] body font',e);}skinLoadCache();injectSkinCss();patchCss();initMusic();kaBoot();readBoot();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyUiColors();applyCss(settings().customCss);renderWidgetStyle();startFit();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
+function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();try{applyBodyFont();}catch(e){console.warn('[iwas] body font',e);}skinLoadCache();injectSkinCss();patchCss();initMusic();kaBoot();readBoot();perfApply();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyUiColors();applyCss(settings().customCss);renderWidgetStyle();startFit();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
  reapplyLook();watchLook();[1200,3500,8000].forEach(ms=>setTimeout(()=>{reapplyLook();applyUiColors();applyAvatars();},ms));
  const c=ctx();const ev=c.event_types||c.eventTypes;
  if(c.eventSource&&ev)['APP_READY','SETTINGS_UPDATED','CHAT_CHANGED','CHARACTER_PAGE_LOADED'].forEach(k=>{if(ev[k])c.eventSource.on(ev[k],()=>{reapplyLook();setTimeout(reapplyLook,500);if(k!=='CHAT_CHANGED'){applyUiColors();renderHome();}});});if(c.eventSource&&ev){['CHAT_CHANGED','MESSAGE_RECEIVED','MESSAGE_SENT','MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED'].forEach(k=>{if(ev[k])c.eventSource.on(ev[k],()=>{if(k==='CHAT_CHANGED'){rememberCurrent();renderHome();setTimeout(applyQuoteToMessages,600);if($('[data-view="quote"]')?.hidden===false)renderQuote();}renderManager();applyAvatars();applyQuoteToMessages();if($('#iw-search-input')?.value)search($('#iw-search-input').value);});});}

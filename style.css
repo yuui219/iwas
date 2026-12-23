@@ -678,3 +678,4 @@ body.iw-hide-optbtn #options_button{display:none!important}
 #iwas-manager .iw-alias-row .iw-alias-save{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
 #iw-home-grid .iw-text-img[data-view-open]{cursor:pointer}
+#iwas-sidebar .iw-hide-list+.iw-seg{margin-top:14px}
