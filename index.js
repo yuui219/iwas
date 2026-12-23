@@ -185,16 +185,18 @@ function ensure(){
    <p class="iw-hint" id="iw-pf-rec" style="white-space:pre-line">点完关掉侧边栏，像平时一样滑动、点按，20 秒后回来看结果。</p>
    <div class="iw-label-s" style="margin-top:26px">BOOST · 一键极速</div>
    <div class="iw-seg"><button data-perf="turbo">开启极速</button><button data-perf="restore">恢复原样</button></div>
-   <p class="iw-hint">会关掉毛玻璃和动画、只加载 20 层、降低生成时的刷新频率、收起旧楼层的内嵌界面。</p>
+   <p class="iw-hint">会关掉毛玻璃和动画、只加载 10 层、降低生成时的刷新频率、收起旧楼层的内嵌界面。</p>
    <div class="iw-label-s" style="margin-top:26px">SMOOTH · 流畅优化</div><p class="iw-hint">一次开一项，试试哪个最有用；关掉就恢复原样。</p>
    <div class="iw-hide-list">
-    <div class="iw-hide-row"><span><b>长聊天优化</b><small>屏幕外的旧楼层先不渲染。如果楼层里的悬浮界面错位或被裁掉，请关掉</small></span><div class="iw-tgl" id="iw-pf-lazy" role="switch" aria-checked="false" tabindex="0" data-perf="lazy"><i></i></div></div>
+    <div class="iw-hide-row"><span><b>聊天滑动优化</b><small>屏幕外的楼层先不绘制，聊天区去掉阴影和毛玻璃。如果楼层里的悬浮界面错位或被裁掉，请关掉</small></span><div class="iw-tgl" id="iw-pf-lazy" role="switch" aria-checked="false" tabindex="0" data-perf="lazy"><i></i></div></div>
+    <div class="iw-hide-row"><span><b>加载优化</b><small>聊天里的图片和网页框滑到附近才加载，屏幕外的楼层后绘制</small></span><div class="iw-tgl" id="iw-pf-fastload" role="switch" aria-checked="false" tabindex="0" data-perf="fastload"><i></i></div></div>
+    <div class="iw-hide-row"><span><b>下滑不刷新页面</b><small>手滑下拉时，浏览器不再自动刷新</small></span><div class="iw-tgl" id="iw-pf-norefresh" role="switch" aria-checked="true" tabindex="0" data-perf="norefresh"><i></i></div></div>
     <div class="iw-hide-row"><span><b>关闭毛玻璃和阴影</b><small>手机滑动卡顿时优先试这个</small></span><div class="iw-tgl" id="iw-pf-noblur" role="switch" aria-checked="false" tabindex="0" data-perf="noblur"><i></i></div></div>
     <div class="iw-hide-row"><span><b>收起旧楼层内嵌界面</b><small>只显示最近 2 层的状态栏 / 前端界面；关掉就能再看到旧的</small></span><div class="iw-tgl" id="iw-pf-noframe" role="switch" aria-checked="false" tabindex="0" data-perf="noframe"><i></i></div></div>
     <div class="iw-hide-row"><span><b>关闭动画</b><small>切换页面、弹窗直接出现；美化里的动态装饰也会停</small></span><div class="iw-tgl" id="iw-pf-noanim" role="switch" aria-checked="false" tabindex="0" data-perf="noanim"><i></i></div></div>
    </div>
    <div class="iw-label-s" style="margin-top:26px">LOAD · 打开聊天时加载的楼层</div>
-   <div class="iw-seg"><button data-perf="load:20">20 层</button><button data-perf="load:50">50 层</button><button data-perf="load:100">100 层</button><button data-perf="load:0">全部</button></div>
+   <div class="iw-seg"><button data-perf="load:10">10 层</button><button data-perf="load:20">20 层</button><button data-perf="load:50">50 层</button><button data-perf="load:100">100 层</button><button data-perf="load:0">全部</button></div>
    <p class="iw-hint">改的是酒馆自带的设置，聊天记录不会删；更早的楼层可以点「显示更多消息」。</p>
    <div class="iw-seg"><button data-perf="check">卡顿体检</button></div>
    <p class="iw-hint" id="iw-pf-report" style="white-space:pre-line"></p></section>
@@ -1627,12 +1629,19 @@ function kpBind(){if(KP.bound)return;KP.bound=true;
  ['pointerdown','touchend'].forEach(t=>document.addEventListener(t,()=>{if(!KP.on||!kpWantSound())return;if(KP.actx&&KP.actx.state!=='running')KP.actx.resume().catch(()=>{});if(KP.audioEl&&KP.audioEl.paused)KP.audioEl.play().catch(()=>{});},{capture:true,passive:true}));}
 /* ---- 阅读定位：回复生成完后回到正文开头 ---- */
 const RD={live:false,timers:[],bound:false};
-function readRender(){const sw=(id,b)=>{const e=$('#'+id);if(e){e.classList.toggle('on',b);e.setAttribute('aria-checked',b);}};sw('iw-read-on',settings().autoTop!==false);const p=perfCfg();['lazy','noblur','noanim','noframe'].forEach(k=>sw('iw-pf-'+k,p[k]===true));
+function readRender(){const sw=(id,b)=>{const e=$('#'+id);if(e){e.classList.toggle('on',b);e.setAttribute('aria-checked',b);}};sw('iw-read-on',settings().autoTop!==false);const p=perfCfg();['lazy','noblur','noanim','noframe','fastload'].forEach(k=>sw('iw-pf-'+k,p[k]===true));sw('iw-pf-norefresh',p.norefresh!==false);
  const now=$('#chat_truncation')?.value;$$('[data-perf^="load:"]').forEach(b=>b.classList.toggle('active',b.dataset.perf==='load:'+now));}
 /* ---- 流畅优化 ---- */
 function perfCfg(){const s=settings();if(!s.perf||typeof s.perf!=='object')s.perf={lazy:false,noblur:false,noanim:false};return s.perf;}
+let perfMediaObs=null;
+function perfLazy(root){root.querySelectorAll('img,iframe').forEach(el=>{if(el.tagName==='IMG'){el.decoding='async';if(!el.complete)el.loading='lazy';}else if(el.getAttribute('src')&&!el.hasAttribute('loading'))el.loading='lazy';});}
+function perfMedia(){const p=perfCfg(),chat=$('#chat');if(!(p.fastload||p.lazy)||!chat){perfMediaObs?.disconnect();perfMediaObs=null;return;}if(perfMediaObs)return;
+ perfLazy(chat);perfMediaObs=new MutationObserver(list=>{for(const m of list)for(const n of m.addedNodes)if(n.nodeType===1)perfLazy(n.parentElement||n);});perfMediaObs.observe(chat,{childList:true,subtree:true});}
 function perfApply(){const p=perfCfg();let css='';
- if(p.lazy)css+='#chat>.mes:nth-last-child(n+4){content-visibility:auto;contain-intrinsic-size:auto 500px}';
+ if(p.lazy||p.fastload)css+='#chat>.mes:nth-last-child(n+3){content-visibility:auto;contain-intrinsic-size:auto 500px}';
+ if(p.lazy)css+='#chat{scroll-behavior:auto!important}#chat,#chat *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important}body,#bg1{background-attachment:scroll!important}';
+ if(p.norefresh!==false)css+='html,body{overscroll-behavior-y:none!important}#chat{overscroll-behavior-y:contain!important}';
+ perfMedia();
  if(p.noblur)css+='*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important}';
  if(p.noanim)css+='*,*::before,*::after{transition-duration:.001s!important;transition-delay:0s!important;animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important}';
  if(p.noframe)css+='#chat>.mes:nth-last-child(n+3) .mes_text iframe{display:none!important}';
@@ -1648,9 +1657,9 @@ function stSet(sel,v){const el=$(sel);if(!el)return false;if(el.type==='checkbox
 function stGet(sel){const el=$(sel);return el?(el.type==='checkbox'?el.checked:el.value):null;}
 async function perfTurbo(on){const s=settings(),p=perfCfg();
  if(on){if(!s.perfBefore)s.perfBefore={perf:{...p},load:stGet('#chat_truncation'),st:TURBO_ST.map(([sel])=>[sel,stGet(sel)])};
-  Object.assign(p,{noblur:true,noanim:true,noframe:true,lazy:true});TURBO_ST.forEach(([sel,v])=>stSet(sel,v));}
- else{const b=s.perfBefore;if(!b){window.toastr?.info?.('还没有开过极速模式','iwas');return;}Object.assign(p,{lazy:false,noblur:false,noanim:false,noframe:false},b.perf);b.st.forEach(([sel,v])=>{if(v!==null)stSet(sel,v);});}
- const load=on?20:s.perfBefore.load;if(!on)delete s.perfBefore;save();perfApply();readRender();
+  Object.assign(p,{noblur:true,noanim:true,noframe:true,lazy:true,fastload:true});TURBO_ST.forEach(([sel,v])=>stSet(sel,v));}
+ else{const b=s.perfBefore;if(!b){window.toastr?.info?.('还没有开过极速模式','iwas');return;}Object.assign(p,{lazy:false,noblur:false,noanim:false,noframe:false,fastload:false},b.perf);b.st.forEach(([sel,v])=>{if(v!==null)stSet(sel,v);});}
+ const load=on?10:s.perfBefore.load;if(!on)delete s.perfBefore;save();perfApply();readRender();
  if(load!==null)await perfLoad(Number(load));}
 /* 录制卡顿：记录 20 秒内每一次超过 50 毫秒的停顿，以及是哪个脚本造成的 */
 let perfRec=null;
@@ -1890,7 +1899,7 @@ function bind(){
   const wga=e.target.closest('[data-wga]');if(wga){widgetAction(wga.dataset.wga);return;}
   const hb=e.target.closest('[data-hb]');if(hb){const h=settings().hide,k=hb.dataset.hb+'Btn';h[k]=!h[k];save();applyHide();hb.classList.toggle('on',h[k]);hb.setAttribute('aria-checked',h[k]);return;}
   const hk=e.target.closest('[data-hk]');if(hk){const arr=settings().hide[hk.dataset.hg],key=hk.dataset.hk,i=arr.indexOf(key);if(i<0)arr.push(key);else arr.splice(i,1);save();applyHide();hk.classList.toggle('on',i<0);hk.setAttribute('aria-checked',i<0);return;}
-  const pf=e.target.closest('[data-perf]')?.dataset.perf;if(pf){if(pf==='check')perfCheck();else if(pf==='record')perfRecord();else if(pf==='turbo')perfTurbo(true);else if(pf==='restore')perfTurbo(false);else if(pf.startsWith('load:'))perfLoad(Number(pf.slice(5)));else{const p=perfCfg();p[pf]=!p[pf];save();perfApply();readRender();}return;}
+  const pf=e.target.closest('[data-perf]')?.dataset.perf;if(pf){if(pf==='check')perfCheck();else if(pf==='record')perfRecord();else if(pf==='turbo')perfTurbo(true);else if(pf==='restore')perfTurbo(false);else if(pf.startsWith('load:'))perfLoad(Number(pf.slice(5)));else{const p=perfCfg();p[pf]=pf==='norefresh'?p[pf]===false:!p[pf];save();perfApply();readRender();}return;}
   const rd=e.target.closest('[data-read]');if(rd){if(rd.dataset.read==='now'){if(readJump())panel('sidebar',false);else window.toastr?.info?.('还没有角色回复','iwas');}else{const st=settings();st.autoTop=st.autoTop===false;save();readRender();}return;}
   const kaB=e.target.closest('[data-ka]');if(kaB){kaAction(kaB.dataset.ka);return;}
   const hf=e.target.closest('[data-hfold]');if(hf){const s=settings();s.hideOpen[hf.dataset.hfold]=!s.hideOpen[hf.dataset.hfold];save();renderHide();return;}
