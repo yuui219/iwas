@@ -920,7 +920,9 @@ function quoteStyleCss(c,keep){
  /* 开：只给 q 里面包的 .iw-qi 和我们自己包的 .iw-quoted 上色，q 本身的美化原样保留；关：直接给 q 上色并清掉它的美化 */
  const targets=keep?[`${base} q .iw-qi`,`${base} .iw-quoted`]:[`${base} q`,`${base} .iw-quoted`];
  const sel=targets.join(','),kid=targets.map(x=>x+' *').join(',');
- const strip=keep?'':`${base} q{background-color:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;outline:0!important}${base} q::before,${base} q::after{content:none!important;display:none!important}`;
+ /* 关：把 q 打回普通行内文字，清掉美化留下的缩进和上下空隙；:not(#_) 只是为了抬高优先级 */
+ const plain=`html body ${base} q:not(#_):not(#_)`;
+ const strip=keep?'':`${plain}{display:inline!important;position:static!important;float:none!important;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;inset:auto!important;transform:none!important;text-indent:0!important;text-align:inherit!important;background-color:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:0!important}${plain}::before,${plain}::after{content:none!important;display:none!important}`;
  if(c.length<2){const k=c[0];return strip+`${sel}{color:${k}!important;-webkit-text-fill-color:${k}!important;background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important}${kid}{color:inherit!important;-webkit-text-fill-color:inherit!important}`;}
  return strip+`${sel}{background-image:linear-gradient(90deg,${c.join(',')})!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}${kid}{color:inherit!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}`;}
 function applyQuoteToMessages(){
