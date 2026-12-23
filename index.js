@@ -238,7 +238,7 @@ function ensure(){
    <button type="button" class="iw-mask-entry-copy" data-mask-open aria-label="打开文字打码设置"><span><b>文字打码</b><small>自定义名字与替换内容</small></span></button>
    <div class="iw-mask-entry-actions"><span class="iw-mask-status" id="iw-mask-status">已关闭</span><button class="iw-tgl" id="iw-mask-quick" data-mask-toggle role="switch" aria-label="开关文字打码" aria-checked="false"><i></i></button></div>
   </div>
-  <div class="iw-stat"><span>当前聊天消息</span><b id="iw-message-count">0</b></div><div class="iw-stat iw-ce-row"><span>角色聊天展开</span><button class="iw-tgl" id="iw-ce-quick" data-ce-toggle role="switch" aria-label="开关角色聊天展开" aria-checked="true"><i></i></button></div><div class="iw-ce-actions"><button class="iw-manager-action" data-manager="top">回到顶部</button><button class="iw-manager-action" data-manager="bottom">回到底部</button><button class="iw-manager-action" data-manager="refresh">刷新列表</button></div>
+  <div class="iw-stat"><span>当前聊天消息</span><b id="iw-message-count">0</b></div><div class="iw-panel iw-hd"><div class="iw-hd-head"><b>楼层隐藏</b><small id="iw-hd-status"></small></div><p class="iw-hd-note">只保留最近几层发给 AI，更早的隐藏（和柏宝砚互通）</p><div class="iw-hd-chips"><button data-hd="keep:10">10 层</button><button data-hd="keep:20">20 层</button><button data-hd="keep:50">50 层</button><button data-hd="keep:0">不限</button></div><div class="iw-hd-row"><input id="iw-hd-n" type="number" inputmode="numeric" min="1" placeholder="自定义保留层数"><button data-hd="apply">应用</button></div><div class="iw-hd-row"><span>记住隐藏状态</span><button class="iw-tgl" id="iw-hd-mem" data-hd="mem" role="switch" aria-label="记住隐藏状态" aria-checked="true"><i></i></button></div><button class="iw-hd-all" data-hd="showall">全部取消隐藏</button></div><div class="iw-stat iw-ce-row"><span>角色聊天展开</span><button class="iw-tgl" id="iw-ce-quick" data-ce-toggle role="switch" aria-label="开关角色聊天展开" aria-checked="true"><i></i></button></div><div class="iw-ce-actions"><button class="iw-manager-action" data-manager="top">回到顶部</button><button class="iw-manager-action" data-manager="bottom">回到底部</button><button class="iw-manager-action" data-manager="refresh">刷新列表</button></div>
  </div>
  <div id="iw-mask-page" hidden>
   <div class="iw-subhead"><button data-mask-back aria-label="返回">${icon('chev')}</button><b>文字打码</b></div>
@@ -788,7 +788,7 @@ function maskSaveFromUI(){
  $$('[data-mask-mode]').forEach(b=>{if(b.classList.contains('on'))c.mode=b.dataset.maskMode;});
  save();maskApply();renderMaskUI();window.toastr?.success?.('名字打码已保存并应用','iwas');
 }
-async function renderMgr(){const box=$('#iw-mgr-list');if(!box)return;aliasRenderUI();renderMaskUI();renderCeUI();maskObserve();maskSchedule();renderManager();const item=currentItem();if(!item){box.innerHTML='<p class="iw-hint">请先打开一个角色。</p>';return;}box.innerHTML='<p class="iw-hint">读取聊天列表…</p>';const chats=await loadChats(item);box.innerHTML=chatTimeline(chats,item);}
+async function renderMgr(){setTimeout(hdRender,0);const box=$('#iw-mgr-list');if(!box)return;aliasRenderUI();renderMaskUI();renderCeUI();maskObserve();maskSchedule();renderManager();const item=currentItem();if(!item){box.innerHTML='<p class="iw-hint">请先打开一个角色。</p>';return;}box.innerHTML='<p class="iw-hint">读取聊天列表…</p>';const chats=await loadChats(item);box.innerHTML=chatTimeline(chats,item);}
 function rememberCurrent(){const s=settings();const item=currentItem();if(item){s.recentPeople=(s.recentPeople||[]).filter(x=>!(x.type===item.type&&String(x.id)===String(item.id)));s.recentPeople.unshift(item);s.recentPeople=s.recentPeople.slice(0,12);save();}updateFoot();renderHome();}
 function clickNativeCharacter(type,id){const selectors=type==='group'?[`#group_list [data-group-id="${CSS.escape(String(id))}"]`,`#group_list .group_select[data-id="${CSS.escape(String(id))}"]`]:[`#rm_print [data-chid="${CSS.escape(String(id))}"]`,`#rm_print .character_select[data-chid="${CSS.escape(String(id))}"]`,`#character-list [data-chid="${CSS.escape(String(id))}"]`];for(const sel of selectors){const el=$(sel);if(el){el.click();return true;}}const opener=$('#rm_button');if(opener)opener.click();window.toastr?.info?.('已打开酒馆角色列表，请在原生列表中选择角色。','iwas');return false;}
 function renderManager(){const el=$('#iw-message-count');if(el)el.textContent=String(currentChat().length);}
@@ -1627,6 +1627,49 @@ function kpBind(){if(KP.bound)return;KP.bound=true;
  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target?.id==='send_textarea')mark();},{capture:true,passive:true});
  /* 系统要求用户操作后才允许出声，点一下屏幕就顺手恢复 */
  ['pointerdown','touchend'].forEach(t=>document.addEventListener(t,()=>{if(!KP.on||!kpWantSound())return;if(KP.actx&&KP.actx.state!=='running')KP.actx.resume().catch(()=>{});if(KP.audioEl&&KP.audioEl.paused)KP.audioEl.play().catch(()=>{});},{capture:true,passive:true}));}
+/* ---- 楼层隐藏：用酒馆自己的 is_system 标记（和 /hide、柏宝砚一致），另在插件设置里记一份，重进后补回 ---- */
+const HD={key:'',ready:false,busy:false,bound:false};
+function hdKey(){const c=ctx(),who=c.groupId?'g:'+c.groupId:c.characters?.[c.characterId]?.avatar;return who&&c.chatId?who+'|'+c.chatId:'';}
+function hdStore(){const s=settings();if(!s.floorHide||typeof s.floorHide!=='object')s.floorHide={};return s.floorHide;}
+function hdRec(key){const all=hdStore();return all[key]||(all[key]={keep:0,mem:true,ids:[]});}
+const hdId=(m,i)=>(m.send_date?String(m.send_date):'#'+i)+'|'+(m.name||'');
+const hdIds=chat=>chat.map((m,i)=>m.is_system?hdId(m,i):null).filter(Boolean);
+function hdSet(m,i,hide){if(!!m.is_system===hide)return false;m.is_system=hide;$(`#chat .mes[mesid="${i}"]`)?.setAttribute('is_system',String(hide));return true;}
+/* 按「保留最近 N 层」处理；只会放出本功能自己藏起来的楼层 */
+function hdKeep(chat,keep){let n=0;const cut=keep>0?chat.length-keep:0;chat.forEach((m,i)=>{const mine=m.extra?.iwasKeep;
+  if(i<cut){if(!m.is_system&&hdSet(m,i,true)){(m.extra||={}).iwasKeep=1;n++;}}
+  else if(mine){delete m.extra.iwasKeep;if(hdSet(m,i,false))n++;}});return n;}
+async function hdWrite(key){if(HD.busy)return;HD.busy=true;try{const c=ctx();if(hdKey()===key&&c.chat?.length&&!kpBusy())await c.saveChat?.();}catch(e){console.warn('[iwas] hide save',e);window.toastr?.error?.('隐藏状态写入聊天文件失败（插件里仍记着，重进会补回）','iwas');}finally{HD.busy=false;}}
+/* mine：哪些是“保留层数”藏的，取消限制时才能放出来 */
+const hdMine=chat=>chat.map((m,i)=>m.is_system&&m.extra?.iwasKeep?hdId(m,i):null).filter(Boolean);
+function hdSnap(r,chat){r.ids=hdIds(chat);r.mine=hdMine(chat);save();}
+function hdRemember(key,chat){const r=hdRec(key);if(hdIds(chat).join('\n')===r.ids.join('\n'))return false;hdSnap(r,chat);return true;}
+/* 打开聊天：先补回记住的隐藏，之后才开始记录，避免空状态把记录冲掉 */
+async function hdLoad(){HD.ready=false;const key=hdKey(),chat=ctx().chat;HD.key=key;if(!key||!chat?.length){hdRender();return;}
+ const r=hdStore()[key];let n=0;
+ if(r){if(r.mem!==false){const want=new Set(r.ids),mine=new Set(r.mine);chat.forEach((m,i)=>{const id=hdId(m,i);if(want.has(id)&&hdSet(m,i,true)){n++;if(mine.has(id))(m.extra||={}).iwasKeep=1;}});}n+=hdKeep(chat,r.keep);}
+ HD.ready=true;if(n)await hdWrite(key);hdRender();}
+/* 在柏宝砚或 /hide 里手动隐藏 / 取消后，这里跟着记下来并立刻写进聊天文件 */
+function hdWatch(){const key=hdKey(),chat=ctx().chat;if(!key||!chat?.length)return;if(key!==HD.key||!HD.ready){hdLoad();return;}
+ if(document.hidden||kpBusy())return;const known=hdStore()[key];if(known?.mem===false||(!known&&!chat.some(m=>m.is_system)))return;
+ if(hdRemember(key,chat)){hdWrite(key);hdRender();}}
+function hdRender(){const status=$('#iw-hd-status');if(!status)return;const key=hdKey(),chat=ctx().chat||[],r=key?hdStore()[key]:null,hidden=chat.filter(m=>m.is_system).length;
+ status.textContent=`已隐藏 ${hidden} / 共 ${chat.length} 层`;
+ $$('[data-hd^="keep:"]').forEach(b=>b.classList.toggle('active',b.dataset.hd==='keep:'+(r?.keep||0)));
+ const i=$('#iw-hd-n');if(i&&document.activeElement!==i)i.value=r?.keep||'';
+ const sw=$('#iw-hd-mem'),on=r?.mem!==false;if(sw){sw.classList.toggle('on',on);sw.setAttribute('aria-checked',on);}}
+async function hdAction(a){const key=hdKey(),chat=ctx().chat;if(!key||!chat?.length){window.toastr?.info?.('请先打开一个聊天','iwas');return;}
+ if(kpBusy()){window.toastr?.info?.('正在生成回复，等完成后再调整','iwas');return;}
+ if(!HD.ready||HD.key!==key)await hdLoad();const r=hdRec(key);
+ if(a.startsWith('keep:')||a==='apply'){const n=a==='apply'?Math.floor(Number($('#iw-hd-n')?.value)):Number(a.slice(5));if(!(n>=0)||(a==='apply'&&n<1)){window.toastr?.info?.('请输入要保留的层数','iwas');return;}r.keep=n;hdKeep(chat,n);}
+ else if(a==='mem')r.mem=r.mem===false;
+ else if(a==='showall'){r.keep=0;chat.forEach((m,i)=>{if(m.extra?.iwasKeep)delete m.extra.iwasKeep;if(m.is_system&&!m.extra?.type)hdSet(m,i,false);});}
+ hdSnap(r,chat);await hdWrite(key);hdRender();}
+function hideBoot(){if(HD.bound)return;const c=ctx(),ev=c.eventTypes||c.event_types;if(!c.eventSource||!ev)return;HD.bound=true;
+ if(ev.CHAT_CHANGED)c.eventSource.on(ev.CHAT_CHANGED,()=>{HD.ready=false;setTimeout(hdLoad,300);});
+ /* 发送前把新超出范围的楼层藏好（酒馆会等这里做完再组装提示词） */
+ if(ev.GENERATION_STARTED)c.eventSource.on(ev.GENERATION_STARTED,(type,_o,dry)=>{if(dry||type==='quiet')return;const key=hdKey(),chat=ctx().chat,r=key&&hdStore()[key];if(!r||!chat?.length||!HD.ready||!(r.keep>0))return;if(hdKeep(chat,r.keep)){hdSnap(r,chat);hdRender();}});
+ setTimeout(hdLoad,1500);setInterval(hdWatch,2000);}
 /* ---- 阅读定位：回复生成完后回到正文开头 ---- */
 const RD={live:false,timers:[],bound:false};
 function readRender(){const sw=(id,b)=>{const e=$('#'+id);if(e){e.classList.toggle('on',b);e.setAttribute('aria-checked',b);}};sw('iw-read-on',settings().autoTop!==false);const p=perfCfg();['lazy','noblur','noanim','noframe','fastload'].forEach(k=>sw('iw-pf-'+k,p[k]===true));sw('iw-pf-norefresh',p.norefresh!==false);
@@ -1900,6 +1943,7 @@ function bind(){
   const hb=e.target.closest('[data-hb]');if(hb){const h=settings().hide,k=hb.dataset.hb+'Btn';h[k]=!h[k];save();applyHide();hb.classList.toggle('on',h[k]);hb.setAttribute('aria-checked',h[k]);return;}
   const hk=e.target.closest('[data-hk]');if(hk){const arr=settings().hide[hk.dataset.hg],key=hk.dataset.hk,i=arr.indexOf(key);if(i<0)arr.push(key);else arr.splice(i,1);save();applyHide();hk.classList.toggle('on',i<0);hk.setAttribute('aria-checked',i<0);return;}
   const pf=e.target.closest('[data-perf]')?.dataset.perf;if(pf){if(pf==='check')perfCheck();else if(pf==='record')perfRecord();else if(pf==='turbo')perfTurbo(true);else if(pf==='restore')perfTurbo(false);else if(pf.startsWith('load:'))perfLoad(Number(pf.slice(5)));else{const p=perfCfg();p[pf]=pf==='norefresh'?p[pf]===false:!p[pf];save();perfApply();readRender();}return;}
+  const hd=e.target.closest('[data-hd]');if(hd){hdAction(hd.dataset.hd);return;}
   const rd=e.target.closest('[data-read]');if(rd){if(rd.dataset.read==='now'){if(readJump())panel('sidebar',false);else window.toastr?.info?.('还没有角色回复','iwas');}else{const st=settings();st.autoTop=st.autoTop===false;save();readRender();}return;}
   const kaB=e.target.closest('[data-ka]');if(kaB){kaAction(kaB.dataset.ka);return;}
   const hf=e.target.closest('[data-hfold]');if(hf){const s=settings();s.hideOpen[hf.dataset.hfold]=!s.hideOpen[hf.dataset.hfold];save();renderHide();return;}
@@ -2206,7 +2250,7 @@ function avatarStart(){
  setTimeout(avatarMigrate,5000);
  const c=ctx(),ev=c.event_types||c.eventTypes;
  if(c.eventSource&&ev&&ev.CHAT_CHANGED)c.eventSource.on(ev.CHAT_CHANGED,()=>setTimeout(avatarMigrate,4000));}
-function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();try{applyBodyFont();}catch(e){console.warn('[iwas] body font',e);}skinLoadCache();injectSkinCss();patchCss();initMusic();kaBoot();readBoot();perfApply();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyUiColors();applyCss(settings().customCss);renderWidgetStyle();startFit();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
+function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();try{applyBodyFont();}catch(e){console.warn('[iwas] body font',e);}skinLoadCache();injectSkinCss();patchCss();initMusic();kaBoot();readBoot();perfApply();hideBoot();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyUiColors();applyCss(settings().customCss);renderWidgetStyle();startFit();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
  reapplyLook();watchLook();[1200,3500,8000].forEach(ms=>setTimeout(()=>{reapplyLook();applyUiColors();applyAvatars();},ms));
  const c=ctx();const ev=c.event_types||c.eventTypes;
  if(c.eventSource&&ev)['APP_READY','SETTINGS_UPDATED','CHAT_CHANGED','CHARACTER_PAGE_LOADED'].forEach(k=>{if(ev[k])c.eventSource.on(ev[k],()=>{reapplyLook();setTimeout(reapplyLook,500);if(k!=='CHAT_CHANGED'){applyUiColors();renderHome();}});});if(c.eventSource&&ev){['CHAT_CHANGED','MESSAGE_RECEIVED','MESSAGE_SENT','MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED'].forEach(k=>{if(ev[k])c.eventSource.on(ev[k],()=>{if(k==='CHAT_CHANGED'){rememberCurrent();renderHome();setTimeout(applyQuoteToMessages,600);if($('[data-view="quote"]')?.hidden===false)renderQuote();}renderManager();applyAvatars();applyQuoteToMessages();if($('#iw-search-input')?.value)search($('#iw-search-input').value);});});}

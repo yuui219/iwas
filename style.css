@@ -679,3 +679,17 @@ body.iw-hide-optbtn #options_button{display:none!important}
 
 #iw-home-grid .iw-text-img[data-view-open]{cursor:pointer}
 #iwas-sidebar .iw-hide-list+.iw-seg{margin-top:14px}
+/* 楼层隐藏 */
+#iwas-manager .iw-hd{display:flex;flex-direction:column;gap:10px;flex:none}
+#iwas-manager .iw-hd-head,#iwas-manager .iw-hd-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--ink)}
+#iwas-manager .iw-hd-head small,#iwas-manager .iw-hd-note{font-size:10.5px;color:var(--mute);margin:0;line-height:1.6}
+#iwas-manager .iw-hd-chips{display:flex;gap:6px}
+#iwas-manager .iw-hd button:not(.iw-tgl){border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font-size:12px;padding:9px 10px;box-shadow:none}
+#iwas-manager .iw-hd-chips button{flex:1;min-width:0}
+#iwas-manager .iw-hd button.active:not(.iw-tgl){background:var(--ink);color:var(--card)}
+#iwas-manager .iw-hd input{flex:1;min-width:0;margin:0}
+#iwas-manager .iw-hd{margin:8px 0 0}
+#iwas-manager .iw-hd .iw-tgl{position:relative;flex:0 0 38px;width:38px;height:22px;padding:0;border:0;border-radius:11px;background:var(--soft)}
+#iwas-manager .iw-hd .iw-tgl i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0003}
+#iwas-manager .iw-hd .iw-tgl.on{background:var(--ink)}
+#iwas-manager .iw-hd .iw-tgl.on i{transform:translateX(16px)}
