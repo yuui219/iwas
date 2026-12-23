@@ -180,10 +180,17 @@ function ensure(){
   <section class="iw-view" data-view="reading" hidden>${sub('', '阅读定位','home')}<p class="iw-hint">回复生成完后，自动回到这条回复的正文开头，不用自己往上翻。开头的思考过程 / 折叠栏会跳过。</p>
    <div class="iw-hide-list"><div class="iw-hide-row"><span><b>生成完回到开头</b><small>生成结束后自动定位；这时你手动滑动屏幕，就不再抢着滚动</small></span><div class="iw-tgl" id="iw-read-on" role="switch" aria-checked="true" tabindex="0" data-read="toggle"><i></i></div></div></div>
    <div class="iw-seg"><button data-read="now">现在跳到最新回复开头</button></div>
+   <div class="iw-label-s" style="margin-top:26px">FIND · 找出卡在哪里</div>
+   <div class="iw-seg"><button data-perf="record">录 20 秒卡顿</button></div>
+   <p class="iw-hint" id="iw-pf-rec" style="white-space:pre-line">点完关掉侧边栏，像平时一样滑动、点按，20 秒后回来看结果。</p>
+   <div class="iw-label-s" style="margin-top:26px">BOOST · 一键极速</div>
+   <div class="iw-seg"><button data-perf="turbo">开启极速</button><button data-perf="restore">恢复原样</button></div>
+   <p class="iw-hint">会关掉毛玻璃和动画、只加载 20 层、降低生成时的刷新频率、收起旧楼层的内嵌界面。</p>
    <div class="iw-label-s" style="margin-top:26px">SMOOTH · 流畅优化</div><p class="iw-hint">一次开一项，试试哪个最有用；关掉就恢复原样。</p>
    <div class="iw-hide-list">
     <div class="iw-hide-row"><span><b>长聊天优化</b><small>屏幕外的旧楼层先不渲染。如果楼层里的悬浮界面错位或被裁掉，请关掉</small></span><div class="iw-tgl" id="iw-pf-lazy" role="switch" aria-checked="false" tabindex="0" data-perf="lazy"><i></i></div></div>
     <div class="iw-hide-row"><span><b>关闭毛玻璃和阴影</b><small>手机滑动卡顿时优先试这个</small></span><div class="iw-tgl" id="iw-pf-noblur" role="switch" aria-checked="false" tabindex="0" data-perf="noblur"><i></i></div></div>
+    <div class="iw-hide-row"><span><b>收起旧楼层内嵌界面</b><small>只显示最近 2 层的状态栏 / 前端界面；关掉就能再看到旧的</small></span><div class="iw-tgl" id="iw-pf-noframe" role="switch" aria-checked="false" tabindex="0" data-perf="noframe"><i></i></div></div>
     <div class="iw-hide-row"><span><b>关闭动画</b><small>切换页面、弹窗直接出现；美化里的动态装饰也会停</small></span><div class="iw-tgl" id="iw-pf-noanim" role="switch" aria-checked="false" tabindex="0" data-perf="noanim"><i></i></div></div>
    </div>
    <div class="iw-label-s" style="margin-top:26px">LOAD · 打开聊天时加载的楼层</div>
@@ -251,7 +258,7 @@ function ensure(){
  const ms=document.getElementById('iw-mask-style');if(!ms){const st=document.createElement('style');st.id='iw-mask-style';st.textContent='\n#iwas-manager .iw-mask-card{margin:18px 0 16px;padding:15px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 7px 22px rgba(80,60,70,.045)}\n#iwas-manager .iw-mask-title{display:flex;align-items:center;justify-content:space-between;gap:12px}#iwas-manager .iw-mask-title span{display:flex;flex-direction:column;gap:4px}#iwas-manager .iw-mask-title b{font-size:11px;letter-spacing:2px;color:var(--ink)}#iwas-manager .iw-mask-title small{font-size:10px;color:var(--mute)}\n#iwas-manager .iw-mask-note{font-size:10px;line-height:1.7;color:var(--mute);margin:10px 0 14px}#iwas-manager .iw-mask-label{display:block;font-size:10px;color:var(--mute);margin:12px 1px 6px;letter-spacing:.3px}#iwas-manager .iw-mask-label b{color:var(--ink)}\n#iwas-manager #iw-mask-replacement{width:100%;box-sizing:border-box;border:1px solid var(--line)!important;border-radius:11px!important;background:var(--bg)!important;color:var(--ink)!important;padding:10px 11px;font-size:12px;box-shadow:none!important}\n#iwas-manager .iw-mask-modes{display:flex;gap:7px;margin:7px 0 10px}#iwas-manager .iw-mask-modes button,#iwas-manager .iw-mask-image-row button{flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 9px;background:var(--bg);color:var(--mute);font-size:10px;box-shadow:none}#iwas-manager .iw-mask-modes button.on{background:var(--soft);border-color:var(--dot);color:var(--ink)}\n#iwas-manager .iw-mask-image-row{display:flex;align-items:center;gap:8px}#iwas-manager .iw-mask-image-row span{font-size:9px;color:var(--mute)}#iwas-manager #iw-mask-width{width:100%;accent-color:var(--ink)}#iwas-manager .iw-mask-preview{min-height:54px;margin:8px 0 10px;border:1px dashed var(--line);border-radius:12px;display:grid;place-items:center;color:var(--mute);font-size:10px;background:var(--bg)}#iwas-manager .iw-mask-preview img{object-fit:contain}\n#iwas-manager .iw-mask-card [data-mask-save]{width:100%;margin-top:8px}#iwas-manager .iw-mask-reset{display:block;margin:10px auto 0;border:0;background:transparent;color:var(--mute);font-size:10px;padding:5px 10px;box-shadow:none}\n.iw-mask-node{display:inline!important;vertical-align:baseline!important} .iw-mask-node img{display:inline-block!important;vertical-align:middle!important}\n';document.head.append(st); }
 }
 function mount(){if($('#'+ROOT))return;const bar=document.createElement('section');bar.id=ROOT;bar.innerHTML=`<button class="iw-tool" data-open="sidebar" aria-label="侧边栏">${icon('sparkle')}</button><label class="iw-search">${icon('search')}<input id="iw-search-input" type="search" placeholder="搜索正文聊天记录…" autocomplete="off"></label><button class="iw-tool" data-open="manager" aria-label="聊天记录管理">${icon('chatheart')}</button><div id="iw-search-results" hidden></div>`;const chat=$('#chat');if(chat?.parentElement)chat.parentElement.insertBefore(bar,chat);else document.body.prepend(bar);applyDock();}
-function panel(which,on){if(on)try{applyFollow();}catch(e){}const target=which==='sidebar'?$('#'+SIDE):$('#'+MANAGER);const other=which==='sidebar'?$('#'+MANAGER):$('#'+SIDE);other?.classList.remove('open');target?.classList.toggle('open',on);const visible=!!$('#'+SIDE+'.open')||!!$('#'+MANAGER+'.open');$('#'+BACK)?.classList.toggle('visible',visible);document.body.classList.toggle('iw-panel-open',visible);}
+function panel(which,on){if(on)setTimeout(()=>{try{followMaybe();}catch(e){}},400);const target=which==='sidebar'?$('#'+SIDE):$('#'+MANAGER);const other=which==='sidebar'?$('#'+MANAGER):$('#'+SIDE);other?.classList.remove('open');target?.classList.toggle('open',on);const visible=!!$('#'+SIDE+'.open')||!!$('#'+MANAGER+'.open');$('#'+BACK)?.classList.toggle('visible',visible);document.body.classList.toggle('iw-panel-open',visible);}
 function view(name){$$('.iw-view').forEach(v=>v.hidden=v.dataset.view!==name);$('.iw-side-scroll')?.scrollTo({top:0});if(name==='home')renderHome();if(name==='avatars')renderAvatars();if(name==='quote')renderQuote();if(name==='css')renderCss();if(name==='widget')renderWidget();if(name==='hide')renderHide();if(name==='backup')renderBackup();if(name==='layout'){renderSlots();renderEditor();}if(name==='settings')renderSettings();if(name==='keepalive')kaRender();if(name==='reading')readRender();kaViewTimer(name==='keepalive');}
 
 /* ---------- 改色方案 ---------- */
@@ -832,7 +839,7 @@ async function fontSaveFile(family,file){const buf=await file.arrayBuffer();awai
  setTimeout(fontFrames,0);updateBodyFontPreview();updateQFontPreview();}
 /* 正文里的状态栏 / HTML 若渲染在 iframe 里，外层样式够不到：把字体和样式也塞进去 */
 /* 不能改字体的元素：各种图标字体、SVG、公式，以及引号字体的预览框 */
-const FONT_SKIP='*:not([class*="fa-"]):not(.fa):not(.fas):not(.far):not(.fab):not([class*="icon"]):not([class^="ri-"]):not([class^="bi-"]):not([class*="material-"]):not(i:empty):not(svg):not(svg *):not(.katex *):not(:where(#iw-qfont-preview,#iw-qfont-preview *))';
+const FONT_SKIP='*:not([class*="fa-"]):not(.fa):not(.fas):not(.far):not(.fab):not([class*="icon"]):not([class^="ri-"]):not([class^="bi-"]):not([class*="material-"]):not(i:empty):not(svg):not(:where(#iw-qfont-preview))';
 const fontFaceDone=new WeakMap(),fontWatched=new WeakSet();
 function fontStyleInto(parent,doc,css){let st=[...parent.children].find(c=>c.tagName==='STYLE'&&c.dataset.iwFont);if(!css){st?.remove();return;}if(!st){st=doc.createElement('style');st.dataset.iwFont='1';parent.append(st);}if(st.textContent!==css)st.textContent=css;}
 /* 递归处理：任意位置的 iframe（含嵌套）和 shadow DOM */
@@ -1187,7 +1194,18 @@ function fitDock(){const bar=$('#'+ROOT);if(!bar)return;const f=settings().dockF
  const o=$('#iw-fit-info');if(o)o.textContent=fitText();}
 function fitPanelHTML(){const f=settings().dockFit,on=f.auto!==false;
  return `<div class="iw-field iw-switch-row" style="margin-top:16px"><span><b class="iw-fl">自动避开美化顶栏</b><small>换美化后，自动把这条下移到美化顶栏下面，不再被盖住一半</small></span><div class="iw-tgl${on?' on':''}" role="switch" aria-checked="${on}" tabindex="0" data-fitauto><i></i></div></div><label class="iw-label">手动补偿 <b data-fv>${f.extra}</b>px（正数下移，负数上移）</label><input type="range" data-fr="extra" min="-40" max="120" step="1" value="${f.extra}"><label class="iw-label">指定美化顶栏（可选，CSS 选择器）</label><input data-ff="sel" value="${esc(f.sel)}" placeholder="例如 #top-bar，留空＝自动识别"><p class="iw-hint" id="iw-fit-info" style="margin:8px 2px 0">${esc(fitText())}</p><button class="iw-slot-btn" data-fitnow>重新检测</button>`;}
-function startFit(){let t=null;const d=()=>{clearTimeout(t);t=setTimeout(function run(){if(kbBusy()){t=setTimeout(run,700);return;}fitDock();applyFollow();},150);};window.addEventListener('resize',d);window.addEventListener('orientationchange',d);window.visualViewport?.addEventListener('resize',d);[300,1200,3000,6000].forEach(ms=>setTimeout(()=>{fitDock();applyFollow(true);},ms));try{new MutationObserver(d).observe(document.head,{childList:true,subtree:true,characterData:true});const host=$('#top-bar')||document.body;new MutationObserver(d).observe(host,{attributes:true,attributeFilter:['class','style']});new MutationObserver(d).observe(document.documentElement,{attributes:true,attributeFilter:['class','style']});if(document.body!==host)new MutationObserver(d).observe(document.body,{attributes:true,attributeFilter:['class','style']});}catch(e){}setInterval(()=>{if(!document.hidden&&!kbBusy()&&idleScroll()){fitDock();applyFollow();}},1200);}
+/* 只有美化 / 主题真的变了才重新取色：取色要整页计算样式，定时重复做会让点击和滑动发卡 */
+let followKey='',touchAt=0;
+function followSig(){const de=document.documentElement,st=de.style,vars=[];for(let i=0;i<st.length;i++)if(st[i].startsWith('--SmartTheme'))vars.push(st.getPropertyValue(st[i]));
+ let len=0,n=0;document.querySelectorAll('style,link[rel="stylesheet"]').forEach(e=>{if(/^(iwas|iw-)/.test(e.id)||e.dataset.iwFont)return;n++;len+=e.tagName==='STYLE'?e.textContent.length:e.href.length;});
+ return [vars.join(),de.className,document.body.className,n,len].join('|');}
+function followMaybe(){if(followSig()===followKey)return;fitDock();applyFollow();followKey=followSig();}
+function startFit(){let t=null;const run=()=>{if(kbBusy()||Date.now()-touchAt<800){t=setTimeout(run,800);return;}followMaybe();};const d=()=>{clearTimeout(t);t=setTimeout(run,600);};
+ ['touchstart','touchmove','touchend','pointerdown','wheel'].forEach(k=>document.addEventListener(k,()=>{touchAt=Date.now();},{capture:true,passive:true}));
+ let rt=null;const size=()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!kbBusy())fitDock();},300);};window.addEventListener('resize',size);window.addEventListener('orientationchange',size);
+ [500,3000].forEach(ms=>setTimeout(()=>{fitDock();applyFollow(true);followKey=followSig();},ms));
+ try{new MutationObserver(d).observe(document.head,{childList:true,subtree:true,characterData:true});for(const el of [document.documentElement,document.body])new MutationObserver(d).observe(el,{attributes:true,attributeFilter:['class','style']});}catch(e){}
+ setInterval(()=>{if(!document.hidden&&idleScroll())run();},8000);}
 /* ---------- 整套配置导出 / 导入 ---------- */
 const BK=[
  {id:'look',name:'布局与外观',sub:'卡片布局 · 顶部名片 · 顶部栏 · 浅深色',keys:['layout','layoutVer','headerAvatar','headerTitle','headerSub','headScale','footScale','theme','skin','layoutSlots','dock','dockFit']},
@@ -1609,7 +1627,7 @@ function kpBind(){if(KP.bound)return;KP.bound=true;
  ['pointerdown','touchend'].forEach(t=>document.addEventListener(t,()=>{if(!KP.on||!kpWantSound())return;if(KP.actx&&KP.actx.state!=='running')KP.actx.resume().catch(()=>{});if(KP.audioEl&&KP.audioEl.paused)KP.audioEl.play().catch(()=>{});},{capture:true,passive:true}));}
 /* ---- 阅读定位：回复生成完后回到正文开头 ---- */
 const RD={live:false,timers:[],bound:false};
-function readRender(){const sw=(id,b)=>{const e=$('#'+id);if(e){e.classList.toggle('on',b);e.setAttribute('aria-checked',b);}};sw('iw-read-on',settings().autoTop!==false);const p=perfCfg();['lazy','noblur','noanim'].forEach(k=>sw('iw-pf-'+k,p[k]===true));
+function readRender(){const sw=(id,b)=>{const e=$('#'+id);if(e){e.classList.toggle('on',b);e.setAttribute('aria-checked',b);}};sw('iw-read-on',settings().autoTop!==false);const p=perfCfg();['lazy','noblur','noanim','noframe'].forEach(k=>sw('iw-pf-'+k,p[k]===true));
  const now=$('#chat_truncation')?.value;$$('[data-perf^="load:"]').forEach(b=>b.classList.toggle('active',b.dataset.perf==='load:'+now));}
 /* ---- 流畅优化 ---- */
 function perfCfg(){const s=settings();if(!s.perf||typeof s.perf!=='object')s.perf={lazy:false,noblur:false,noanim:false};return s.perf;}
@@ -1617,11 +1635,37 @@ function perfApply(){const p=perfCfg();let css='';
  if(p.lazy)css+='#chat>.mes:nth-last-child(n+4){content-visibility:auto;contain-intrinsic-size:auto 500px}';
  if(p.noblur)css+='*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important}';
  if(p.noanim)css+='*,*::before,*::after{transition-duration:.001s!important;transition-delay:0s!important;animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important}';
+ if(p.noframe)css+='#chat>.mes:nth-last-child(n+3) .mes_text iframe{display:none!important}';
  let st=$('#iwas-perf-style');if(!st){st=document.createElement('style');st.id='iwas-perf-style';document.head.append(st);}if(st.textContent!==css)st.textContent=css;}
 async function perfLoad(n){const input=$('#chat_truncation');if(!input){window.toastr?.warning?.('没找到酒馆的楼层设置，请到酒馆「用户设置」里改加载消息数量','iwas');return;}
  input.value=String(n);if(window.jQuery)window.jQuery(input).trigger('input');else input.dispatchEvent(new Event('input',{bubbles:true}));readRender();
  if(kpBusy()){window.toastr?.info?.('已保存，下次打开聊天生效','iwas');return;}
  try{await ctx().reloadCurrentChat?.();window.toastr?.success?.(n?`现在只加载最近 ${n} 层`:'现在加载全部楼层','iwas');}catch(e){window.toastr?.info?.('已保存，下次打开聊天生效','iwas');}}
+/* 一键极速：同时调整酒馆自带的性能设置，原值记下来以便恢复 */
+const TURBO_ST=[['#fast_ui_mode',true],['#reduced_motion',true],['#streaming_fps',10]];
+function stSet(sel,v){const el=$(sel);if(!el)return false;if(el.type==='checkbox')el.checked=!!v;else el.value=String(v);
+ if(window.jQuery)window.jQuery(el).trigger('input').trigger('change');else{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}return true;}
+function stGet(sel){const el=$(sel);return el?(el.type==='checkbox'?el.checked:el.value):null;}
+async function perfTurbo(on){const s=settings(),p=perfCfg();
+ if(on){if(!s.perfBefore)s.perfBefore={perf:{...p},load:stGet('#chat_truncation'),st:TURBO_ST.map(([sel])=>[sel,stGet(sel)])};
+  Object.assign(p,{noblur:true,noanim:true,noframe:true,lazy:true});TURBO_ST.forEach(([sel,v])=>stSet(sel,v));}
+ else{const b=s.perfBefore;if(!b){window.toastr?.info?.('还没有开过极速模式','iwas');return;}Object.assign(p,{lazy:false,noblur:false,noanim:false,noframe:false},b.perf);b.st.forEach(([sel,v])=>{if(v!==null)stSet(sel,v);});}
+ const load=on?20:s.perfBefore.load;if(!on)delete s.perfBefore;save();perfApply();readRender();
+ if(load!==null)await perfLoad(Number(load));}
+/* 录制卡顿：记录 20 秒内每一次超过 50 毫秒的停顿，以及是哪个脚本造成的 */
+let perfRec=null;
+function perfName(u){if(!u)return'酒馆页面内联脚本 / 脚本框架';const m=u.match(/extensions\/(?:third-party\/)?([^/]+)\//);if(m)return'插件 '+decodeURIComponent(m[1]);if(u.startsWith('blob:')||u.startsWith('about:'))return'脚本框架';return decodeURIComponent(u.split(/[?#]/)[0].split('/').pop()||u);}
+function perfReport(list){if(!list.length)return'这 20 秒没有录到明显停顿。请在最卡的时候再录一次。';
+ let total=0,worst=0,draw=0;const by=new Map();
+ for(const e of list){total+=e.duration;worst=Math.max(worst,e.duration);if(e.styleAndLayoutStart)draw+=Math.max(0,e.startTime+e.duration-e.styleAndLayoutStart);
+  for(const x of e.scripts||[]){const k=perfName(x.sourceURL);by.set(k,(by.get(k)||0)+x.duration);}}
+ const sec=v=>(v/1000).toFixed(1)+' 秒',top=[...by].sort((a,b)=>b[1]-a[1]).slice(0,5);
+ return `停顿 ${list.length} 次，共 ${sec(total)}，最长 ${sec(worst)}\n排版和绘制：${sec(draw)}${draw>total*.5?'（主要卡在画面上：减少楼层、内嵌界面和美化）':''}\n${top.length?'\n耗时最多的脚本：\n'+top.map(([k,v],i)=>`${i+1}. ${k}　${sec(v)}`).join('\n'):'\n没有拿到脚本来源。'}`;}
+function perfRecord(){const out=t=>{const e=$('#iw-pf-rec');if(e)e.textContent=t;};if(perfRec)return;
+ const types=window.PerformanceObserver?.supportedEntryTypes||[],type=['long-animation-frame','longtask'].find(t=>types.includes(t));
+ if(!type){out('这个浏览器不支持卡顿录制，请换新版 Chrome 内核的浏览器。');return;}
+ const list=[],ob=new PerformanceObserver(l=>list.push(...l.getEntries()));ob.observe({type});out('录制中… 关掉侧边栏，照常滑动和点按。');
+ perfRec=setTimeout(()=>{list.push(...ob.takeRecords());ob.disconnect();perfRec=null;out(perfReport(list));window.toastr?.success?.('卡顿录完了，回「阅读定位」页看结果','iwas');},20000);}
 function perfCheck(){const floors=$$('#chat>.mes').length,nodes=document.getElementsByTagName('*').length,frames=$$('iframe').length,styles=$$('style').length;
  const tips=[];if(floors>50)tips.push('加载的楼层偏多：把加载楼层调到 20 或 50。');if(frames>3)tips.push('内嵌界面（状态栏 / 脚本）偏多：它们很吃性能，可以停掉不用的脚本，或用正则只渲染最近几层。');if(nodes>15000)tips.push('页面元素很多：开「长聊天优化」，减少加载楼层。');if(styles>80)tips.push('样式表很多：可以停掉不用的美化和插件。');
  const r=$('#iw-pf-report');if(r)r.textContent=`已加载楼层：${floors}\n页面元素：${nodes}\n内嵌界面：${frames}\n样式表：${styles}\n\n${tips.join('\n')||'这几项看起来正常。可以逐个停用插件 / 脚本，找出是哪个在拖慢。'}`;}
@@ -1846,7 +1890,7 @@ function bind(){
   const wga=e.target.closest('[data-wga]');if(wga){widgetAction(wga.dataset.wga);return;}
   const hb=e.target.closest('[data-hb]');if(hb){const h=settings().hide,k=hb.dataset.hb+'Btn';h[k]=!h[k];save();applyHide();hb.classList.toggle('on',h[k]);hb.setAttribute('aria-checked',h[k]);return;}
   const hk=e.target.closest('[data-hk]');if(hk){const arr=settings().hide[hk.dataset.hg],key=hk.dataset.hk,i=arr.indexOf(key);if(i<0)arr.push(key);else arr.splice(i,1);save();applyHide();hk.classList.toggle('on',i<0);hk.setAttribute('aria-checked',i<0);return;}
-  const pf=e.target.closest('[data-perf]')?.dataset.perf;if(pf){if(pf==='check')perfCheck();else if(pf.startsWith('load:'))perfLoad(Number(pf.slice(5)));else{const p=perfCfg();p[pf]=!p[pf];save();perfApply();readRender();}return;}
+  const pf=e.target.closest('[data-perf]')?.dataset.perf;if(pf){if(pf==='check')perfCheck();else if(pf==='record')perfRecord();else if(pf==='turbo')perfTurbo(true);else if(pf==='restore')perfTurbo(false);else if(pf.startsWith('load:'))perfLoad(Number(pf.slice(5)));else{const p=perfCfg();p[pf]=!p[pf];save();perfApply();readRender();}return;}
   const rd=e.target.closest('[data-read]');if(rd){if(rd.dataset.read==='now'){if(readJump())panel('sidebar',false);else window.toastr?.info?.('还没有角色回复','iwas');}else{const st=settings();st.autoTop=st.autoTop===false;save();readRender();}return;}
   const kaB=e.target.closest('[data-ka]');if(kaB){kaAction(kaB.dataset.ka);return;}
   const hf=e.target.closest('[data-hfold]');if(hf){const s=settings();s.hideOpen[hf.dataset.hfold]=!s.hideOpen[hf.dataset.hfold];save();renderHide();return;}
@@ -2160,7 +2204,7 @@ function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();
  try{watchAvatars();}catch(e){console.warn('[iwas] watchAvatars',e);}
  if(observer)observer.disconnect();
  const chat=$('#chat');
- if(chat){let t=null;observer=new MutationObserver(()=>{if(t)clearTimeout(t);t=setTimeout(()=>{if(!chat.isConnected)return;observer.disconnect();try{applyAvatars();applyQuoteToMessages();fontFrames();}catch(error){console.warn('[iwas] chat decoration skipped',error);}finally{if(chat.isConnected)observer.observe(chat,{childList:true,subtree:true});}},450);});observer.observe(chat,{childList:true,subtree:true});}
+ if(chat){let t=null;observer=new MutationObserver(()=>{if(t)clearTimeout(t);t=setTimeout(()=>{if(!chat.isConnected)return;observer.disconnect();try{applyAvatars();applyQuoteToMessages();}catch(error){console.warn('[iwas] chat decoration skipped',error);}finally{if(chat.isConnected)observer.observe(chat,{childList:true,subtree:true});}},450);});observer.observe(chat,{childList:true,subtree:true});}
  maskObserve();maskSchedule();ceSync();renderCeUI();try{aliasStart();}catch(e){console.warn('[iwas] alias',e);}try{avatarStart();}catch(e){console.warn('[iwas] avatar',e);}try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;const f=bodyFontCfg().family;if(f&&!fontMem.has(f)){fontTry[f]=0;loadFontRuntime(f);}const q=chatData?.().quote?.fontFamily;if(q&&!fontMem.has(q)){fontTry[q]=0;loadFontRuntime(q);}});}catch(e){}console.log('[iwas] v0.6.37 loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
