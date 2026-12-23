@@ -1630,7 +1630,7 @@ function kpBind(){if(KP.bound)return;KP.bound=true;
  /* 系统要求用户操作后才允许出声，点一下屏幕就顺手恢复 */
  ['pointerdown','touchend'].forEach(t=>document.addEventListener(t,()=>{if(!KP.on||!kpWantSound())return;if(KP.actx&&KP.actx.state!=='running')KP.actx.resume().catch(()=>{});if(KP.audioEl&&KP.audioEl.paused)KP.audioEl.play().catch(()=>{});},{capture:true,passive:true}));}
 /* ---- 楼层隐藏：用酒馆自己的 is_system 标记（和 /hide、柏宝砚一致），另在插件设置里记一份，重进后补回 ---- */
-const HD={key:'',ready:false,busy:false,bound:false};
+const HD={key:'',ready:false,busy:false,bound:false,ref:null,len:0};
 function hdKey(){const c=ctx(),who=c.groupId?'g:'+c.groupId:c.characters?.[c.characterId]?.avatar;return who&&c.chatId?who+'|'+c.chatId:'';}
 function hdStore(){const s=settings();if(!s.floorHide||typeof s.floorHide!=='object')s.floorHide={};return s.floorHide;}
 function hdRec(key){const all=hdStore();return all[key]||(all[key]={keep:0,mem:true,ids:[]});}
@@ -1647,12 +1647,16 @@ const hdMine=chat=>chat.map((m,i)=>m.is_system&&m.extra?.iwasKeep?hdId(m,i):null
 function hdSnap(r,chat){r.ids=hdIds(chat);r.mine=hdMine(chat);save();}
 function hdRemember(key,chat){const r=hdRec(key);if(hdIds(chat).join('\n')===r.ids.join('\n'))return false;hdSnap(r,chat);return true;}
 /* 打开聊天：先补回记住的隐藏，之后才开始记录，避免空状态把记录冲掉 */
-async function hdLoad(){HD.ready=false;const key=hdKey(),chat=ctx().chat;HD.key=key;if(!key||!chat?.length){hdRender();return;}
+async function hdLoad(){HD.ready=false;const key=hdKey(),chat=ctx().chat;HD.key=key;HD.ref=chat?.[0]||null;HD.len=chat?.length||0;if(!key||!chat?.length){hdRender();return;}
  const r=hdStore()[key];let n=0;
  if(r){if(r.mem!==false){const want=new Set(r.ids),mine=new Set(r.mine);chat.forEach((m,i)=>{const id=hdId(m,i);if(want.has(id)&&hdSet(m,i,true)){n++;if(mine.has(id))(m.extra||={}).iwasKeep=1;}});}n+=hdKeep(chat,r.keep);}
  HD.ready=true;if(n)await hdWrite(key);hdRender();}
 /* 在柏宝砚或 /hide 里手动隐藏 / 取消后，这里跟着记下来并立刻写进聊天文件 */
-function hdWatch(){const key=hdKey(),chat=ctx().chat;if(!key||!chat?.length)return;if(key!==HD.key||!HD.ready){hdLoad();return;}
+function hdWatch(){const key=hdKey(),chat=ctx().chat;if(!key||!chat?.length)return;/* 酒馆有时打开后又重新读一遍聊天（不发通知）：发现内容换了就重新补一次 */
+ if(key!==HD.key||!HD.ready||chat[0]!==HD.ref||chat.length>HD.len+3){hdLoad();return;}
+ HD.len=chat.length;const rule=hdStore()[key];
+ /* 设了保留层数却一层都没藏，说明隐藏被冲掉了 */
+ if(rule?.keep>0&&chat.length>rule.keep&&!chat.some(m=>m.is_system)){if(!kpBusy()&&hdKeep(chat,rule.keep)){hdSnap(rule,chat);hdWrite(key);hdRender();}return;}
  if(document.hidden||kpBusy())return;const known=hdStore()[key];if(known?.mem===false||(!known&&!chat.some(m=>m.is_system)))return;
  if(hdRemember(key,chat)){hdWrite(key);hdRender();}}
 function hdRender(){const status=$('#iw-hd-status');if(!status)return;const key=hdKey(),chat=ctx().chat||[],r=key?hdStore()[key]:null,hidden=chat.filter(m=>m.is_system).length;
