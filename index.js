@@ -137,7 +137,7 @@ function groupItems(){const c=ctx();const arr=Array.isArray(c.groups)?c.groups:O
 function recentStack(){const rem=(settings().recentPeople||[]).filter(x=>x&&x.avatar);const cur=currentItem();const out=[];if(cur&&cur.avatar)out.push(cur);rem.forEach(x=>{if(!out.some(o=>sameItem(o,x)))out.push(x);});return out;}
 function recentList(){const rem=settings().recentPeople||[];const all=[...groupItems(),...characterItems()];return [...rem,...all.filter(x=>!rem.some(r=>r.type===x.type&&String(r.id)===String(x.id)))];}
 function currentItem(){const c=ctx();if(c.groupId!==undefined&&c.groupId!==null&&c.groupId!==''){const g=groupItems().find(x=>String(x.id)===String(c.groupId));if(g)return g;}return characterItems()[Number(c.characterId)]||null;}
-const bgImg=u=>safeUrl(u)?`style="background-image:url('${esc(u)}')"`:'';
+const bgImg=u=>safeUrl(u)?`style="background-image:url('${esc(avSrc(u))}')"`:'';
 function sub(name,title,back){return `<div class="iw-subhead"><button data-back="${back||'home'}">${icon('chev')}</button><b>${title}</b></div>`;}
 function ensure(){
  if(!$('#'+BACK)){const b=document.createElement('div');b.id=BACK;document.body.append(b);}
@@ -276,7 +276,7 @@ function ensure(){
 }
 function mount(){if($('#'+ROOT))return;const bar=document.createElement('section');bar.id=ROOT;bar.innerHTML=`<button class="iw-tool" data-open="sidebar" aria-label="侧边栏">${icon('sparkle')}</button><label class="iw-search">${icon('search')}<input id="iw-search-input" type="search" placeholder="搜索正文聊天记录…" autocomplete="off"></label><button class="iw-tool" data-open="manager" aria-label="聊天记录管理">${icon('chatheart')}</button><div id="iw-search-results" hidden></div>`;const chat=$('#chat');if(chat?.parentElement)chat.parentElement.insertBefore(bar,chat);else document.body.prepend(bar);applyDock();}
 function panel(which,on){if(on)setTimeout(()=>{try{followMaybe();}catch(e){}},400);const target=which==='sidebar'?$('#'+SIDE):$('#'+MANAGER);const other=which==='sidebar'?$('#'+MANAGER):$('#'+SIDE);other?.classList.remove('open');target?.classList.toggle('open',on);const visible=!!$('#'+SIDE+'.open')||!!$('#'+MANAGER+'.open');$('#'+BACK)?.classList.toggle('visible',visible);document.body.classList.toggle('iw-panel-open',visible);}
-function view(name){$$('.iw-view').forEach(v=>v.hidden=v.dataset.view!==name);$('.iw-side-scroll')?.scrollTo({top:0});if(name==='home')renderHome();if(name==='avatars'){avAdjSide='';renderAvatars();}if(name==='quote')renderQuote();if(name==='css')renderCss();if(name==='widget')renderWidget();if(name==='hide')renderHide();if(name==='backup')renderBackup();if(name==='layout'){renderSlots();renderEditor();}if(name==='settings')renderSettings();if(name==='keepalive')kaRender();if(name==='reading')readRender();kaViewTimer(name==='keepalive');}
+function view(name){$$('.iw-view').forEach(v=>v.hidden=v.dataset.view!==name);$('.iw-side-scroll')?.scrollTo({top:0});if(name==='home')renderHome();if(name==='layout'||name==='settings')lsWarm();if(name==='avatars'){avAdjSide='';renderAvatars();}if(name==='quote')renderQuote();if(name==='css')renderCss();if(name==='widget')renderWidget();if(name==='hide')renderHide();if(name==='backup')renderBackup();if(name==='layout'){renderSlots();renderEditor();}if(name==='settings')renderSettings();if(name==='keepalive')kaRender();if(name==='reading')readRender();kaViewTimer(name==='keepalive');}
 
 /* ---------- 改色方案 ---------- */
 const SKINS=[
@@ -376,6 +376,14 @@ function renderSlots(){
   return `<div class="iw-ls-row"><button class="iw-ls-main" data-ls="use:${esc(x.id)}"><span class="iw-ls-no">${pad2(n+1)}</span><span class="iw-ls-tx"><b>${on?'<i></i>':''}${esc(x.name||'未命名布局')}</b><small>${count} 张卡片${dt}${x.look?'':' · 未含配色，点右侧刷新重存'}${on?' · 当前':''}</small></span></button><button class="iw-mu-x" data-ls="over:${esc(x.id)}" aria-label="用当前布局覆盖">${icon('refresh')}</button><button class="iw-mu-x" data-ls="del:${esc(x.id)}" aria-label="删除">${icon('close')}</button></div>`;}).join('');
  box.innerHTML=`<div class="iw-label-s" style="margin-top:18px">LAYOUTS · 布局存档</div><div class="iw-ls-card"><div class="iw-ls-new"><input id="iw-ls-name" maxlength="16" placeholder="给当前布局起个名字…" spellcheck="false"><button class="iw-ls-add" data-ls="save" aria-label="保存当前布局">${icon('plus')}</button></div>${rows||'<p class="iw-ls-empty">还没有存档。想换图又想留着现在的布局，先在这里存一份。</p>'}</div>${s.layoutPrev?'<button class="iw-mu-chip iw-ls-undo" data-ls="undo">撤销上次切换</button>':''}`;
 }
+/* 提前下载当前布局和所有布局存档里的图片，切换时直接显示 */
+const lsWarmed=new Map();
+function lsWarm(){const s=settings(),urls=new Set();
+ const add=(layout,look)=>{(layout||[]).forEach(b=>[b?.img,...(b?.imgs||[]),...Object.values(b?.btnImgs||{})].forEach(u=>urls.add(u)));[look?.headerAvatar,look?.dock?.imgL,look?.dock?.imgR].forEach(u=>urls.add(u));};
+ add(s.layout);(s.layoutSlots||[]).forEach(x=>add(x?.layout,x?.look));if(s.layoutPrev?.layout)add(s.layoutPrev.layout,s.layoutPrev.look);
+ urls.forEach(u=>{if(avLocal(u))avLoad(u);else if(/^https?:/i.test(u||'')&&!lsWarmed.has(u)){const i=new Image();i.onerror=()=>lsWarmed.delete(u);lsWarmed.set(u,i);i.src=u;}});}
+/* 首页没显示时不用重画，返回首页时本来就会重画 */
+function lsRenderHome(){const h=$('.iw-view[data-view="home"]');if(!h||!h.hidden)renderHome();}
 function applyLayoutSnapshot(layout,id,look){
  const s=settings();
  if(!Array.isArray(layout)){window.toastr?.warning?.('这个布局存档的数据格式不正确','iwas');return false;}
@@ -388,7 +396,7 @@ function applyLayoutSnapshot(layout,id,look){
  /* 新版存档恢复主题、皮肤色板、自定义界面颜色和 CSS；旧版存档没有 look 字段时保持当前配色。 */
  if(look){try{restoreLayoutLook(look);}catch(e){console.warn('[iwas] restore look',e);}}
  selId=null;save();
- for(const fn of [renderHome,renderEditorFrame,renderPanel,renderSlots,renderSettings]){try{fn();}catch(e){console.warn('[iwas] layout render step',e);}}
+ for(const fn of [lsRenderHome,renderEditorFrame,renderPanel,renderSlots,renderSettings]){try{fn();}catch(e){console.warn('[iwas] layout render step',e);}}
  return true;
 }
 function lsAction(a){
@@ -423,7 +431,7 @@ function lsAction(a){
   s.layoutPrev={layout:lsClone(s.layout),look:layoutLookSnapshot()};
   s.layout=prevLayout;s.activeLayoutId='';
   if(prevLook)restoreLayoutLook(prevLook);
-  selId=null;save();renderHome();renderEditorFrame();renderPanel();renderSlots();
+  selId=null;save();lsRenderHome();renderEditorFrame();renderPanel();renderSlots();
  }
 }
 const LOOK_KEY='iwas_look_v1';
@@ -1074,7 +1082,7 @@ function beautyPlace(urls){const s=settings();let k=0;const nx=()=>urls[k++%urls
   else if(b.type==='gallery'||b.type==='carousel')b.imgs=Array.from({length:(b.imgs||[]).length||3},nx);
   else if(['avatars','quote','image'].includes(b.type)||(b.type==='text'&&b.img))b.img=nx();});
  s.layout.forEach(b=>{if(b.type==='music')b.btnImgs={prev:nx(),play:nx(),pause:nx(),next:nx()};});}
-function beautyShow(){save();applyUiColors();applyTheme();renderHome();renderUiColor();renderBeauty();}
+function beautyShow(){save();applyUiColors();applyTheme();lsRenderHome();renderUiColor();renderBeauty();}
 async function beautyRun(files){files=Array.from(files||[]).filter(f=>/^image\//.test(f.type)).slice(0,16);if(!files.length||beautyBusy)return;
  beautyBusy=true;renderBeauty();
  try{const datas=[];for(const f of files){try{datas.push(await imageToData(f,720));}catch(e){}}
@@ -1087,7 +1095,10 @@ async function beautyRun(files){files=Array.from(files||[]).filter(f=>/^image\//
  }catch(e){console.warn('[iwas] beauty',e);window.toastr?.error?.('美化失败，请换几张图再试','iwas');}
  finally{beautyBusy=false;renderBeauty();}}
 /* 换一种：图片换位置，主色轮换 */
-function beautyShuffle(){const s=settings(),b=s.beauty;if(!b?.urls?.length)return;b.n=(b.n||0)+1;
+function beautyShuffle(){if(beautyBusy||!settings().beauty?.urls?.length)return;beautyBusy=true;renderBeauty();
+ /* 先让“正在处理”显示出来再换，连点也只执行一次 */
+ setTimeout(()=>{try{beautyShuffleNow();}catch(e){console.warn('[iwas] beauty shuffle',e);}finally{beautyBusy=false;renderBeauty();}},60);}
+function beautyShuffleNow(){const s=settings(),b=s.beauty;b.n=(b.n||0)+1;
  const u=b.urls,r=b.n%u.length,order=[...u.slice(r),...u.slice(0,r)];beautyPlace(order);
  if(s.skinBackup)s.skinBackup=structuredClone(snapImgs());
  s.uiColor=beautyPalette(b.tones[b.n%b.tones.length]);beautyShow();}
@@ -1456,7 +1467,7 @@ function muSongsHTML(){const m=mstate();if(!m.queue.length)return '<p class="iw-
  return m.queue.map((s,i)=>`<div class="iw-mu-qrow${i===m.idx?' on':''}"><button class="iw-mu-qmain" data-mu="play:${i}"><span class="no">${pad2(i+1)}</span><span class="tx"><b>${esc(s.name)}</b><small>${esc(s.artist)}</small></span></button><button class="iw-mu-x" data-mu="cp:${i}" aria-label="加入其他歌单"><i class="iw-mu-dot"></i></button><button class="iw-mu-x" data-mu="del:${i}" aria-label="移除">${icon('close')}</button></div>`).join('');}
 function musicHTML(b,edit){const d=k=>edit?'':`data-mu="${k}"`,sc=stageCovers();
  const search=`<div class="iw-mu-search">${icon('search')}${edit?'<span class="ph">搜索歌曲 / 歌手…</span>':`<input class="iw-mu-q" type="text" placeholder="搜索歌曲 / 歌手…" enterkeyhint="search" autocomplete="off" value="${esc(mu.q)}">`}<button class="iw-mu-go" ${d('search')} aria-label="搜索">${icon('chev')}</button></div>`;
- const sq=(k,ic,cls='')=>{const key=k==='toggle'?(mu.playing?'pause':'play'):k;const u=btnImg(b,key);return `<button class="iw-mu-sq img ${cls}" ${d(k)} aria-label="${BTN_LABEL[key]}" style="background-image:url('${esc(u)}')"></button>`;};
+ const sq=(k,ic,cls='')=>{const key=k==='toggle'?(mu.playing?'pause':'play'):k;const u=btnImg(b,key);return `<button class="iw-mu-sq img ${cls}" ${d(k)} aria-label="${BTN_LABEL[key]}" style="background-image:url('${esc(avSrc(u))}')"></button>`;};
  return `<div class="iw-mu${mu.playing?' playing':''}">
  <div class="iw-mu-top"><span class="iw-mu-no">MUSIC · NO. 00 / 00</span><span class="iw-mu-tools"><span class="iw-mu-eq"><i></i><i></i><i></i><i></i></span><button class="iw-mu-ico mode" ${d('mode')} aria-label="模式">${icon('repeat')}</button><button class="iw-mu-ico queue${mu.showQ?' on':''}" ${d('queue')} aria-label="歌单">${icon('list')}</button></span></div>
  ${search}
@@ -1467,7 +1478,7 @@ function musicHTML(b,edit){const d=k=>edit?'':`data-mu="${k}"`,sc=stageCovers();
  <div class="iw-mu-bar"><span class="t cur">0:00</span><input class="iw-mu-range" type="range" min="0" max="1000" value="0" ${edit?'disabled':''}><span class="t dur">0:00</span></div>
  </div>`;}
 const muRoot=()=>$('#iw-home-grid .iw-mu');
-function setCard(el,url,show){if(!el)return;el.hidden=!show;if(!show)return;if(el.dataset.u!==url){const first=el.dataset.u===undefined;el.dataset.u=url;el.style.backgroundImage=`url("${String(url||'').replace(/"/g,'%22')}")`;if(!first){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');}}}
+function setCard(el,url,show){if(!el)return;el.hidden=!show;if(!show)return;if(el.dataset.u!==url){const first=el.dataset.u===undefined;el.dataset.u=url;el.style.backgroundImage=`url("${String(avSrc(url)||'').replace(/"/g,'%22')}")`;if(!first){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');}}}
 function updateProgress(){const r=muRoot();if(!r)return;const rg=r.querySelector('.iw-mu-range');if(!rg)return;const dur=isFinite(au.duration)&&au.dataset.real==='1'?au.duration:0,cur=au.dataset.real==='1'?(au.currentTime||0):0;
  if(!mu.seeking){const p=dur?Math.min(1000,Math.round(cur/dur*1000)):0;rg.value=p;rg.style.setProperty('--p',(p/10)+'%');r.querySelector('.cur').textContent=ft(cur);}
  r.querySelector('.dur').textContent=dur?ft(dur):'0:00';}
@@ -2398,6 +2409,7 @@ async function avatarMigrate(){
  }catch(e){console.warn('[iwas] avatar migrate',e);}finally{avMigrating=false;}}
 function avatarStart(){
  setTimeout(avatarMigrate,5000);
+ setTimeout(lsWarm,4000);
  setTimeout(()=>{const cur=avCur();[cur,...avLib()].forEach(p=>{avLoad(p.char);avLoad(p.user);});},1500);
  const c=ctx(),ev=c.event_types||c.eventTypes;
  if(c.eventSource&&ev&&ev.CHAT_CHANGED)c.eventSource.on(ev.CHAT_CHANGED,()=>setTimeout(avatarMigrate,4000));}
