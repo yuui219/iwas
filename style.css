@@ -704,3 +704,5 @@ body.iw-hide-optbtn #options_button{display:none!important}
 
 /* 头像显示调整 */
 .iw-slot-img{overflow:hidden}.iw-slot-img img{width:100%;height:100%;object-fit:cover;border-radius:inherit}.iw-av-adj{margin-top:14px}.iw-av-adj .iw-font-slider{margin-top:10px;font-size:12px}.iw-av-adj .iw-font-slider-title{display:flex;justify-content:space-between}
+
+#iwas-sidebar.iw-no-anim,#iwas-sidebar.iw-no-anim *{transition:none!important}

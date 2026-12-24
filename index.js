@@ -1066,32 +1066,38 @@ let beautyBusy=false;
 function beautyHSL(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;let h=0,sat=0;
  if(d){sat=d/(1-Math.abs(2*l-1));h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;}return[h,sat,l];}
 function beautyHex(h,sat,l){h=(h%360+360)%360;const a=sat*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');};return'#'+f(0)+f(8)+f(4);}
-/* 把所有图片的像素按色相分 24 组，取最常见的几种颜色 */
-function beautyTones(datas){const bins=Array.from({length:24},()=>({w:0,x:0,y:0,s:0}));let total=0,colored=0;
+/* 直接从图片里取实际颜色：浅色部分、深色部分、最主要的彩色 */
+function beautyTones(datas){const sum=()=>({w:0,c:[0,0,0]}),put=(o,c,w)=>{o.w+=w;for(let i=0;i<3;i++)o.c[i]+=c[i]*w;};
+ const light=sum(),dark=sum(),bins=Array.from({length:12},sum);let total=0,colored=0;
  return Promise.all(datas.map(u=>new Promise(res=>{const im=new Image();im.onerror=res;im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,32,32);const d=g.getImageData(0,0,32,32).data;
-  for(let i=0;i<d.length;i+=4){const[h,sat,l]=beautyHSL(d[i],d[i+1],d[i+2]);const chroma=sat*(1-Math.abs(2*l-1));total++;if(chroma>=.12)colored++;if(l<.12||l>.95||chroma<.045)continue;const w=Math.min(chroma,.5),b=bins[Math.floor(h/15)%24];b.w+=w;b.x+=w*Math.cos(h*Math.PI/180);b.y+=w*Math.sin(h*Math.PI/180);b.s+=w*sat;}}catch(e){}res();};im.src=u;}))).then(()=>{
-  const out=[];for(const b of bins.filter(b=>b.w>0).sort((a,b)=>b.w-a.w)){const h=(Math.atan2(b.y,b.x)*180/Math.PI+360)%360;if(out.every(o=>Math.abs(((h-o.h+540)%360)-180)>30)&&(!out.length||b.w>out[0].w*.35))out.push({h,s:b.s/b.w,w:b.w});if(out.length>=3)break;}
-  const list=out.length?out:[{h:340,s:0,w:1}];/* 纯黑白图就用灰色系 */
-  list[0].gray=total?1-colored/total:0;return list;});}
-/* 配色方案：每套的底色明暗和用色方式都不同。颜色只取自图片 */
-function beautySet(bg,card,soft,ink,mute,line){return{bg,card,soft,ink,mute,line};}
-function beautySchemes(tones){const main=tones[0],h=main.h,sat=Math.min(.82,main.s),x=beautyHex,n=l=>x(h,sat?.04:0,l),c=(m,l)=>x(h,sat*m,l);
- const red=h<20||h>=320,out=[];const add=(name,p)=>out.push({name,p});
- add('白底 · 主色点缀',beautySet(n(.965),n(.995),n(.915),c(1,.27),n(.43),n(.86)));
- add('黑底 · 主色点缀',beautySet(n(.065),n(.11),n(.17),n(.93),c(.75,.66),c(.6,.25)));
- add('白底黑字',beautySet(n(.975),n(1),n(.925),n(.09),n(.42),n(.87)));
- add('深色底 · 同色',beautySet(c(.8,.11),c(.7,.16),c(.65,.22),c(.25,.93),c(.3,.72),c(.55,.3)));
- add('雾灰',beautySet(n(.875),n(.95),n(.81),n(.1),c(.6,.28),n(.74)));
- add('纯黑',beautySet(n(.04),n(.085),n(.14),n(.95),n(.64),n(.21)));
- /* 红色调淡就是粉色，和黑白红的图不搭，所以红色系不做淡染 */
- if(!red&&sat)add('淡染',beautySet(c(.5,.945),c(.4,.99),c(.55,.89),c(.35,.18),c(.25,.43),c(.4,.84)));
- const t=tones[1];if(t)add('第二主色点缀',beautySet(n(.965),n(.995),n(.915),x(t.h,Math.min(.82,t.s),.27),n(.43),n(.86)));
- return out;}
-/* 黑白为主的图先用白底点缀，彩色多的图先用淡染 */
-function beautyFirst(tones){const list=beautySchemes(tones);const i=(tones[0].gray??1)<.55?list.findIndex(x=>x.name==='淡染'):0;return i<0?0:i;}
-function beautyColorSet(tones,i){const list=beautySchemes(tones),p=list[i%list.length].p,h=tones[0].h,k=tones[0].s?1:0,c=(m,l)=>beautyHex(h,m*k,l);
- const night=beautySet(c(.1,.075),c(.09,.115),c(.1,.17),c(.12,.93),c(.1,.66),c(.1,.23));
- return{light:{...p},dark:{...(settings().theme==='dark'?p:night)}};}
+  for(let i=0;i<d.length;i+=4){const px=[d[i],d[i+1],d[i+2]],[h,sat,l]=beautyHSL(...px),chroma=sat*(1-Math.abs(2*l-1));total++;
+   if(l>.68)put(light,px,1);else if(l<.3)put(dark,px,1);
+   if(chroma>=.06&&l>.12&&l<.93){colored++;put(bins[Math.floor(h/30)%12],px,Math.min(chroma,.5));}}}catch(e){}res();};im.src=u;}))).then(()=>{
+  const avg=(o,f)=>o.w?o.c.map(v=>v/o.w):f;const top=bins.reduce((a,b)=>b.w>a.w?b:a);
+  /* 把相邻色相一起算进主色，避免刚好卡在分界上 */
+  const i=bins.indexOf(top),main=sum();[11,0,1].forEach(k=>{const b=bins[(i+k)%12];if(b.w)put(main,avg(b),b.w);});
+  const lt=avg(light,[244,244,244]),dk=avg(dark,[34,32,34]);
+  return{light:lt,dark:dk,accent:total&&colored/total>.015?avg(main,dk):dk};});}
+/* 两种颜色按比例混合；k 是第二种颜色占的比例 */
+const beautyMix=(a,b,k)=>a.map((v,i)=>v*(1-k)+b[i]*k);
+const beautyRgb=c=>'#'+c.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
+function beautyRatio(a,b){const L=c=>{const[r,g,bl]=c.map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});return .2126*r+.7152*g+.0722*bl;};const x=L(a),y=L(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
+/* 文字看不清时自动加深 / 提亮 */
+function beautyFit(c,bg,min){const to=beautyRatio(bg,[0,0,0])>beautyRatio(bg,[255,255,255])?[0,0,0]:[255,255,255];for(let k=0;k<=1;k+=.05){const m=beautyMix(c,to,k);if(beautyRatio(m,bg)>=min)return m;}return to;}
+function beautySchemes(t){const W=[255,255,255],K=[0,0,0],mix=beautyMix,[,sat,l]=beautyHSL(...t.accent);
+ /* 图片主色本身很浅很柔（粉、蓝等）时，底色跟着主色走；主色很深（酒红等）时，底色保持图片里的浅色 */
+ const soft=sat>0&&l>.45,base=soft?mix(t.accent,W,.55):t.light;
+ const make=(name,bg,card,fill,line,accent)=>{const ink=beautyFit(accent,fill,7),mute=beautyFit(mix(ink,bg,.35),fill,3.8);
+  return{name,p:{bg:beautyRgb(bg),card:beautyRgb(card),soft:beautyRgb(fill),ink:beautyRgb(ink),mute:beautyRgb(mute),line:beautyRgb(line)}};};
+ const ink=mix(t.accent,t.dark,.45),tint=(k)=>mix(base,t.accent,soft?k:k*.45);
+ const night=mix(t.dark,K,.45),lightInk=mix(t.accent,W,.82);
+ return[
+  make('贴近图片',mix(base,W,.6),mix(base,W,.88),tint(.14),tint(.24),ink),
+  make('更浅',mix(base,W,.85),W,mix(tint(.1),W,.45),mix(tint(.2),W,.3),ink),
+  make('颜色更浓',mix(tint(.18),W,.25),mix(base,W,.75),tint(.34),tint(.46),mix(ink,K,.2)),
+  make('黑白为主',[247,247,247],W,[235,234,235],[220,219,220],mix(t.dark,K,.2)),
+  make('深色',night,mix(night,t.accent,.1),mix(night,t.accent,.2),mix(night,t.accent,.3),lightInk)];}
+function beautyColorSet(t,i){const list=beautySchemes(t),p=list[i%list.length].p;return{light:{...p},dark:{...(settings().theme==='dark'?p:list[4].p)}};}
 function beautyPlace(urls){const s=settings();let k=0;const nx=()=>urls[k++%urls.length];
  s.layout.forEach(b=>{
   if(b.type==='music'){b.imgs=[nx(),nx(),nx()];b.customFirst=true;}
@@ -1105,15 +1111,19 @@ async function beautyRun(files){files=Array.from(files||[]).filter(f=>/^image\//
   if(!datas.length)throw new Error('图片读取失败');
   const tones=await beautyTones(datas),urls=[];for(const d of datas)urls.push(await avatarUpload(d)||d);
   const s=settings();s.beautyUndo={imgs:structuredClone(snapImgs()),first:s.layout.find(b=>b.type==='music')?.customFirst,uiColor:ucSnap(),skin:s.skin||'',skinBackup:structuredClone(s.skinBackup||null)};
-  const first=beautyFirst(tones);s.beauty={urls,tones,n:0,c:first,v:3};s.skin='';s.skinBackup=null;beautyPlace(urls);
+  s.beauty={urls,tones,n:0,c:0,v:4};s.skin='';s.skinBackup=null;beautyPlace(urls);
   if(s.theme==='dark')s.skinBackup=structuredClone(snapImgs());/* 深色模式下启动时不要换回自带图 */
-  s.uiColor=beautyColorSet(tones,first);lookStore();beautyShow();window.toastr?.success?.(`已用 ${urls.length} 张图美化好了`,'iwas');
+  s.uiColor=beautyColorSet(tones,0);lookStore();beautyShow();window.toastr?.success?.(`已用 ${urls.length} 张图美化好了`,'iwas');
  }catch(e){console.warn('[iwas] beauty',e);window.toastr?.error?.('美化失败，请换几张图再试','iwas');}
  finally{beautyBusy=false;renderBeauty();}}
-async function beautyRecolor(){const s=settings(),b=s.beauty;if(beautyBusy||!b?.urls?.length)return;beautyBusy=true;renderBeauty();
- try{if(b.v!==3){b.tones=await beautyTones(b.urls.map(avSrc));b.v=3;b.c=-1;}/* 以前上传的图按新方法重新取一次色 */
+async function beautyRecolor(){const s=settings(),b=s.beauty;if(beautyBusy||!b?.urls?.length)return;beautyBusy=true;
+ try{if(b.v!==4){b.tones=await beautyTones(b.urls.map(avSrc));b.v=4;b.c=-1;}/* 以前上传的图按新方法重新取一次色 */
   b.c=((b.c??-1)+1)%beautySchemes(b.tones).length;
-  s.uiColor=beautyColorSet(b.tones,b.c);save();applyUiColors();renderUiColor();
+  s.uiColor=beautyColorSet(b.tones,b.c);save();
+  /* 换色瞬间关掉过渡动画，避免一半旧色一半新色；调色面板稍后再刷新，减少卡顿 */
+  const side=$('#'+SIDE);side?.classList.add('iw-no-anim');applyUiColors();void side?.offsetHeight;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>side?.classList.remove('iw-no-anim')));
+  setTimeout(()=>{const pn=$('#iw-uc-panel');if(pn)pn.innerHTML=ucPanelHTML();},250);
  }catch(e){console.warn('[iwas] beauty color',e);}finally{beautyBusy=false;renderBeauty();}}
 /* 换图片位置，颜色不变 */
 function beautyShuffle(){if(beautyBusy||!settings().beauty?.urls?.length)return;beautyBusy=true;renderBeauty();
@@ -1126,9 +1136,9 @@ function beautyShuffleNow(){const s=settings(),b=s.beauty;b.n=(b.n||0)+1;
 function beautyUndo(){const s=settings(),o=s.beautyUndo;if(!o)return;
  s.layout.forEach(b=>{const v=o.imgs[b.id];if(!v)return;if(v.img!==undefined)b.img=v.img;if(v.imgs)b.imgs=[...v.imgs];if(v.btnImgs)b.btnImgs={...v.btnImgs};else delete b.btnImgs;if(b.type==='music'){if(o.first===undefined)delete b.customFirst;else b.customFirst=o.first;}});
  s.uiColor=o.uiColor;s.skin=o.skin;s.skinBackup=o.skinBackup;delete s.beautyUndo;delete s.beauty;lookStore();beautyShow();}
-function beautyLabel(){const b=settings().beauty;if(b?.v!==3)return'';const list=beautySchemes(b.tones),i=(b.c||0)%list.length;return ` · ${list[i].name} ${i+1}/${list.length}`;}
+function beautyLabel(){const b=settings().beauty;if(b?.v!==4)return'';const list=beautySchemes(b.tones),i=(b.c||0)%list.length;return ` · ${list[i].name} ${i+1}/${list.length}`;}
 function renderBeauty(){const box=$('#iw-beauty');if(!box)return;const s=settings();
- box.innerHTML=`<div class="iw-label-s" style="margin-top:6px">AUTO · 一键美化</div><button class="iw-primary" data-beauty="pick"${beautyBusy?' disabled':''}>${beautyBusy?'正在处理…':'选择多张图片'}</button>${s.beauty&&!beautyBusy?'<button class="iw-slot-btn" data-beauty="shuffle">换图片位置</button><button class="iw-slot-btn" data-beauty="color">换个配色${beautyLabel()}</button>':''}${s.beautyUndo&&!beautyBusy?'<button class="iw-slot-btn" data-beauty="undo">撤回美化</button>':''}<p class="iw-hint">图片会自动放进首页的卡片和播放按钮，并按图片颜色配好浅色、深色两套。建议选 6 张以上，会覆盖当前配色。</p>`;}
+ box.innerHTML=`<div class="iw-label-s" style="margin-top:6px">AUTO · 一键美化</div><button class="iw-primary" data-beauty="pick"${beautyBusy?' disabled':''}>${beautyBusy?'正在处理…':'选择多张图片'}</button>${s.beauty&&!beautyBusy?'<button class="iw-slot-btn" data-beauty="shuffle">换图片位置</button><button class="iw-slot-btn" data-beauty="color">换个配色'+beautyLabel()+'</button>':''}${s.beautyUndo&&!beautyBusy?'<button class="iw-slot-btn" data-beauty="undo">撤回美化</button>':''}<p class="iw-hint">图片会自动放进首页的卡片和播放按钮，并按图片颜色配好浅色、深色两套。建议选 6 张以上，会覆盖当前配色。</p>`;}
 function renderCss(){renderBeauty();const d=settings();$('#iw-css-editor').value=d.customCss||'';const sel=$('#iw-css-select');sel.innerHTML=(d.cssProfiles||[]).map((p,i)=>`<option value="${i}">${esc(p.name||'样式 '+(i+1))}</option>`).join('');if(sel.options.length)sel.value=String(d.activeCss||0);renderUiColor();}
 function applyCss(css){let style=$('#iwas-user-css');if(!style){style=document.createElement('style');style.id='iwas-user-css';document.head.append(style);}style.textContent=String(css||'');}
 /* ---------- 界面 CSS · 可视化配色（v0.6.7） ---------- */
