@@ -1073,8 +1073,8 @@ function beautyTones(datas){const bins=Array.from({length:24},()=>({w:0,x:0,y:0,
   const out=[];for(const b of bins.filter(b=>b.w>0).sort((a,b)=>b.w-a.w)){const h=(Math.atan2(b.y,b.x)*180/Math.PI+360)%360;if(out.every(o=>Math.abs(((h-o.h+540)%360)-180)>30)&&(!out.length||b.w>out[0].w*.15))out.push({h,s:b.s/b.w,w:b.w});if(out.length>=3)break;}
   return out.length?out:[{h:220,s:.1,w:1}];});}
 /* 淡色系：底色很浅、文字很深；深色模式反过来 */
-function beautyPalette(t){const h=t.h,k=Math.min(1,Math.max(.1,t.s*1.4)),c=(sat,l)=>beautyHex(h,sat*k,l);
- return{light:{bg:c(.42,.962),card:c(.35,.993),soft:c(.48,.918),ink:c(.28,.17),mute:c(.18,.43),line:c(.32,.875)},
+function beautyPalette(t,deep){const h=t.h,k=Math.min(1,Math.max(.1,t.s*1.4)),c=(sat,l)=>beautyHex(h,sat*k,l);
+ return{light:{bg:c(deep?.55:.42,deep?.935:.962),card:c(.35,deep?.98:.993),soft:c(deep?.6:.48,deep?.875:.918),ink:c(.28,.17),mute:c(.18,.43),line:c(.32,.875)},
         dark:{bg:c(.2,.09),card:c(.18,.13),soft:c(.18,.18),ink:c(.25,.93),mute:c(.14,.67),line:c(.18,.23)}};}
 function beautyPlace(urls){const s=settings();let k=0;const nx=()=>urls[k++%urls.length];
  s.layout.forEach(b=>{
@@ -1094,19 +1094,24 @@ async function beautyRun(files){files=Array.from(files||[]).filter(f=>/^image\//
   s.uiColor=beautyPalette(tones[0]);lookStore();beautyShow();window.toastr?.success?.(`已用 ${urls.length} 张图美化好了`,'iwas');
  }catch(e){console.warn('[iwas] beauty',e);window.toastr?.error?.('美化失败，请换几张图再试','iwas');}
  finally{beautyBusy=false;renderBeauty();}}
-/* 换一种：图片换位置，主色轮换 */
+/* 可轮换的配色：先是图里的颜色，不够 4 个色相时补粉、蓝、绿、紫；每个色相有淡、浓两档 */
+function beautyColors(tones){const hues=[...tones];for(const h of [340,210,140,265]){if(hues.length>=4)break;if(hues.every(o=>Math.abs(((h-o.h+540)%360)-180)>30))hues.push({h,s:.32});}
+ return [false,true].flatMap(deep=>hues.map(t=>({t,deep})));}
+function beautyRecolor(){const s=settings(),b=s.beauty;if(beautyBusy||!b?.tones?.length)return;const list=beautyColors(b.tones);b.c=((b.c||0)+1)%list.length;
+ s.uiColor=beautyPalette(list[b.c].t,list[b.c].deep);save();applyUiColors();renderUiColor();renderBeauty();}
+/* 换图片位置，颜色不变 */
 function beautyShuffle(){if(beautyBusy||!settings().beauty?.urls?.length)return;beautyBusy=true;renderBeauty();
  /* 先让“正在处理”显示出来再换，连点也只执行一次 */
  setTimeout(()=>{try{beautyShuffleNow();}catch(e){console.warn('[iwas] beauty shuffle',e);}finally{beautyBusy=false;renderBeauty();}},60);}
 function beautyShuffleNow(){const s=settings(),b=s.beauty;b.n=(b.n||0)+1;
  const u=b.urls,r=b.n%u.length,order=[...u.slice(r),...u.slice(0,r)];beautyPlace(order);
  if(s.skinBackup)s.skinBackup=structuredClone(snapImgs());
- s.uiColor=beautyPalette(b.tones[b.n%b.tones.length]);beautyShow();}
+ beautyShow();}
 function beautyUndo(){const s=settings(),o=s.beautyUndo;if(!o)return;
  s.layout.forEach(b=>{const v=o.imgs[b.id];if(!v)return;if(v.img!==undefined)b.img=v.img;if(v.imgs)b.imgs=[...v.imgs];if(v.btnImgs)b.btnImgs={...v.btnImgs};else delete b.btnImgs;if(b.type==='music'){if(o.first===undefined)delete b.customFirst;else b.customFirst=o.first;}});
  s.uiColor=o.uiColor;s.skin=o.skin;s.skinBackup=o.skinBackup;delete s.beautyUndo;delete s.beauty;lookStore();beautyShow();}
 function renderBeauty(){const box=$('#iw-beauty');if(!box)return;const s=settings();
- box.innerHTML=`<div class="iw-label-s" style="margin-top:6px">AUTO · 一键美化</div><button class="iw-primary" data-beauty="pick"${beautyBusy?' disabled':''}>${beautyBusy?'正在处理…':'选择多张图片'}</button>${s.beauty&&!beautyBusy?'<button class="iw-slot-btn" data-beauty="shuffle">换一种搭配</button>':''}${s.beautyUndo&&!beautyBusy?'<button class="iw-slot-btn" data-beauty="undo">撤回美化</button>':''}<p class="iw-hint">图片会自动放进首页的卡片和播放按钮，并按图片颜色配好浅色、深色两套。建议选 6 张以上，会覆盖当前配色。</p>`;}
+ box.innerHTML=`<div class="iw-label-s" style="margin-top:6px">AUTO · 一键美化</div><button class="iw-primary" data-beauty="pick"${beautyBusy?' disabled':''}>${beautyBusy?'正在处理…':'选择多张图片'}</button>${s.beauty&&!beautyBusy?'<button class="iw-slot-btn" data-beauty="shuffle">换图片位置</button><button class="iw-slot-btn" data-beauty="color">换个配色</button>':''}${s.beautyUndo&&!beautyBusy?'<button class="iw-slot-btn" data-beauty="undo">撤回美化</button>':''}<p class="iw-hint">图片会自动放进首页的卡片和播放按钮，并按图片颜色配好浅色、深色两套。建议选 6 张以上，会覆盖当前配色。</p>`;}
 function renderCss(){renderBeauty();const d=settings();$('#iw-css-editor').value=d.customCss||'';const sel=$('#iw-css-select');sel.innerHTML=(d.cssProfiles||[]).map((p,i)=>`<option value="${i}">${esc(p.name||'样式 '+(i+1))}</option>`).join('');if(sel.options.length)sel.value=String(d.activeCss||0);renderUiColor();}
 function applyCss(css){let style=$('#iwas-user-css');if(!style){style=document.createElement('style');style.id='iwas-user-css';document.head.append(style);}style.textContent=String(css||'');}
 /* ---------- 界面 CSS · 可视化配色（v0.6.7） ---------- */
@@ -2145,7 +2150,7 @@ function bind(){
    return;}
   if(e.target.closest('[data-quote-reset]')){const d=chatData();const was=d.quote?.enabled!==false;d.quote=structuredClone(defaults.quote);d.quote.enabled=was;saveChat();renderQuote();applyQuoteToMessages();renderHome();window.toastr?.success?.('已恢复默认字体颜色','iwas');return;}
   if(e.target.closest('[data-quote-save]')){applyQuote();renderHome();return;}
-  const bt=e.target.closest('[data-beauty]')?.dataset.beauty;if(bt){if(bt==='pick')$('#iw-beauty-file').click();if(bt==='shuffle')beautyShuffle();if(bt==='undo')beautyUndo();return;}
+  const bt=e.target.closest('[data-beauty]')?.dataset.beauty;if(bt){if(bt==='pick')$('#iw-beauty-file').click();if(bt==='shuffle')beautyShuffle();if(bt==='color')beautyRecolor();if(bt==='undo')beautyUndo();return;}
   const ca=e.target.closest('[data-css-action]')?.dataset.cssAction;if(ca){const s=settings();if(ca==='save'){const name=$('#iw-css-name').value.trim()||`样式 ${s.cssProfiles.length+1}`;s.cssProfiles.push({name,css:$('#iw-css-editor').value});s.activeCss=s.cssProfiles.length-1;save();renderCss();}if(ca==='apply'){const p=s.cssProfiles[Number($('#iw-css-select').value)];if(p){s.activeCss=Number($('#iw-css-select').value);s.customCss=p.css;$('#iw-css-editor').value=p.css;applyCss(p.css);save();}}if(ca==='delete'){s.cssProfiles.splice(Number($('#iw-css-select').value),1);save();renderCss();}if(ca==='apply-editor'){s.customCss=$('#iw-css-editor').value;applyCss(s.customCss);save();}return;}
   if(e.target.closest('[data-widget-save]')){const s=settings();s.widgetText=$('#iw-widget-text').value;s.widgetCss=$('#iw-widget-css').value;save();renderWidgetStyle();renderHome();window.toastr?.success?.('小组件已保存','iwas');return;}
   if(e.target.closest('[data-dockfollowpanels]')){const d=dockCfg();d.followPanels=d.followPanels!==true;save();applyFollow(true);renderPanel();return;}
