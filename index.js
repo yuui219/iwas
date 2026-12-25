@@ -187,7 +187,7 @@ function ensure(){
    <div class="iw-label-s" style="margin-top:18px">THEME · 外观</div>
    <div class="iw-seg"><button data-theme="light">${icon('sun')}浅色</button><button data-theme="dark">${icon('moon')}深色</button></div>${skinHTML()}
    <button class="iw-danger" data-layout-reset>恢复默认布局</button></section>
-  <section class="iw-view" data-view="gen" hidden>${sub('', '生图记录','home')}<p class="iw-hint">以前生成过的图片都在「全部图片」里。点图片可放大、下载。</p><div id="iw-gen"></div></section>
+  <section class="iw-view" data-view="gen" hidden>${sub('', '生图记录','home')}<p class="iw-hint">同一张图重新生成过的会收在一起，点右上角圆点展开。点图片可放大、下载。</p><div id="iw-gen"></div></section>
   <section class="iw-view" data-view="css" hidden>${sub('', '界面样式 CSS','settings')}<p class="iw-hint">点下面预览里的任意位置（或点名称标签），在预览下方直接改颜色，浅色、深色各存一套。想写更多样式，在页面最下面的框里写 CSS。</p><div id="iw-beauty"></div><div id="iw-uc-prof"></div><div class="iw-uc-tabs" id="iw-uc-tabs"></div><div class="iw-editor-frame iw-uc-frame" id="iw-uc-frame"></div><div id="iw-uc-panel"></div><label class="iw-label" style="margin:22px 2px 6px">自己写 CSS</label><div class="iw-row"><input id="iw-css-name" placeholder="样式名称"><button data-css-action="save">保存</button></div><div class="iw-row"><select id="iw-css-select"></select><button data-css-action="apply">切换</button><button data-css-action="delete">删除</button></div><textarea id="iw-css-editor" spellcheck="false" placeholder="在这里编写界面 CSS…"></textarea><button class="iw-primary" data-css-action="apply-editor">应用当前编辑内容</button></section>
   <section class="iw-view" data-view="widget" hidden>${sub('', '自定义小组件','settings')}<label class="iw-label">小组件文字 / 内容</label><textarea id="iw-widget-text" placeholder="写一点想放在侧边栏里的内容…"></textarea><label class="iw-label">小组件 CSS（作用于 .iw-widget-box）</label><textarea id="iw-widget-css" placeholder=".iw-widget-box{ ... }"></textarea><button class="iw-primary" data-widget-save>保存小组件</button><p class="iw-hint">保存后显示在侧边栏。想放哪张卡片、用哪个存档，到「装饰与布局」选中小组件卡片即可预览切换。</p>
    <div class="iw-label-s" style="margin-top:26px">WIDGET ARCHIVE · 小组件存档</div><div class="iw-row"><input id="iw-wg-name" placeholder="存档名称"><button data-wga="save">保存当前</button></div><div id="iw-wg-list"></div><p class="iw-hint">点存档名称可载入到上面的编辑框；同名保存会覆盖。</p>
@@ -277,7 +277,7 @@ function ensure(){
 }
 function mount(){if($('#'+ROOT))return;const bar=document.createElement('section');bar.id=ROOT;bar.innerHTML=`<button class="iw-tool" data-open="sidebar" aria-label="侧边栏">${icon('sparkle')}</button><label class="iw-search">${icon('search')}<input id="iw-search-input" type="search" placeholder="搜索正文聊天记录…" autocomplete="off"></label><button class="iw-tool" data-open="manager" aria-label="聊天记录管理">${icon('chatheart')}</button><div id="iw-search-results" hidden></div>`;const chat=$('#chat');if(chat?.parentElement)chat.parentElement.insertBefore(bar,chat);else document.body.prepend(bar);applyDock();}
 function panel(which,on){if(on)setTimeout(()=>{try{followMaybe();}catch(e){}},400);const target=which==='sidebar'?$('#'+SIDE):$('#'+MANAGER);const other=which==='sidebar'?$('#'+MANAGER):$('#'+SIDE);other?.classList.remove('open');target?.classList.toggle('open',on);const visible=!!$('#'+SIDE+'.open')||!!$('#'+MANAGER+'.open');$('#'+BACK)?.classList.toggle('visible',visible);document.body.classList.toggle('iw-panel-open',visible);}
-function view(name){$$('.iw-view').forEach(v=>v.hidden=v.dataset.view!==name);$('.iw-side-scroll')?.scrollTo({top:0});if(name==='home')renderHome();if(name==='layout'||name==='settings')lsWarm();if(name==='gen')renderGen();if(name==='avatars'){avAdjSide='';renderAvatars();}if(name==='quote')renderQuote();if(name==='css')renderCss();if(name==='widget')renderWidget();if(name==='hide')renderHide();if(name==='backup')renderBackup();if(name==='layout'){renderSlots();renderEditor();}if(name==='settings')renderSettings();if(name==='keepalive')kaRender();if(name==='reading')readRender();kaViewTimer(name==='keepalive');}
+function view(name){$$('.iw-view').forEach(v=>v.hidden=v.dataset.view!==name);$('.iw-side-scroll')?.scrollTo({top:0});if(name==='home')renderHome();if(name==='layout'||name==='settings')lsWarm();if(name==='gen'){genTab='chat';genShown=30;renderGen();}if(name==='avatars'){avAdjSide='';renderAvatars();}if(name==='quote')renderQuote();if(name==='css')renderCss();if(name==='widget')renderWidget();if(name==='hide')renderHide();if(name==='backup')renderBackup();if(name==='layout'){renderSlots();renderEditor();}if(name==='settings')renderSettings();if(name==='keepalive')kaRender();if(name==='reading')readRender();kaViewTimer(name==='keepalive');}
 
 /* ---------- 改色方案 ---------- */
 const SKINS=[
@@ -678,7 +678,7 @@ function renderPanel(){const box=$('#iw-block-panel');if(!box)return;
   if(b.type==='widget')h+=`<label class="iw-label">小组件内容（预览 · 点击切换）</label><div class="iw-wg-pick">${wgPickHTML(b)}</div>${settings().widgetProfiles.length?'':'<p class="iw-hint" style="margin:8px 2px 0">还没有存档。到「设置 → 自定义小组件」保存后，这里就能预览选择。</p>'}`;
  h+=txPanelHTML(b.id,txGroups(b),b.tx)+maskPanelHTML(b);
  const cs=['half','third','twothird'].includes(b.size)?b.size:'full';h+=`<label class="iw-label">宽度</label><div class="iw-seg"><button data-bsize="third" class="${cs==='third'?'active':''}">1/3</button><button data-bsize="half" class="${cs==='half'?'active':''}">1/2</button><button data-bsize="twothird" class="${cs==='twothird'?'active':''}">2/3</button><button data-bsize="full" class="${cs==='full'?'active':''}">整行</button></div><label class="iw-label">整体大小 ${Math.round((Number(b.scale)||1)*100)}%</label><div class="iw-seg"><button data-bscale="-1">缩小</button><button data-bscale="1">放大</button><button data-bscale="0">重置</button></div><div class="iw-seg" style="margin-top:8px"><button data-bmove="-1">${icon('up')}上移</button><button data-bmove="1">${icon('down')}下移</button></div>`;
- if(!fixed&&b.id!=='note')h+=`<button class="iw-danger" data-bdel>${icon('trash')}删除此卡片</button>`;
+ if(!fixed&&b.id!=='note'&&b.id!=='gallery')h+=`<button class="iw-danger" data-bdel>${icon('trash')}删除此卡片</button>`;
  box.innerHTML=h+'</div>';}
 function renderEditor(){renderEditorFrame();renderPanel();}
 function select(id){selId=id;renderEditor();setTimeout(()=>$('#iw-block-panel')?.scrollIntoView({block:'nearest',behavior:'smooth'}),30);}
@@ -2464,17 +2464,30 @@ function genStart(){const chat=$('#chat');if(!chat||!window.indexedDB)return;gen
  const c=ctx(),ev=c.event_types||c.eventTypes;if(c.eventSource&&ev?.CHAT_CHANGED)c.eventSource.on(ev.CHAT_CHANGED,()=>{genChatAt=Date.now();genLater();});genLater();}
 const genName=x=>x.preset?(x.how==='guess'?'推测：':'')+x.preset:'没认出是哪个串';
 /* ===== 全部图片：直接读智绘姬自己存的图库（只读，不改它的数据） ===== */
-let genTab='all',genShown=30,genSeq=0;
+let genTab='chat',genShown=30,genSeq=0;
 function genChuDb(){return new Promise(res=>{let q;try{q=indexedDB.open('chatu8_gallery');}catch(e){res(null);return;}
  q.onupgradeneeded=()=>q.transaction.abort();/* 库不存在就别建 */
  q.onsuccess=()=>{const db=q.result;db.onversionchange=()=>db.close();res(db);};q.onerror=e=>{e.preventDefault();res(null);};q.onblocked=()=>res(null);});}
 function genChuGet(db,id){return new Promise(res=>{try{const r=db.transaction('tupianhuancun','readonly').objectStore('tupianhuancun').get(id);r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch(e){res(null);}});}
-/* 两个来源：存在酒馆服务器的 + 存在浏览器里的 */
-async function genLibrary(db){const out=new Map(),add=(entry,server)=>{for(const m of entry?.images||[]){if(!m||m.isVideo)continue;const k=m.uuid||m.path;if(!k||out.has(k)||(server?!m.path:!m.uuid))continue;
-  out.set(k,{lib:true,server,path:m.path,tpath:m.thumbnail_path,uuid:m.uuid,tuuid:m.thumbnail_uuid,format:m.format,t:Number(m.date)||0,params:m.genParams});}};
- Object.values(genChu()?.jiuguanStorage||{}).forEach(e=>add(e,true));
- if(db){try{const row=await genChuGet(db,'tupianshuju');Object.values(JSON.parse(row?.shuju||'{}')).forEach(e=>add(e,false));}catch(e){console.warn('[iwas] chatu8 library',e);}}
- return[...out.values()].sort((a,b)=>b.t-a.t);}
+/* 智绘姬按提示词分组：重新生成的图都在同一组里，index 是聊天里现在放的那张 */
+async function genLibrary(db){let meta={};if(db){try{const row=await genChuGet(db,'tupianshuju');meta=JSON.parse(row?.shuju||'{}');}catch(e){console.warn('[iwas] chatu8 library',e);}}
+ const chu=genChu(),store=chu?.jiuguanStorage||{},groups=new Map();
+ for(const key of new Set([...Object.keys(store),...Object.keys(meta)])){const se=store[key],de=meta[key],list=[],seen=new Set();
+  const add=(entry,server)=>{for(const m of entry?.images||[]){if(!m)continue;const k=m.uuid||m.path;if((server?!m.path:!m.uuid)||seen.has(k))continue;seen.add(k);
+    list.push({lib:true,server,video:!!m.isVideo,path:m.path,tpath:m.thumbnail_path,uuid:m.uuid,tuuid:m.thumbnail_uuid,format:m.format,t:Number(m.date)||0,params:m.genParams});}};
+  add(se,true);add(de,false);if(!list.length)continue;list.sort((a,b)=>a.t-b.t);
+  let i=se?.images?.length?se.index||0:de?.index||0;if(se?.images?.length&&chu?.jiuguanchucun!=='true'&&typeof de?.index==='number')i=de.index;
+  const cur=list[Math.min(Math.max(i|0,0),list.length-1)],versions=list.filter(x=>!x.video).sort((a,b)=>b.t-a.t);if(!versions.length)continue;
+  const cover=cur.video?versions[0]:cur;groups.set(key,{cover,others:versions.filter(x=>x!==cover),t:versions[0].t});}
+ return groups;}
+/* 本聊天用到的提示词：聊天原文（含没加载出来的楼层）+ 页面上智绘姬的按钮 */
+function genChatGroups(groups){const md5=(window.stChatu8CryptoJS||window.CryptoJS)?.MD5,out=[],used=new Set();if(!md5)return out;
+ const chu=genChu(),q=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),re=new RegExp(q(chu?.startTag||'image###')+'([\\s\\S]*?)'+q(chu?.endTag||'###'),'g');
+ const norm=t=>{if(t.includes('{{'))t=ctx().substituteParams?.(t)??t;return t.trim().replace(/[\r\n]/g,'').replace(/《/g,'<').replace(/》/g,'>').replace(/，/g,',').replace(/；/g,';').replace(/：/g,':');};
+ const add=(tag,mes)=>{const key=md5(tag).toString(),g=groups.get(key);if(g&&!used.has(key)){used.add(key);out.push({...g,mes});}};
+ currentChat().forEach((m,i)=>{for(const x of String(m?.mes||'').matchAll(re))add(norm(x[1]),i);});
+ $$('#chat .mes .st-chatu8-image-button[data-link]').forEach(el=>add(el.dataset.link,Number(el.closest('.mes')?.getAttribute('mesid'))));
+ return out.sort((a,b)=>b.mes-a.mes);}
 const genUrlOf=p=>/^(https?:|data:|blob:|\/)/.test(p)?p:'/'+p;
 const genMime=f=>'image/'+(f==='jpg'?'jpeg':f||'png');
 async function genLibThumb(x,db){if(x.server)return genUrlOf(x.tpath||x.path);if(!db)return'';
@@ -2486,22 +2499,34 @@ async function genLibOpen(x){try{let blob;
  }catch(e){console.warn('[iwas] gen open',e);window.toastr?.warning?.('这张图的原文件找不到了','iwas');}}
 function genLibName(x){const p=x.params?.resolvedPrompt;return p?genMatch({positive:p,negative:x.params.negativePrompt},genChu()?.yushe):'';}
 const genDate=t=>t?new Date(t).toLocaleDateString('zh-CN'):'';
+async function genCard(x,db,i){const src=x.lib?await genLibThumb(x,db):x.thumb||'',name=x.lib?genLibName(x):genName(x),sub=x.mes>=0?'#'+x.mes+' 楼':genDate(x.t);
+ return`<button class="iw-gen-item" data-gen="${i}"><img src="${esc(src)}" alt="" loading="lazy">${name?`<b>${esc(name)}</b>`:''}<small>${sub}</small></button>`;}
+/* 点圆点：在这张卡下面展开其它几次生成 */
+async function genToggle(dot,cell,group){const open=cell.nextElementSibling;if(dot.classList.contains('open')){dot.classList.remove('open');if(open?.classList.contains('iw-gen-more-row'))open.remove();return;}
+ dot.classList.add('open');const row=document.createElement('div');row.className='iw-gen-more-row';row.innerHTML='<p class="iw-hint">读取中…</p>';cell.after(row);
+ const db=await genChuDb();try{const cards=[];for(let i=0;i<group.others.length;i++)cards.push(await genCard({...group.others[i],mes:-1},db,i));
+  row.innerHTML=cards.join('');$$('[data-gen]',row).forEach(el=>el.onclick=()=>genLibOpen(group.others[Number(el.dataset.gen)]));
+ }finally{db?.close();}}
 async function renderGen(){const box=$('#iw-gen');if(!box)return;const seq=++genSeq;box.innerHTML='<p class="iw-hint">读取中…</p>';
  let db=null;
- try{await genScan();const all=genTab==='all';let rows;
-  if(all){db=await genChuDb();rows=await genLibrary(db);}
-  else rows=(await genTx('readonly',st=>st.index('chat').getAll(hdKey()))||[]).sort((a,b)=>b.mes-a.mes||b.t-a.t);
-  const page=all?rows.slice(0,genShown):rows;
+ try{await genScan();const all=genTab==='all';db=await genChuDb();const groups=await genLibrary(db);let rows;
+  if(all)rows=[...groups.values()].sort((a,b)=>b.t-a.t);
+  else{const found=genChatGroups(groups),covered=new Set(found.map(g=>g.mes));
+   /* 智绘姬里对不上号的图，用自己记的补上 */
+   const own=(await genTx('readonly',st=>st.index('chat').getAll(hdKey()))||[]).filter(x=>!covered.has(x.mes));
+   rows=[...found,...own.map(x=>({cover:x,others:[],mes:x.mes}))].sort((a,b)=>b.mes-a.mes);}
+  const page=rows.slice(0,genShown);
   genUrls.forEach(u=>URL.revokeObjectURL(u));genUrls=[];
-  const cards=[];for(let i=0;i<page.length;i++){const x=page[i],src=all?await genLibThumb(x,db):x.thumb||'',name=all?genLibName(x):genName(x),sub=all?genDate(x.t):x.mes>=0?'#'+x.mes+' 楼':'';
-   cards.push(`<button class="iw-gen-item" data-gen="${i}"><img src="${esc(src)}" alt="" loading="lazy">${name?`<b>${esc(name)}</b>`:''}<small>${sub}</small></button>`);}
+  const cards=[];for(let i=0;i<page.length;i++){const g=page[i];
+   cards.push(`<div class="iw-gen-cell">${await genCard({...g.cover,mes:g.mes??-1},db,i)}${g.others.length?`<button class="iw-gen-dot" data-gen-dot="${i}" aria-label="展开其它 ${g.others.length} 次生成">${g.others.length}</button>`:''}</div>`);}
   if(seq!==genSeq)return;
-  box.innerHTML=`<div class="iw-seg"><button data-gen-tab="all" class="${all?'active':''}">全部图片</button><button data-gen-tab="chat" class="${all?'':'active'}">本聊天</button></div>`
-   +(rows.length?`<p class="iw-hint">共 ${rows.length} 张</p><div class="iw-gen-grid">${cards.join('')}</div>`:`<p class="iw-hint">${all?'没有在智绘姬图库里找到图片。':'这个聊天还没有记录。'}</p>`)
+  box.innerHTML=`<div class="iw-seg"><button data-gen-tab="chat" class="${all?'':'active'}">本聊天</button><button data-gen-tab="all" class="${all?'active':''}">全部图片</button></div>`
+   +(rows.length?`<div class="iw-gen-grid">${cards.join('')}</div>`:`<p class="iw-hint">${all?'没有在智绘姬图库里找到图片。':'这个聊天还没有记录。'}</p>`)
    +(page.length<rows.length?'<div class="iw-seg iw-gen-more"><button data-gen-more>加载更多</button></div>':'');
   $$('[data-gen-tab]',box).forEach(el=>el.onclick=()=>{genTab=el.dataset.genTab;genShown=30;renderGen();});
   const more=$('[data-gen-more]',box);if(more)more.onclick=()=>{const sc=$('.iw-side-scroll'),y=sc?.scrollTop||0;genShown+=30;renderGen().then(()=>{if(sc)sc.scrollTop=y;});};
-  $$('[data-gen]',box).forEach(el=>el.onclick=()=>{const x=page[Number(el.dataset.gen)];all?genLibOpen(x):genOpen(x);});
+  $$('.iw-gen-cell [data-gen]',box).forEach(el=>el.onclick=()=>{const x=page[Number(el.dataset.gen)].cover;x.lib?genLibOpen(x):genOpen(x);});
+  $$('[data-gen-dot]',box).forEach(el=>el.onclick=()=>genToggle(el,el.parentElement,page[Number(el.dataset.genDot)]));
  }catch(e){console.warn('[iwas] gen list',e);box.innerHTML='<p class="iw-hint">读取记录失败。</p>';}
  finally{db?.close();}}
 function genOpen(x){$('#iw-gen-view')?.remove();const url=URL.createObjectURL(x.blob),names=Object.keys(genChu()?.yushe||{}),v=document.createElement('div');v.id='iw-gen-view';
