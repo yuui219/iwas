@@ -2507,7 +2507,11 @@ async function genToggle(dot,cell,group){const open=cell.nextElementSibling;if(d
  const db=await genChuDb();try{const cards=[];for(let i=0;i<group.others.length;i++)cards.push(await genCard({...group.others[i],mes:-1},db,i));
   row.innerHTML=cards.join('');$$('[data-gen]',row).forEach(el=>el.onclick=()=>genLibOpen(group.others[Number(el.dataset.gen)]));
  }finally{db?.close();}}
-async function renderGen(){const box=$('#iw-gen');if(!box)return;const seq=++genSeq;box.innerHTML='<p class="iw-hint">读取中…</p>';
+/* 切换按钮只建一次，之后只换它下面的内容，不会闪 */
+function genShell(root){if(!$('[data-gen-tab]',root)){root.innerHTML='<div class="iw-seg"><button data-gen-tab="chat">本聊天</button><button data-gen-tab="all">全部图片</button></div><div id="iw-gen-body"></div>';
+  $$('[data-gen-tab]',root).forEach(el=>el.onclick=()=>{genTab=el.dataset.genTab;genShown=30;renderGen();});}
+ $$('[data-gen-tab]',root).forEach(el=>el.classList.toggle('active',el.dataset.genTab===genTab));return $('#iw-gen-body',root);}
+async function renderGen(keep){const root=$('#iw-gen');if(!root)return;const box=genShell(root),seq=++genSeq;if(!keep)box.innerHTML='<p class="iw-hint">读取中…</p>';
  let db=null;
  try{await genScan();const all=genTab==='all';db=await genChuDb();const groups=await genLibrary(db);let rows;
   if(all)rows=[...groups.values()].sort((a,b)=>b.t-a.t);
@@ -2520,11 +2524,9 @@ async function renderGen(){const box=$('#iw-gen');if(!box)return;const seq=++gen
   const cards=[];for(let i=0;i<page.length;i++){const g=page[i];
    cards.push(`<div class="iw-gen-cell">${await genCard({...g.cover,mes:g.mes??-1},db,i)}${g.others.length?`<button class="iw-gen-dot" data-gen-dot="${i}" aria-label="展开其它 ${g.others.length} 次生成">${g.others.length}</button>`:''}</div>`);}
   if(seq!==genSeq)return;
-  box.innerHTML=`<div class="iw-seg"><button data-gen-tab="chat" class="${all?'':'active'}">本聊天</button><button data-gen-tab="all" class="${all?'active':''}">全部图片</button></div>`
-   +(rows.length?`<div class="iw-gen-grid">${cards.join('')}</div>`:`<p class="iw-hint">${all?'没有在智绘姬图库里找到图片。':'这个聊天还没有记录。'}</p>`)
+  box.innerHTML=(rows.length?`<div class="iw-gen-grid">${cards.join('')}</div>`:`<p class="iw-hint">${all?'没有在智绘姬图库里找到图片。':'这个聊天还没有记录。'}</p>`)
    +(page.length<rows.length?'<div class="iw-seg iw-gen-more"><button data-gen-more>加载更多</button></div>':'');
-  $$('[data-gen-tab]',box).forEach(el=>el.onclick=()=>{genTab=el.dataset.genTab;genShown=30;renderGen();});
-  const more=$('[data-gen-more]',box);if(more)more.onclick=()=>{const sc=$('.iw-side-scroll'),y=sc?.scrollTop||0;genShown+=30;renderGen().then(()=>{if(sc)sc.scrollTop=y;});};
+  const more=$('[data-gen-more]',box);if(more)more.onclick=()=>{const sc=$('.iw-side-scroll'),y=sc?.scrollTop||0;genShown+=30;renderGen(true).then(()=>{if(sc)sc.scrollTop=y;});};
   $$('.iw-gen-cell [data-gen]',box).forEach(el=>el.onclick=()=>{const x=page[Number(el.dataset.gen)].cover;x.lib?genLibOpen(x):genOpen(x);});
   $$('[data-gen-dot]',box).forEach(el=>el.onclick=()=>genToggle(el,el.parentElement,page[Number(el.dataset.genDot)]));
  }catch(e){console.warn('[iwas] gen list',e);box.innerHTML='<p class="iw-hint">读取记录失败。</p>';}
