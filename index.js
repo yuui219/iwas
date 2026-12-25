@@ -1006,7 +1006,8 @@ function avStyle(img,a){
  set('object-view-box',`inset(${pc(cut*y)} ${pc(cut*(1-x))} ${pc(cut*(1-y))} ${pc(cut*x)})`);
  set('scale',String(Number(a.size)/100));}
 function fixMes(m,p){
- if(m.getAttribute('is_system')==='true')return;
+ /* 被楼层隐藏的消息也带 is_system，照样换头像；只跳过酒馆自己的系统消息 */
+ if(m.getAttribute('is_system')==='true'){const msg=currentChat()[Number(m.getAttribute('mesid'))];if(!msg||msg.extra?.type)return;}
  const side=isUserMes(m)?'user':'char',src=avSrc(p[side]);
  const img=$('.mesAvatarWrapper .avatar img, .avatar img, img.mesAvatar',m);if(!img)return;
  const now=img.getAttribute('src');if(now!==img.dataset.iwSet)img.dataset.iwSrc=now||'';
@@ -1049,7 +1050,7 @@ function avHydrate(wrap){$$('[data-av-u]',wrap).forEach(el=>{const u=el.dataset.
  if(avBlob.has(u)){show(avBlob.get(u));return;}
  avLoad(u,true).then(src=>{if(!el.isConnected)return;if(src){show(src);return;}
   if(isImg)el.replaceWith(Object.assign(document.createElement('small'),{textContent:'没加载出来'}));else el.textContent='!';});});}
-function applyAvatars(){const p=curAvatarProfile(),chat=$('#chat');if(!chat)return;preloadAvatars(p);$$('.mes',chat).slice(-80).forEach(m=>fixMes(m,p));}
+function applyAvatars(){const p=curAvatarProfile(),chat=$('#chat');if(!chat)return;preloadAvatars(p);$$('.mes',chat).forEach(m=>fixMes(m,p));}
 /* 新消息一插入就在同一个微任务里换头像（早于浏览器绘制），不再先闪一下原头像 */
 let avObs=null;
 function watchAvatars(){const chat=$('#chat');if(!chat)return;avObs?.disconnect();
