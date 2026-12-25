@@ -1935,6 +1935,17 @@ function awakeToggle(){const s=settings(),on=s.awake!==true;
  if(on&&!navigator.wakeLock){window.toastr?.warning?.('当前打开酒馆的方式不支持常亮（需要 https 或 127.0.0.1 地址）','iwas');return;}
  s.awake=on;save();awakeStart();readRender();}
 function readCancel(){RD.timers.forEach(clearTimeout);RD.timers=[];}
+/* 点发送到自己的消息出来之前，聊天停在底部不让它往上跳；手一碰屏幕就放开 */
+const SP={raf:0,until:0};
+function sendPinStop(){cancelAnimationFrame(SP.raf);SP.raf=0;}
+function sendPin(){const chat=$('#chat');if(!chat||SP.raf||chat.scrollHeight-chat.scrollTop-chat.clientHeight>200)return;SP.until=Date.now()+3000;
+ const tick=()=>{if(Date.now()>SP.until){SP.raf=0;return;}const end=chat.scrollHeight-chat.clientHeight;if(Math.abs(end-chat.scrollTop)>1)chat.scrollTop=end;SP.raf=requestAnimationFrame(tick);};tick();}
+function sendPinBoot(){const c=ctx(),ev=c.eventTypes||c.event_types;
+ document.addEventListener('click',e=>{if(e.target?.closest?.('#send_but'))sendPin();},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.target?.id==='send_textarea')sendPin();},true);
+ ['touchstart','wheel'].forEach(t=>document.addEventListener(t,e=>{if(!e.target?.closest?.('#send_but'))sendPinStop();},{capture:true,passive:true}));
+ if(c.eventSource&&ev?.USER_MESSAGE_RENDERED)c.eventSource.on(ev.USER_MESSAGE_RENDERED,()=>{if(SP.raf)SP.until=Math.min(SP.until,Date.now()+500);});
+ if(c.eventSource&&ev?.CHAT_CHANGED)c.eventSource.on(ev.CHAT_CHANGED,sendPinStop);}
 function readBoot(){if(RD.bound)return;const c=ctx(),ev=c.eventTypes||c.event_types;if(!c.eventSource||!ev?.GENERATION_ENDED)return;RD.bound=true;
  c.eventSource.on(ev.GENERATION_STARTED,(type,_o,dry)=>{if(dry||type==='quiet'||type==='impersonate')return;readCancel();RD.live=true;});
  c.eventSource.on(ev.GENERATION_ENDED,()=>{if(!RD.live)return;RD.live=false;readCancel();if(settings().autoTop===false)return;
@@ -2599,7 +2610,7 @@ function avatarStart(){
  setTimeout(()=>{const cur=avCur();[cur,...avLib()].forEach(p=>{avLoad(p.char);avLoad(p.user);});},1500);
  const c=ctx(),ev=c.event_types||c.eventTypes;
  if(c.eventSource&&ev&&ev.CHAT_CHANGED)c.eventSource.on(ev.CHAT_CHANGED,()=>setTimeout(avatarMigrate,4000));}
-function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();try{applyBodyFont();}catch(e){console.warn('[iwas] body font',e);}skinLoadCache();injectSkinCss();patchCss();initMusic();kaBoot();readBoot();awakeStart();perfApply();hideBoot();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyUiColors();applyCss(settings().customCss);renderWidgetStyle();startFit();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
+function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();try{applyBodyFont();}catch(e){console.warn('[iwas] body font',e);}skinLoadCache();injectSkinCss();patchCss();initMusic();kaBoot();readBoot();sendPinBoot();awakeStart();perfApply();hideBoot();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyUiColors();applyCss(settings().customCss);renderWidgetStyle();startFit();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
  reapplyLook();watchLook();[1200,3500,8000].forEach(ms=>setTimeout(()=>{reapplyLook();applyUiColors();applyAvatars();},ms));
  const c=ctx();const ev=c.event_types||c.eventTypes;
  if(c.eventSource&&ev)['APP_READY','SETTINGS_UPDATED','CHAT_CHANGED','CHARACTER_PAGE_LOADED'].forEach(k=>{if(ev[k])c.eventSource.on(ev[k],()=>{reapplyLook();setTimeout(reapplyLook,500);if(k!=='CHAT_CHANGED'){applyUiColors();renderHome();}});});if(c.eventSource&&ev){['CHAT_CHANGED','MESSAGE_RECEIVED','MESSAGE_SENT','MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED'].forEach(k=>{if(ev[k])c.eventSource.on(ev[k],()=>{if(k==='CHAT_CHANGED'){rememberCurrent();renderHome();setTimeout(applyQuoteToMessages,600);if($('[data-view="quote"]')?.hidden===false)renderQuote();}renderManager();applyAvatars();applyQuoteToMessages();if($('#iw-search-input')?.value)search($('#iw-search-input').value);});});}
