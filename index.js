@@ -187,7 +187,7 @@ function ensure(){
    <div class="iw-label-s" style="margin-top:18px">THEME · 外观</div>
    <div class="iw-seg"><button data-theme="light">${icon('sun')}浅色</button><button data-theme="dark">${icon('moon')}深色</button></div>${skinHTML()}
    <button class="iw-danger" data-layout-reset>恢复默认布局</button></section>
-  <section class="iw-view" data-view="gen" hidden>${sub('', '生图记录','home')}<p class="iw-hint">同一张图重新生成过的会收在一起，点右上角圆点展开。点图片可放大、下载。</p><div id="iw-gen"></div></section>
+  <section class="iw-view" data-view="gen" hidden>${sub('', '生图记录','home')}<p class="iw-hint">同一张图重新生成过的会收在一起，点右上角圆点展开。点图片可放大、下载，存下来的图不带提示词。</p><div id="iw-gen"></div></section>
   <section class="iw-view" data-view="css" hidden>${sub('', '界面样式 CSS','settings')}<p class="iw-hint">点下面预览里的任意位置（或点名称标签），在预览下方直接改颜色，浅色、深色各存一套。想写更多样式，在页面最下面的框里写 CSS。</p><div id="iw-beauty"></div><div id="iw-uc-prof"></div><div class="iw-uc-tabs" id="iw-uc-tabs"></div><div class="iw-editor-frame iw-uc-frame" id="iw-uc-frame"></div><div id="iw-uc-panel"></div><label class="iw-label" style="margin:22px 2px 6px">自己写 CSS</label><div class="iw-row"><input id="iw-css-name" placeholder="样式名称"><button data-css-action="save">保存</button></div><div class="iw-row"><select id="iw-css-select"></select><button data-css-action="apply">切换</button><button data-css-action="delete">删除</button></div><textarea id="iw-css-editor" spellcheck="false" placeholder="在这里编写界面 CSS…"></textarea><button class="iw-primary" data-css-action="apply-editor">应用当前编辑内容</button></section>
   <section class="iw-view" data-view="widget" hidden>${sub('', '自定义小组件','settings')}<label class="iw-label">小组件文字 / 内容</label><textarea id="iw-widget-text" placeholder="写一点想放在侧边栏里的内容…"></textarea><label class="iw-label">小组件 CSS（作用于 .iw-widget-box）</label><textarea id="iw-widget-css" placeholder=".iw-widget-box{ ... }"></textarea><button class="iw-primary" data-widget-save>保存小组件</button><p class="iw-hint">保存后显示在侧边栏。想放哪张卡片、用哪个存档，到「装饰与布局」选中小组件卡片即可预览切换。</p>
    <div class="iw-label-s" style="margin-top:26px">WIDGET ARCHIVE · 小组件存档</div><div class="iw-row"><input id="iw-wg-name" placeholder="存档名称"><button data-wga="save">保存当前</button></div><div id="iw-wg-list"></div><p class="iw-hint">点存档名称可载入到上面的编辑框；同名保存会覆盖。</p>
@@ -2531,12 +2531,20 @@ async function renderGen(keep){const root=$('#iw-gen');if(!root)return;const box
   $$('[data-gen-dot]',box).forEach(el=>el.onclick=()=>genToggle(el,el.parentElement,page[Number(el.dataset.genDot)]));
  }catch(e){console.warn('[iwas] gen list',e);box.innerHTML='<p class="iw-hint">读取记录失败。</p>';}
  finally{db?.close();}}
-function genOpen(x){$('#iw-gen-view')?.remove();const url=URL.createObjectURL(x.blob),names=Object.keys(genChu()?.yushe||{}),v=document.createElement('div');v.id='iw-gen-view';
+/* 去掉提示词：重新画一遍存成 PNG，文字信息和藏在像素里的信息都会丢掉 */
+async function genClean(blob){const bm=await createImageBitmap(blob),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;
+ const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0);bm.close?.();
+ /* 颜色最低位也抹掉（有些工具把提示词藏在这里），肉眼看不出 */
+ const d=g.getImageData(0,0,c.width,c.height),px=d.data;for(let i=0;i<px.length;i+=4){px[i]&=254;px[i+1]&=254;px[i+2]&=254;px[i+3]=255;}g.putImageData(d,0,0);
+ return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('encode')),'image/png'));}
+/* 大图和下载都只用去掉提示词的版本，长按保存拿到的也是它 */
+async function genOpen(x){let clean;try{clean=await genClean(x.blob);}catch(e){console.warn('[iwas] gen clean',e);window.toastr?.warning?.('这张图处理失败了，没有打开原图','iwas');return;}
+ $('#iw-gen-view')?.remove();const url=URL.createObjectURL(clean),names=Object.keys(genChu()?.yushe||{}),v=document.createElement('div');v.id='iw-gen-view';
  v.innerHTML=`<div class="iw-gen-stage"><img src="${url}" alt=""></div><div class="iw-gen-bar"><b>${esc(genName(x))}</b><select><option value="">手动改串名…</option>${names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select><div><button data-g="dl">下载</button><button data-g="close">关闭</button></div></div>`;
  const close=()=>{v.remove();URL.revokeObjectURL(url);};
  ['click','touchstart','touchend','mousedown','pointerdown'].forEach(k=>v.addEventListener(k,e=>e.stopPropagation()));
  v.addEventListener('click',e=>{const g=e.target.dataset?.g;if(e.target.tagName==='IMG'){v.classList.toggle('zoom');return;}
-  if(g==='close')close();if(g==='dl'){const a=document.createElement('a');a.href=url;a.download=`${(x.preset||'生图').replace(/[\\/:*?"<>|]/g,'-')}-${x.t}.${x.blob.type.split('/')[1]||'png'}`;document.body.append(a);a.click();a.remove();}});
+  if(g==='close')close();if(g==='dl'){const a=document.createElement('a');a.href=url;a.download=`iwas-${x.t||Date.now()}.png`;document.body.append(a);a.click();a.remove();}});
  v.querySelector('select').onchange=async e=>{if(!e.target.value)return;x.preset=e.target.value;x.how='manual';await genTx('readwrite',st=>{st.put(x);});v.querySelector('b').textContent=genName(x);renderGen();};
  if(x.lib){v.querySelector('select').remove();v.querySelector('b').textContent=genLibName(x)||genDate(x.t);}
  document.body.append(v);}
