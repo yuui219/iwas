@@ -90,6 +90,10 @@ function avMoveChat(d,k){if(!k||d.avMoved)return;const s=settings(),m=(s.avatarM
  d.avMoved=true;save();}
 function avCur(){const d=chatData(),lib=avLib(),id=(settings().avatarSel||{})[chatKeyId()]||d.avSel;return lib.find(p=>p.id===id)||lib[0];}
 function avSelect(id,ck=chatKeyId()){if(!ck)return;const s=settings();s.avatarSel ||= {};delete s.avatarSel[ck];s.avatarSel[ck]=id;const ks=Object.keys(s.avatarSel);if(ks.length>1000)delete s.avatarSel[ks[0]];if(ck===chatKeyId()){chatData().avSel=id;saveChat();}save();}
+/* 点小图只是预览，点「应用」才换聊天里的头像 */
+let avPreview={ck:'',id:''};
+function avLook(id){avPreview={ck:chatKeyId(),id};}
+function avView(){return(avPreview.ck===chatKeyId()&&avLib().find(p=>p.id===avPreview.id))||avCur();}
 function avRefresh(){renderAvatars();renderHome();applyAvatars();}
 function currentChat(){const a=ctx().chat;return Array.isArray(a)?a:[];}
 function msgText(m){return String(m?.mes??m?.message??'');}
@@ -145,7 +149,7 @@ function ensure(){
  <div class="iw-head" id="iw-head"><div class="iw-brand-avatar" data-img="head"><img alt=""><span>＋</span></div><div class="iw-brand-copy"><b id="iw-head-title"></b><small id="iw-head-sub"></small></div><button class="iw-collapse" data-close="sidebar" aria-label="收起">${icon('close')}</button></div>
  <div class="iw-side-scroll">
   <section class="iw-view" data-view="home"><div class="iw-grid" id="iw-home-grid"></div></section>
-    <section class="iw-view" data-view="avatars" hidden>${sub('', '头像存档')}<p class="iw-hint">存过的头像在所有聊天里都能看到，点下面的小图就能用。点击图片可从相册导入。</p><div id="iw-avatar-profiles"></div><div class="iw-row"><input id="iw-profile-name" placeholder="新存档名称"><button data-avatar-action="new">${icon('plus')}新建</button><button data-avatar-action="rename">改名</button></div></section>
+    <section class="iw-view" data-view="avatars" hidden>${sub('', '头像存档')}<p class="iw-hint">存过的头像在所有聊天里都能看到，点下面的小图预览，点「应用到当前聊天」才会换。点击图片可从相册导入。</p><div id="iw-avatar-profiles"></div><div class="iw-row"><input id="iw-profile-name" placeholder="新存档名称"><button data-avatar-action="new">${icon('plus')}新建</button><button data-avatar-action="rename">改名</button></div></section>
   <section class="iw-view" data-view="quote" hidden>${sub('', '字体与颜色')}<div class="iw-seg iw-ftabs"><button data-ftab="body" class="active">正文字体</button><button data-ftab="quote">引用字体</button><button data-ftab="color">字体颜色</button></div>
   <div class="iw-fpanel" data-fpanel="body">
    <div class="iw-label-s">PREVIEW · 预览</div>
@@ -277,7 +281,7 @@ function ensure(){
 }
 function mount(){if($('#'+ROOT))return;const bar=document.createElement('section');bar.id=ROOT;bar.innerHTML=`<button class="iw-tool" data-open="sidebar" aria-label="侧边栏">${icon('sparkle')}</button><label class="iw-search">${icon('search')}<input id="iw-search-input" type="search" placeholder="搜索正文聊天记录…" autocomplete="off"></label><button class="iw-tool" data-open="manager" aria-label="聊天记录管理">${icon('chatheart')}</button><div id="iw-search-results" hidden></div>`;const chat=$('#chat');if(chat?.parentElement)chat.parentElement.insertBefore(bar,chat);else document.body.prepend(bar);applyDock();}
 function panel(which,on){if(on)setTimeout(()=>{try{followMaybe();}catch(e){}},400);const target=which==='sidebar'?$('#'+SIDE):$('#'+MANAGER);const other=which==='sidebar'?$('#'+MANAGER):$('#'+SIDE);other?.classList.remove('open');target?.classList.toggle('open',on);const visible=!!$('#'+SIDE+'.open')||!!$('#'+MANAGER+'.open');$('#'+BACK)?.classList.toggle('visible',visible);document.body.classList.toggle('iw-panel-open',visible);}
-function view(name){$$('.iw-view').forEach(v=>v.hidden=v.dataset.view!==name);$('.iw-side-scroll')?.scrollTo({top:0});if(name==='home')renderHome();if(name==='layout'||name==='settings')lsWarm();if(name==='gen'){genTab='chat';genShown=30;renderGen();}if(name==='avatars'){avAdjSide='';renderAvatars();}if(name==='quote')renderQuote();if(name==='css')renderCss();if(name==='widget')renderWidget();if(name==='hide')renderHide();if(name==='backup')renderBackup();if(name==='layout'){renderSlots();renderEditor();}if(name==='settings')renderSettings();if(name==='keepalive')kaRender();if(name==='reading')readRender();kaViewTimer(name==='keepalive');}
+function view(name){$$('.iw-view').forEach(v=>v.hidden=v.dataset.view!==name);$('.iw-side-scroll')?.scrollTo({top:0});if(name==='home')renderHome();if(name==='layout'||name==='settings')lsWarm();if(name==='gen'){genTab='chat';genShown=30;renderGen();}if(name==='avatars'){avAdjSide='';avLook('');renderAvatars();}if(name==='quote')renderQuote();if(name==='css')renderCss();if(name==='widget')renderWidget();if(name==='hide')renderHide();if(name==='backup')renderBackup();if(name==='layout'){renderSlots();renderEditor();}if(name==='settings')renderSettings();if(name==='keepalive')kaRender();if(name==='reading')readRender();kaViewTimer(name==='keepalive');}
 
 /* ---------- 改色方案 ---------- */
 const SKINS=[
@@ -1048,8 +1052,11 @@ function avHydrate(wrap){$$('[data-av-u]',wrap).forEach(el=>{const u=el.dataset.
  const show=src=>{if(isImg)el.src=src;else el.style.backgroundImage=`url("${src}")`;};
  if(!avLocal(u)){if(safeUrl(u))show(u);return;}
  if(avBlob.has(u)){show(avBlob.get(u));return;}
- avLoad(u,true).then(src=>{if(!el.isConnected)return;if(src){show(src);return;}
-  if(isImg)el.replaceWith(Object.assign(document.createElement('small'),{textContent:'没加载出来'}));else el.textContent='!';});});}
+ /* 先直接显示，不用排队等缓存；缓存好了再换成本地副本 */
+ let dead=false;const fail=()=>{if(dead&&isImg&&el.isConnected)el.replaceWith(Object.assign(document.createElement('small'),{textContent:'没加载出来'}));};
+ if(isImg)el.onerror=()=>{avLoad(u,true).then(src=>{if(src)show(src);else{dead=true;fail();}});};
+ show(u);
+ avLoad(u,true).then(src=>{if(src&&el.isConnected)show(src);});});}
 function applyAvatars(){const p=curAvatarProfile(),chat=$('#chat');if(!chat)return;preloadAvatars(p);$$('.mes',chat).forEach(m=>fixMes(m,p));}
 /* 新消息一插入就在同一个微任务里换头像（早于浏览器绘制），不再先闪一下原头像 */
 let avObs=null;
@@ -1059,8 +1066,8 @@ function watchAvatars(){const chat=$('#chat');if(!chat)return;avObs?.disconnect(
    for(const n of nodes){if(n.nodeType!==1)continue;const own=n.closest?.('.mes');const list=own?[own]:$$('.mes',n);
     for(const m of list){if(seen.has(m))continue;seen.add(m);p ||= curAvatarProfile();fixMes(m,p);}}}});
  avObs.observe(chat,{childList:true,subtree:true,attributes:true,attributeFilter:['src','is_user','mesid']});}
-function renderAvatars(){const wrap=$('#iw-avatar-profiles');if(!wrap)return;const lib=avLib(),cur=avCur(),idx=lib.indexOf(cur),thumbX=$('.iw-thumbs',wrap)?.scrollLeft||0;/* 重画后停在原来的位置 */
- wrap.innerHTML=`<div class="iw-post"><div class="iw-post-head"><span class="iw-post-av" data-av-u="${esc(cur.char)}"></span><span><b>${esc(cur.name||'存档')}</b><small>当前聊天在用 · ${idx+1}/${lib.length}</small></span></div><div class="iw-avatar-edit"><button class="iw-avatar-slot" data-avatar-slot="char"><span class="iw-slot-img">${cur.char?`<img data-side="char" data-av-u="${esc(cur.char)}" alt="">`:icon('image')}</span><b>角色头像</b><small>点击从相册导入</small></button><button class="iw-avatar-slot" data-avatar-slot="user"><span class="iw-slot-img">${cur.user?`<img data-side="user" data-av-u="${esc(cur.user)}" alt="">`:icon('image')}</span><b>我的头像</b><small>点击从相册导入</small></button></div>${avAdjPanel(cur)}<div class="iw-thumbs">${lib.map((p,i)=>`<button class="iw-thumb${i===idx?' active':''}" data-profile="${p.id}" title="${esc(p.name)}" data-av-u="${esc(p.char||p.user)}">${p.char||p.user?'':esc((p.name||'?').slice(0,1))}</button>`).join('')}</div></div><button class="iw-primary" data-avatar-action="apply">应用到当前聊天</button>${cur.id==='orig'?'<button class="iw-danger" data-avatar-action="clear-orig">清除头像</button>':''}<button class="iw-danger" data-avatar-action="delete">删除当前存档</button>`;{const t=$('.iw-thumbs',wrap);if(t)t.scrollLeft=thumbX;}$$('.iw-slot-img img',wrap).forEach(img=>avStyle(img,avAdj(cur,img.dataset.side)));avHydrate(wrap);}
+function renderAvatars(){const wrap=$('#iw-avatar-profiles');if(!wrap)return;const lib=avLib(),cur=avView(),idx=lib.indexOf(cur),thumbX=$('.iw-thumbs',wrap)?.scrollLeft||0;/* 重画后停在原来的位置 */
+ wrap.innerHTML=`<div class="iw-post"><div class="iw-post-head"><span class="iw-post-av" data-av-u="${esc(cur.char)}"></span><span><b>${esc(cur.name||'存档')}</b><small>${cur===avCur()?'当前聊天在用':'预览中，点应用才会换'} · ${idx+1}/${lib.length}</small></span></div><div class="iw-avatar-edit"><button class="iw-avatar-slot" data-avatar-slot="char"><span class="iw-slot-img">${cur.char?`<img data-side="char" data-av-u="${esc(cur.char)}" alt="">`:icon('image')}</span><b>角色头像</b><small>点击从相册导入</small></button><button class="iw-avatar-slot" data-avatar-slot="user"><span class="iw-slot-img">${cur.user?`<img data-side="user" data-av-u="${esc(cur.user)}" alt="">`:icon('image')}</span><b>我的头像</b><small>点击从相册导入</small></button></div>${avAdjPanel(cur)}<div class="iw-thumbs">${lib.map((p,i)=>`<button class="iw-thumb${i===idx?' active':''}" data-profile="${p.id}" title="${esc(p.name)}" data-av-u="${esc(p.char||p.user)}">${p.char||p.user?'':esc((p.name||'?').slice(0,1))}</button>`).join('')}</div></div><button class="iw-primary" data-avatar-action="apply">应用到当前聊天</button>${cur.id==='orig'?'<button class="iw-danger" data-avatar-action="clear-orig">清除头像</button>':''}<button class="iw-danger" data-avatar-action="delete">删除当前存档</button>`;{const t=$('.iw-thumbs',wrap);if(t)t.scrollLeft=thumbX;}$$('.iw-slot-img img',wrap).forEach(img=>avStyle(img,avAdj(cur,img.dataset.side)));avHydrate(wrap);}
 function avAdjPanel(cur){if(cur.id==='orig')return '';const a=avAdj(cur,avAdjSide);const rows=!avAdjSide?[]:[['x','左右位置',0,100],['y','上下位置',0,100],['zoom','图片放大',100,300],['size','头像显示大小',50,200]].filter(r=>avViewBox()||r[0]!=='zoom');
  return `<div class="iw-av-adj"><div class="iw-seg"><button data-adj-side="char" class="${avAdjSide==='char'?'active':''}">调角色头像</button><button data-adj-side="user" class="${avAdjSide==='user'?'active':''}">调我的头像</button></div>${rows.map(([k,label,min,max])=>`<div class="iw-font-slider"><div class="iw-font-slider-title">${label}<b data-av-value="${k}">${a[k]}%</b></div><div class="iw-font-range"><button type="button" class="iw-step" data-step="-1" aria-label="减少">−</button><input type="range" data-av-adj="${k}" min="${min}" max="${max}" step="1" value="${a[k]}"><button type="button" class="iw-step" data-step="1" aria-label="增加">+</button></div></div>`).join('')}${avAdjSide?'<button class="iw-slot-btn" data-avatar-action="adj-reset">恢复默认</button>':''}</div>`;}
 /* ===== 一键美化：多选图片 → 自动放进卡片 + 按图片配色 ===== */
@@ -1465,7 +1472,7 @@ async function handleImage(file){const t=pendingImageTarget;if(!file||!t)return;
  else if(t.startsWith('block:')){const [,id,key,i]=t.split(':');const b=findBlock(id);if(!b)return;if(key==='img')b.img=data;else if(key==='btn'){b.btnImgs ||= {};b.btnImgs[i]=data;}else{b.imgs ||= [];if(i==='new')b.imgs.push(data);else b.imgs[Number(i)]=data;}save();renderEditor();renderHome();}
  window.toastr?.success?.('图片已保存','iwas');}catch(e){window.toastr?.error?.('图片读取失败','iwas');}}
 function applyHeaderAvatar(){const src=settings().headerAvatar;$$('#iw-head .iw-brand-avatar span').forEach(sp=>sp.style.display=src?'none':'');const img=$('.iw-brand-avatar img');if(img){if(src){img.src=src;img.style.display='block';}else{img.removeAttribute('src');img.style.display='none';}}}
-function persistAvatar(){avSelect(avCur().id);applyAvatars();window.toastr?.success?.('头像已应用到当前聊天','iwas');}
+function persistAvatar(){avSelect(avView().id);avLook('');applyAvatars();renderAvatars();renderHome();window.toastr?.success?.('头像已应用到当前聊天','iwas');}
 /* ---------- music (header player) ---------- */
 const MODES=['列表循环','随机播放','单曲循环','播完即停'],MODE_IC=['repeat','shuffle','repeat1','stop'];
 const pad2=n=>String(n).padStart(2,'0');
@@ -2174,16 +2181,16 @@ function bind(){
   const native=e.target.closest('[data-open-native-chats]');if(native){const el=$('#past_chat')||$('#past_chat_button')||$('#chat-history-button');if(el)el.click();else window.toastr?.info?.('请从酒馆原生聊天记录入口切换聊天。','iwas');return;}
   const pick=e.target.closest('[data-pick-type]');if(pick){clickNativeCharacter(pick.dataset.pickType,pick.dataset.pickId);setTimeout(()=>{rememberCurrent();renderSwitcher();},650);return;}
   const chatPick=e.target.closest('[data-chat-value]');if(chatPick){const nat=$('#past_chat');if(nat?.tagName==='SELECT'){nat.value=chatPick.dataset.chatValue;nat.dispatchEvent(new Event('change',{bubbles:true}));setTimeout(renderSwitcher,500);}return;}
-  const profile=e.target.closest('[data-profile]');if(profile){avSelect(profile.dataset.profile);avAdjSide='';renderAvatars();renderHome();applyAvatars();return;}
+  const profile=e.target.closest('[data-profile]');if(profile){avLook(profile.dataset.profile);avAdjSide='';renderAvatars();return;}
   const slot=e.target.closest('[data-avatar-slot]');if(slot){pickImage('avatar:'+slot.dataset.avatarSlot);return;}
   const side=e.target.closest('[data-adj-side]');if(side){avAdjSide=avAdjSide===side.dataset.adjSide?'':side.dataset.adjSide;renderAvatars();return;}
-  const aa=e.target.closest('[data-avatar-action]')?.dataset.avatarAction;if(aa){const lib=avLib(),cur=avCur(),input=$('#iw-profile-name'),name=input.value.trim();
-  if(aa==='new'){const p={...structuredClone(cur),id:avNewId(),name:name||`存档 ${lib.length}`};lib.push(p);input.value='';avSelect(p.id);avRefresh();}
+  const aa=e.target.closest('[data-avatar-action]')?.dataset.avatarAction;if(aa){const lib=avLib(),cur=avView(),input=$('#iw-profile-name'),name=input.value.trim();
+  if(aa==='new'){const p={...structuredClone(cur),id:avNewId(),name:name||`存档 ${lib.length}`};lib.push(p);input.value='';avLook(p.id);save();avRefresh();}
   if(aa==='rename'){if(!name){window.toastr?.info?.('先在输入框里写好新名字，再点改名','iwas');return;}if(cur.id==='orig')return;cur.name=name;input.value='';save();avRefresh();}
   if(aa==='apply')persistAvatar();
   if(aa==='clear-orig'&&cur.id==='orig'){cur.char='';cur.user='';delete cur.adj;save();avRefresh();window.toastr?.success?.('已恢复用角色卡和用户原本的头像','iwas',{timeOut:1500});}
   if(aa==='adj-reset'&&cur.adj){delete cur.adj[avAdjSide];save();avRefresh();}
-  if(aa==='delete'&&cur.id!=='orig'&&confirm(`从头像库删除「${cur.name}」？所有聊天都会看不到它。`)){const st=settings();st.avatarGone ||= [];st.avatarGone.push(avKey(cur));lib.splice(lib.indexOf(cur),1);avSelect('orig');save();avRefresh();}
+  if(aa==='delete'&&cur.id!=='orig'&&confirm(`从头像库删除「${cur.name}」？所有聊天都会看不到它。`)){const st=settings(),used=avCur()===cur;st.avatarGone ||= [];st.avatarGone.push(avKey(cur));lib.splice(lib.indexOf(cur),1);if(used)avSelect('orig');avLook('');save();avRefresh();}
   return;}
   if(e.target.closest('#iw-quote-on')){const k=$('#iw-quote-on');k.classList.toggle('on');const on=k.classList.contains('on');k.setAttribute('aria-checked',on);chatData().quote.enabled=on;quoteMirrorSet(on);saveChat();applyQuoteToMessages();return;}
   if(e.target.closest('#iw-quote-keep')){const k=$('#iw-quote-keep');k.classList.toggle('on');k.setAttribute('aria-checked',k.classList.contains('on'));chatData().quote.keepDeco=k.classList.contains('on');saveChat();applyQuoteToMessages();renderQuoteProfiles();return;}
@@ -2250,7 +2257,7 @@ function bind(){
   if(t.id==='iw-body-font-family'){bodyFontCfg().family=t.value||'';applyBodyFont();saveSoon();}
   if(t.id==='iw-body-font-color-text'){bodyFontCfg().globalFontColor=/^#[0-9a-f]{6}$/i.test(t.value.trim())?t.value.trim():'';applyBodyFontSoon();saveSoon();}
   if(t.id==='iw-body-font-color'){bodyFontCfg().globalFontColor=t.value;$('#iw-body-font-color-text').value=t.value;applyBodyFontSoon();saveSoon();}
-  if(t.dataset?.avAdj){const p=avCur(),k=t.dataset.avAdj;p.adj ||= {};p.adj[avAdjSide]={...avAdj(p,avAdjSide),[k]:Number(t.value)};const o=$(`[data-av-value="${k}"]`);if(o)o.textContent=t.value+'%';const im=$(`.iw-slot-img img[data-side="${avAdjSide}"]`);if(im)avStyle(im,avAdj(p,avAdjSide));applyAvatars();}
+  if(t.dataset?.avAdj){const p=avView(),k=t.dataset.avAdj;p.adj ||= {};p.adj[avAdjSide]={...avAdj(p,avAdjSide),[k]:Number(t.value)};const o=$(`[data-av-value="${k}"]`);if(o)o.textContent=t.value+'%';const im=$(`.iw-slot-img img[data-side="${avAdjSide}"]`);if(im)avStyle(im,avAdj(p,avAdjSide));applyAvatars();}
   if(t.dataset?.qfontRange){const q=chatData().quote,k=t.dataset.qfontRange,v=Number(t.value);q[k]=v;const out=$(`[data-qfont-value="${k}"]`);if(out)out.textContent=v+(k==='fontSize'||k==='letterSpacing'?'px':k==='lineHeight'?'倍':'');applyQuoteTypography();}
   if(t.id==='iw-qfont-family'){chatData().quote.fontFamily=t.value||'';applyQuoteTypography();}
   
@@ -2589,13 +2596,13 @@ async function avatarUpload(dataUrl){
  }catch(e){console.warn('[iwas] avatar upload',e);return null;}}
 function avatarSetImage(key,data){
  const c=ctx();if('chatId' in c&&!c.chatId){window.toastr?.warning?.('聊天还没加载好，请稍后再上传头像','iwas');return;}
- const lib=avLib();let p=avCur();
- if(p.id==='orig'||p[key]){const other=key==='char'?'user':'char';p={id:avNewId(),name:`存档 ${lib.length}`,char:'',user:'',[other]:p[other]||''};const a=avCur().adj?.[other];if(a)p.adj={[other]:structuredClone(a)};lib.push(p);}
- p[key]=data;avSelect(p.id);save();avRefresh();
+ const lib=avLib();let p=avView();
+ if(p.id==='orig'||p[key]){const other=key==='char'?'user':'char';p={id:avNewId(),name:`存档 ${lib.length}`,char:'',user:'',[other]:p[other]||''};const a=avView().adj?.[other];if(a)p.adj={[other]:structuredClone(a)};lib.push(p);}
+ p[key]=data;avLook(p.id);save();avRefresh();
  (async()=>{
   const url=await avatarUpload(data);
   if(url&&p[key]===data){p[key]=url;save();preloadAvatars(p);avRefresh();}
-  window.toastr?.success?.('头像已存进头像库','iwas',{timeOut:1500});
+  window.toastr?.success?.(p===avCur()?'头像已存进头像库':'已存进头像库，点「应用」才会换上','iwas',{timeOut:2000});
  })();}
 let avMigrating=false;
 async function avatarMigrate(){
