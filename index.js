@@ -194,7 +194,7 @@ function ensure(){
    <div class="iw-label-s" style="margin-top:26px">EXPORT / IMPORT · 导出导入</div><div class="iw-seg"><button data-wga="exportAll">${icon('export')}导出全部存档</button><button data-wga="exportCur">${icon('export')}导出当前内容</button></div><button class="iw-slot-btn" data-wga="copyAll">复制全部存档代码</button><button class="iw-slot-btn" data-wga="importFile">${icon('import')}从文件导入</button><label class="iw-label">或粘贴导出的代码</label><textarea id="iw-wg-paste" spellcheck="false" placeholder="把导出的 JSON 粘贴到这里…"></textarea><button class="iw-primary" data-wga="importPaste">导入粘贴的代码</button><p class="iw-hint">导入的小组件会作为新存档加入，不会覆盖已有存档。</p></section>
   <section class="iw-view" data-view="hide" hidden>${sub('', '隐藏菜单按钮','settings')}<p class="iw-hint">打开开关＝隐藏该按钮，关闭＝显示。设置对所有聊天通用，随时可以回来改。</p><div id="iw-hide-body"></div></section>
   <section class="iw-view" data-view="reading" hidden>${sub('', '阅读定位','home')}<p class="iw-hint">回复生成完后，自动回到这条回复的正文开头，不用自己往上翻。开头的思考过程 / 折叠栏会跳过。</p>
-   <div class="iw-hide-list"><div class="iw-hide-row"><span><b>生成完回到开头</b><small>生成结束后自动定位；这时你手动滑动屏幕，就不再抢着滚动</small></span><div class="iw-tgl" id="iw-read-on" role="switch" aria-checked="true" tabindex="0" data-read="toggle"><i></i></div></div></div>
+   <div class="iw-hide-list"><div class="iw-hide-row"><span><b>生成完回到开头</b><small>生成结束后自动定位；这时你手动滑动屏幕，就不再抢着滚动</small></span><div class="iw-tgl" id="iw-read-on" role="switch" aria-checked="true" tabindex="0" data-read="toggle"><i></i></div></div><div class="iw-hide-row"><span><b>生成中不息屏</b><small>回复生成时屏幕常亮，生成完恢复正常息屏</small></span><div class="iw-tgl" id="iw-awake-on" role="switch" aria-checked="false" tabindex="0" data-awake><i></i></div></div></div>
    <div class="iw-seg"><button data-read="now">现在跳到最新回复开头</button></div>
    <div class="iw-label-s" style="margin-top:26px">FIND · 找出卡在哪里</div>
    <div class="iw-seg"><button data-perf="record">录 20 秒卡顿</button></div>
@@ -1864,7 +1864,7 @@ function hideBoot(){if(HD.bound)return;const c=ctx(),ev=c.eventTypes||c.event_ty
  setTimeout(hdLoad,1500);setInterval(hdWatch,2000);}
 /* ---- 阅读定位：回复生成完后回到正文开头 ---- */
 const RD={live:false,timers:[],bound:false};
-function readRender(){const sw=(id,b)=>{const e=$('#'+id);if(e){e.classList.toggle('on',b);e.setAttribute('aria-checked',b);}};sw('iw-read-on',settings().autoTop!==false);const p=perfCfg();['lazy','noblur','noanim','noframe','fastload'].forEach(k=>sw('iw-pf-'+k,p[k]===true));sw('iw-pf-norefresh',p.norefresh!==false);
+function readRender(){const sw=(id,b)=>{const e=$('#'+id);if(e){e.classList.toggle('on',b);e.setAttribute('aria-checked',b);}};sw('iw-read-on',settings().autoTop!==false);sw('iw-awake-on',settings().awake===true);const p=perfCfg();['lazy','noblur','noanim','noframe','fastload'].forEach(k=>sw('iw-pf-'+k,p[k]===true));sw('iw-pf-norefresh',p.norefresh!==false);
  const now=$('#chat_truncation')?.value;$$('[data-perf^="load:"]').forEach(b=>b.classList.toggle('active',b.dataset.perf==='load:'+now));}
 /* ---- 流畅优化 ---- */
 function perfCfg(){const s=settings();if(!s.perf||typeof s.perf!=='object')s.perf={lazy:false,noblur:false,noanim:false};return s.perf;}
@@ -1922,6 +1922,16 @@ function readTarget(mes){const body=mes.querySelector('.mes_text');if(!body)retu
 function readJump(){const chat=$('#chat');if(!chat)return false;const mes=[...chat.querySelectorAll(':scope > .mes')].pop();if(!mes||mes.getAttribute('is_user')==='true'||mes.getAttribute('is_system')==='true')return false;
  const box=chat.getBoundingClientRect(),dock=$('#iwas-top-dock')?.getBoundingClientRect(),cover=dock&&dock.height?Math.max(0,dock.bottom-box.top):0;
  chat.scrollTo({top:chat.scrollTop+readTarget(mes).getBoundingClientRect().top-box.top-cover-8,behavior:'auto'});return true;}
+/* ---- 生成中不息屏 ---- */
+let awakeLock=null,awakeTimer=0,awakeAsking=false;
+async function awakeSync(){const want=settings().awake===true&&kpBusy()&&!document.hidden;
+ if(!want){const l=awakeLock;awakeLock=null;l?.release().catch(()=>{});return;}
+ if((awakeLock&&!awakeLock.released)||awakeAsking||!navigator.wakeLock)return;awakeAsking=true;
+ try{awakeLock=await navigator.wakeLock.request('screen');}catch(e){console.warn('[iwas] wake lock',e);}finally{awakeAsking=false;}}
+function awakeStart(){clearInterval(awakeTimer);if(settings().awake===true)awakeTimer=setInterval(awakeSync,1500);awakeSync();}
+function awakeToggle(){const s=settings(),on=s.awake!==true;
+ if(on&&!navigator.wakeLock){window.toastr?.warning?.('当前打开酒馆的方式不支持常亮（需要 https 或 127.0.0.1 地址）','iwas');return;}
+ s.awake=on;save();awakeStart();readRender();}
 function readCancel(){RD.timers.forEach(clearTimeout);RD.timers=[];}
 function readBoot(){if(RD.bound)return;const c=ctx(),ev=c.eventTypes||c.event_types;if(!c.eventSource||!ev?.GENERATION_ENDED)return;RD.bound=true;
  c.eventSource.on(ev.GENERATION_STARTED,(type,_o,dry)=>{if(dry||type==='quiet'||type==='impersonate')return;readCancel();RD.live=true;});
@@ -2137,6 +2147,7 @@ function bind(){
   const pf=e.target.closest('[data-perf]')?.dataset.perf;if(pf){if(pf==='check')perfCheck();else if(pf==='record')perfRecord();else if(pf==='turbo')perfTurbo(true);else if(pf==='restore')perfTurbo(false);else if(pf.startsWith('load:'))perfLoad(Number(pf.slice(5)));else{const p=perfCfg();p[pf]=pf==='norefresh'?p[pf]===false:!p[pf];save();perfApply();readRender();}return;}
   if(e.target.closest('[data-list-toggle]')){const st=settings();st.listFold=st.listFold!==true;save();listRender();return;}
   const hd=e.target.closest('[data-hd]');if(hd){hdAction(hd.dataset.hd);return;}
+  if(e.target.closest('[data-awake]')){awakeToggle();return;}
   const rd=e.target.closest('[data-read]');if(rd){if(rd.dataset.read==='now'){if(readJump())panel('sidebar',false);else window.toastr?.info?.('还没有角色回复','iwas');}else{const st=settings();st.autoTop=st.autoTop===false;save();readRender();}return;}
   const kaB=e.target.closest('[data-ka]');if(kaB){kaAction(kaB.dataset.ka);return;}
   const hf=e.target.closest('[data-hfold]');if(hf){const s=settings();s.hideOpen[hf.dataset.hfold]=!s.hideOpen[hf.dataset.hfold];save();renderHide();return;}
@@ -2585,7 +2596,7 @@ function avatarStart(){
  setTimeout(()=>{const cur=avCur();[cur,...avLib()].forEach(p=>{avLoad(p.char);avLoad(p.user);});},1500);
  const c=ctx(),ev=c.event_types||c.eventTypes;
  if(c.eventSource&&ev&&ev.CHAT_CHANGED)c.eventSource.on(ev.CHAT_CHANGED,()=>setTimeout(avatarMigrate,4000));}
-function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();try{applyBodyFont();}catch(e){console.warn('[iwas] body font',e);}skinLoadCache();injectSkinCss();patchCss();initMusic();kaBoot();readBoot();perfApply();hideBoot();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyUiColors();applyCss(settings().customCss);renderWidgetStyle();startFit();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
+function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();try{applyBodyFont();}catch(e){console.warn('[iwas] body font',e);}skinLoadCache();injectSkinCss();patchCss();initMusic();kaBoot();readBoot();awakeStart();perfApply();hideBoot();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyUiColors();applyCss(settings().customCss);renderWidgetStyle();startFit();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
  reapplyLook();watchLook();[1200,3500,8000].forEach(ms=>setTimeout(()=>{reapplyLook();applyUiColors();applyAvatars();},ms));
  const c=ctx();const ev=c.event_types||c.eventTypes;
  if(c.eventSource&&ev)['APP_READY','SETTINGS_UPDATED','CHAT_CHANGED','CHARACTER_PAGE_LOADED'].forEach(k=>{if(ev[k])c.eventSource.on(ev[k],()=>{reapplyLook();setTimeout(reapplyLook,500);if(k!=='CHAT_CHANGED'){applyUiColors();renderHome();}});});if(c.eventSource&&ev){['CHAT_CHANGED','MESSAGE_RECEIVED','MESSAGE_SENT','MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED'].forEach(k=>{if(ev[k])c.eventSource.on(ev[k],()=>{if(k==='CHAT_CHANGED'){rememberCurrent();renderHome();setTimeout(applyQuoteToMessages,600);if($('[data-view="quote"]')?.hidden===false)renderQuote();}renderManager();applyAvatars();applyQuoteToMessages();if($('#iw-search-input')?.value)search($('#iw-search-input').value);});});}
