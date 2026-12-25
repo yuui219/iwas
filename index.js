@@ -1058,8 +1058,8 @@ function watchAvatars(){const chat=$('#chat');if(!chat)return;avObs?.disconnect(
    for(const n of nodes){if(n.nodeType!==1)continue;const own=n.closest?.('.mes');const list=own?[own]:$$('.mes',n);
     for(const m of list){if(seen.has(m))continue;seen.add(m);p ||= curAvatarProfile();fixMes(m,p);}}}});
  avObs.observe(chat,{childList:true,subtree:true,attributes:true,attributeFilter:['src','is_user','mesid']});}
-function renderAvatars(){const wrap=$('#iw-avatar-profiles');if(!wrap)return;const lib=avLib(),cur=avCur(),idx=lib.indexOf(cur);
- wrap.innerHTML=`<div class="iw-post"><div class="iw-post-head"><span class="iw-post-av" data-av-u="${esc(cur.char)}"></span><span><b>${esc(cur.name||'存档')}</b><small>当前聊天在用 · ${idx+1}/${lib.length}</small></span></div><div class="iw-avatar-edit"><button class="iw-avatar-slot" data-avatar-slot="char"><span class="iw-slot-img">${cur.char?`<img data-side="char" data-av-u="${esc(cur.char)}" alt="">`:icon('image')}</span><b>角色头像</b><small>点击从相册导入</small></button><button class="iw-avatar-slot" data-avatar-slot="user"><span class="iw-slot-img">${cur.user?`<img data-side="user" data-av-u="${esc(cur.user)}" alt="">`:icon('image')}</span><b>我的头像</b><small>点击从相册导入</small></button></div>${avAdjPanel(cur)}<div class="iw-thumbs">${lib.map((p,i)=>`<button class="iw-thumb${i===idx?' active':''}" data-profile="${p.id}" title="${esc(p.name)}" data-av-u="${esc(p.char||p.user)}">${p.char||p.user?'':esc((p.name||'?').slice(0,1))}</button>`).join('')}</div></div><button class="iw-primary" data-avatar-action="apply">应用到当前聊天</button><button class="iw-danger" data-avatar-action="delete">删除当前存档</button>`;$$('.iw-slot-img img',wrap).forEach(img=>avStyle(img,avAdj(cur,img.dataset.side)));avHydrate(wrap);}
+function renderAvatars(){const wrap=$('#iw-avatar-profiles');if(!wrap)return;const lib=avLib(),cur=avCur(),idx=lib.indexOf(cur),thumbX=$('.iw-thumbs',wrap)?.scrollLeft||0;/* 重画后停在原来的位置 */
+ wrap.innerHTML=`<div class="iw-post"><div class="iw-post-head"><span class="iw-post-av" data-av-u="${esc(cur.char)}"></span><span><b>${esc(cur.name||'存档')}</b><small>当前聊天在用 · ${idx+1}/${lib.length}</small></span></div><div class="iw-avatar-edit"><button class="iw-avatar-slot" data-avatar-slot="char"><span class="iw-slot-img">${cur.char?`<img data-side="char" data-av-u="${esc(cur.char)}" alt="">`:icon('image')}</span><b>角色头像</b><small>点击从相册导入</small></button><button class="iw-avatar-slot" data-avatar-slot="user"><span class="iw-slot-img">${cur.user?`<img data-side="user" data-av-u="${esc(cur.user)}" alt="">`:icon('image')}</span><b>我的头像</b><small>点击从相册导入</small></button></div>${avAdjPanel(cur)}<div class="iw-thumbs">${lib.map((p,i)=>`<button class="iw-thumb${i===idx?' active':''}" data-profile="${p.id}" title="${esc(p.name)}" data-av-u="${esc(p.char||p.user)}">${p.char||p.user?'':esc((p.name||'?').slice(0,1))}</button>`).join('')}</div></div><button class="iw-primary" data-avatar-action="apply">应用到当前聊天</button>${cur.id==='orig'?'<button class="iw-danger" data-avatar-action="clear-orig">清除头像</button>':''}<button class="iw-danger" data-avatar-action="delete">删除当前存档</button>`;{const t=$('.iw-thumbs',wrap);if(t)t.scrollLeft=thumbX;}$$('.iw-slot-img img',wrap).forEach(img=>avStyle(img,avAdj(cur,img.dataset.side)));avHydrate(wrap);}
 function avAdjPanel(cur){if(cur.id==='orig')return '';const a=avAdj(cur,avAdjSide);const rows=!avAdjSide?[]:[['x','左右位置',0,100],['y','上下位置',0,100],['zoom','图片放大',100,300],['size','头像显示大小',50,200]].filter(r=>avViewBox()||r[0]!=='zoom');
  return `<div class="iw-av-adj"><div class="iw-seg"><button data-adj-side="char" class="${avAdjSide==='char'?'active':''}">调角色头像</button><button data-adj-side="user" class="${avAdjSide==='user'?'active':''}">调我的头像</button></div>${rows.map(([k,label,min,max])=>`<div class="iw-font-slider"><div class="iw-font-slider-title">${label}<b data-av-value="${k}">${a[k]}%</b></div><div class="iw-font-range"><button type="button" class="iw-step" data-step="-1" aria-label="减少">−</button><input type="range" data-av-adj="${k}" min="${min}" max="${max}" step="1" value="${a[k]}"><button type="button" class="iw-step" data-step="1" aria-label="增加">+</button></div></div>`).join('')}${avAdjSide?'<button class="iw-slot-btn" data-avatar-action="adj-reset">恢复默认</button>':''}</div>`;}
 /* ===== 一键美化：多选图片 → 自动放进卡片 + 按图片配色 ===== */
@@ -1823,10 +1823,11 @@ function hdRec(key){const all=hdStore();return all[key]||(all[key]={keep:0,mem:t
 const hdId=(m,i)=>(m.send_date?String(m.send_date):'#'+i)+'|'+(m.name||'');
 const hdIds=chat=>chat.map((m,i)=>m.is_system?hdId(m,i):null).filter(Boolean);
 function hdSet(m,i,hide){if(!!m.is_system===hide)return false;m.is_system=hide;$(`#chat .mes[mesid="${i}"]`)?.setAttribute('is_system',String(hide));return true;}
-/* 按「保留最近 N 层」处理；只会放出本功能自己藏起来的楼层 */
-function hdKeep(chat,keep){let n=0;const cut=keep>0?chat.length-keep:0;chat.forEach((m,i)=>{const mine=m.extra?.iwasKeep;
+/* 按「保留最近 N 层」处理。平时只放出本功能自己藏的；手动点保留层数时（force），最近 N 层里被别处藏掉的也一起放出 */
+function hdKeep(chat,keep,force){let n=0;const cut=keep>0?chat.length-keep:0;chat.forEach((m,i)=>{const mine=m.extra?.iwasKeep;
   if(i<cut){if(!m.is_system&&hdSet(m,i,true)){(m.extra||={}).iwasKeep=1;n++;}}
-  else if(mine){delete m.extra.iwasKeep;if(hdSet(m,i,false))n++;}});return n;}
+  else if(mine){delete m.extra.iwasKeep;if(hdSet(m,i,false))n++;}
+  else if(force&&keep>0&&!m.extra?.type&&hdSet(m,i,false))n++;});return n;}
 async function hdWrite(key){if(HD.busy)return;HD.busy=true;try{const c=ctx();if(hdKey()===key&&c.chat?.length&&!kpBusy())await c.saveChat?.();}catch(e){console.warn('[iwas] hide save',e);window.toastr?.error?.('隐藏状态写入聊天文件失败（插件里仍记着，重进会补回）','iwas');}finally{HD.busy=false;}}
 /* mine：哪些是“保留层数”藏的，取消限制时才能放出来 */
 const hdMine=chat=>chat.map((m,i)=>m.is_system&&m.extra?.iwasKeep?hdId(m,i):null).filter(Boolean);
@@ -1853,7 +1854,7 @@ function hdRender(){const status=$('#iw-hd-status');if(!status)return;const key=
 async function hdAction(a){const key=hdKey(),chat=ctx().chat;if(!key||!chat?.length){window.toastr?.info?.('请先打开一个聊天','iwas');return;}
  if(kpBusy()){window.toastr?.info?.('正在生成回复，等完成后再调整','iwas');return;}
  if(!HD.ready||HD.key!==key)await hdLoad();const r=hdRec(key);
- if(a.startsWith('keep:')||a==='apply'){const n=a==='apply'?Math.floor(Number($('#iw-hd-n')?.value)):Number(a.slice(5));if(!(n>=0)||(a==='apply'&&n<1)){window.toastr?.info?.('请输入要保留的层数','iwas');return;}r.keep=n;hdKeep(chat,n);}
+ if(a.startsWith('keep:')||a==='apply'){const n=a==='apply'?Math.floor(Number($('#iw-hd-n')?.value)):Number(a.slice(5));if(!(n>=0)||(a==='apply'&&n<1)){window.toastr?.info?.('请输入要保留的层数','iwas');return;}r.keep=n;hdKeep(chat,n,true);}
  else if(a==='mem')r.mem=r.mem===false;
  else if(a==='showall'){r.keep=0;chat.forEach((m,i)=>{if(m.extra?.iwasKeep)delete m.extra.iwasKeep;if(m.is_system&&!m.extra?.type)hdSet(m,i,false);});}
  hdSnap(r,chat);await hdWrite(key);hdRender();}
@@ -2168,6 +2169,7 @@ function bind(){
   if(aa==='new'){const p={...structuredClone(cur),id:avNewId(),name:name||`存档 ${lib.length}`};lib.push(p);input.value='';avSelect(p.id);avRefresh();}
   if(aa==='rename'){if(!name){window.toastr?.info?.('先在输入框里写好新名字，再点改名','iwas');return;}if(cur.id==='orig')return;cur.name=name;input.value='';save();avRefresh();}
   if(aa==='apply')persistAvatar();
+  if(aa==='clear-orig'&&cur.id==='orig'){cur.char='';cur.user='';delete cur.adj;save();avRefresh();window.toastr?.success?.('已恢复用角色卡和用户原本的头像','iwas',{timeOut:1500});}
   if(aa==='adj-reset'&&cur.adj){delete cur.adj[avAdjSide];save();avRefresh();}
   if(aa==='delete'&&cur.id!=='orig'&&confirm(`从头像库删除「${cur.name}」？所有聊天都会看不到它。`)){const st=settings();st.avatarGone ||= [];st.avatarGone.push(avKey(cur));lib.splice(lib.indexOf(cur),1);avSelect('orig');save();avRefresh();}
   return;}
