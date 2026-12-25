@@ -706,3 +706,18 @@ body.iw-hide-optbtn #options_button{display:none!important}
 .iw-slot-img{overflow:hidden}.iw-slot-img img{width:100%;height:100%;object-fit:cover;border-radius:inherit}.iw-av-adj{margin-top:14px}.iw-av-adj .iw-font-slider{margin-top:10px;font-size:12px}.iw-av-adj .iw-font-slider-title{display:flex;justify-content:space-between}
 
 #iwas-sidebar.iw-no-anim,#iwas-sidebar.iw-no-anim *{transition:none!important}
+
+/* 生图记录 */
+.iw-gal-i[data-view-open="gen"]{position:relative;cursor:pointer}
+.iw-gen-tag{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);white-space:nowrap;font-size:10px;padding:3px 8px;border-radius:10px;background:#000000a0;color:#fff}
+.iw-gen-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.iw-gen-item{display:flex;flex-direction:column;gap:5px;padding:8px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);text-align:left;min-width:0}
+.iw-gen-item img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px}
+.iw-gen-item b{font-size:12px;word-break:break-all}.iw-gen-item small{font-size:10px;color:var(--mute)}
+#iw-gen-view{position:fixed;left:0;top:0;width:100vw;height:100dvh;z-index:2147483000;display:flex;flex-direction:column;background:#000000ee;color:#fff}
+#iw-gen-view .iw-gen-stage{flex:1;min-height:0;overflow:auto;display:flex}
+#iw-gen-view img{margin:auto;max-width:100%;max-height:100%}
+#iw-gen-view.zoom .iw-gen-stage{display:block}#iw-gen-view.zoom img{display:block;max-width:none;max-height:none;width:220%}
+#iw-gen-view .iw-gen-bar{display:flex;flex-direction:column;gap:8px;align-items:center;padding:12px 16px 28px}
+#iw-gen-view select,#iw-gen-view button{font-size:14px;padding:9px 22px;border-radius:20px;border:1px solid #ffffff55;background:#222;color:#fff;max-width:100%}
+#iw-gen-view .iw-gen-bar div{display:flex;gap:12px}

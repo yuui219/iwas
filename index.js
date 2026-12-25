@@ -187,6 +187,7 @@ function ensure(){
    <div class="iw-label-s" style="margin-top:18px">THEME · 外观</div>
    <div class="iw-seg"><button data-theme="light">${icon('sun')}浅色</button><button data-theme="dark">${icon('moon')}深色</button></div>${skinHTML()}
    <button class="iw-danger" data-layout-reset>恢复默认布局</button></section>
+  <section class="iw-view" data-view="gen" hidden>${sub('', '生图记录','home')}<p class="iw-hint">当前聊天生成过的图片和用的串。点图片可放大、下载。</p><div id="iw-gen"></div></section>
   <section class="iw-view" data-view="css" hidden>${sub('', '界面样式 CSS','settings')}<p class="iw-hint">点下面预览里的任意位置（或点名称标签），在预览下方直接改颜色，浅色、深色各存一套。想写更多样式，在页面最下面的框里写 CSS。</p><div id="iw-beauty"></div><div id="iw-uc-prof"></div><div class="iw-uc-tabs" id="iw-uc-tabs"></div><div class="iw-editor-frame iw-uc-frame" id="iw-uc-frame"></div><div id="iw-uc-panel"></div><label class="iw-label" style="margin:22px 2px 6px">自己写 CSS</label><div class="iw-row"><input id="iw-css-name" placeholder="样式名称"><button data-css-action="save">保存</button></div><div class="iw-row"><select id="iw-css-select"></select><button data-css-action="apply">切换</button><button data-css-action="delete">删除</button></div><textarea id="iw-css-editor" spellcheck="false" placeholder="在这里编写界面 CSS…"></textarea><button class="iw-primary" data-css-action="apply-editor">应用当前编辑内容</button></section>
   <section class="iw-view" data-view="widget" hidden>${sub('', '自定义小组件','settings')}<label class="iw-label">小组件文字 / 内容</label><textarea id="iw-widget-text" placeholder="写一点想放在侧边栏里的内容…"></textarea><label class="iw-label">小组件 CSS（作用于 .iw-widget-box）</label><textarea id="iw-widget-css" placeholder=".iw-widget-box{ ... }"></textarea><button class="iw-primary" data-widget-save>保存小组件</button><p class="iw-hint">保存后显示在侧边栏。想放哪张卡片、用哪个存档，到「装饰与布局」选中小组件卡片即可预览切换。</p>
    <div class="iw-label-s" style="margin-top:26px">WIDGET ARCHIVE · 小组件存档</div><div class="iw-row"><input id="iw-wg-name" placeholder="存档名称"><button data-wga="save">保存当前</button></div><div id="iw-wg-list"></div><p class="iw-hint">点存档名称可载入到上面的编辑框；同名保存会覆盖。</p>
@@ -276,7 +277,7 @@ function ensure(){
 }
 function mount(){if($('#'+ROOT))return;const bar=document.createElement('section');bar.id=ROOT;bar.innerHTML=`<button class="iw-tool" data-open="sidebar" aria-label="侧边栏">${icon('sparkle')}</button><label class="iw-search">${icon('search')}<input id="iw-search-input" type="search" placeholder="搜索正文聊天记录…" autocomplete="off"></label><button class="iw-tool" data-open="manager" aria-label="聊天记录管理">${icon('chatheart')}</button><div id="iw-search-results" hidden></div>`;const chat=$('#chat');if(chat?.parentElement)chat.parentElement.insertBefore(bar,chat);else document.body.prepend(bar);applyDock();}
 function panel(which,on){if(on)setTimeout(()=>{try{followMaybe();}catch(e){}},400);const target=which==='sidebar'?$('#'+SIDE):$('#'+MANAGER);const other=which==='sidebar'?$('#'+MANAGER):$('#'+SIDE);other?.classList.remove('open');target?.classList.toggle('open',on);const visible=!!$('#'+SIDE+'.open')||!!$('#'+MANAGER+'.open');$('#'+BACK)?.classList.toggle('visible',visible);document.body.classList.toggle('iw-panel-open',visible);}
-function view(name){$$('.iw-view').forEach(v=>v.hidden=v.dataset.view!==name);$('.iw-side-scroll')?.scrollTo({top:0});if(name==='home')renderHome();if(name==='layout'||name==='settings')lsWarm();if(name==='avatars'){avAdjSide='';renderAvatars();}if(name==='quote')renderQuote();if(name==='css')renderCss();if(name==='widget')renderWidget();if(name==='hide')renderHide();if(name==='backup')renderBackup();if(name==='layout'){renderSlots();renderEditor();}if(name==='settings')renderSettings();if(name==='keepalive')kaRender();if(name==='reading')readRender();kaViewTimer(name==='keepalive');}
+function view(name){$$('.iw-view').forEach(v=>v.hidden=v.dataset.view!==name);$('.iw-side-scroll')?.scrollTo({top:0});if(name==='home')renderHome();if(name==='layout'||name==='settings')lsWarm();if(name==='gen')renderGen();if(name==='avatars'){avAdjSide='';renderAvatars();}if(name==='quote')renderQuote();if(name==='css')renderCss();if(name==='widget')renderWidget();if(name==='hide')renderHide();if(name==='backup')renderBackup();if(name==='layout'){renderSlots();renderEditor();}if(name==='settings')renderSettings();if(name==='keepalive')kaRender();if(name==='reading')readRender();kaViewTimer(name==='keepalive');}
 
 /* ---------- 改色方案 ---------- */
 const SKINS=[
@@ -642,7 +643,7 @@ function blockHTML(b,edit){
  else if(b.type==='music'){inner=musicHTML(b,edit);}
  else if(b.type==='carousel'){inner=carHTML(b,edit);}
  else if(b.type==='image'){inner=`<div class="iw-hero" ${bgImg(b.img)} ${im('img')}><div class="iw-hero-cap"><small>${esc(b.sub||'')}</small><b>${esc(b.title||'')}</b></div></div>`;}
- else if(b.type==='gallery'){inner=`<div class="iw-card-label">${esc(b.title||'')}</div><div class="iw-gal">${(b.imgs||[]).map((u,i)=>`<div class="iw-gal-i" ${bgImg(u)} ${im('imgs:'+i)}></div>`).join('')||'<span class="iw-hint">还没有图片</span>'}</div>`;}
+ else if(b.type==='gallery'){inner=`<div class="iw-card-label">${esc(b.title||'')}</div><div class="iw-gal">${(b.imgs||[]).map((u,i)=>`<div class="iw-gal-i" ${bgImg(u)} ${im('imgs:'+i)} ${!edit&&!i?'data-view-open="gen" role="button" aria-label="生图记录"':''}>${!edit&&!i?'<span class="iw-gen-tag">生图记录</span>':''}</div>`).join('')||'<span class="iw-hint">还没有图片</span>'}</div>`;}
  else if(b.type==='widget'){const w=wgOf(b);inner=`<div class="iw-wgs" data-wg="${w.id}"><div class="iw-card-label">${esc(b.title||'WIDGET')}</div><div class="iw-widget-box">${(w.text?esc(w.text):'<span class="iw-widget-empty">· 这里还空着 ·</span>')}</div></div>`;}
  else {inner=`<div class="iw-text-wrap"><div class="iw-text-main"><div class="iw-card-label">${esc(b.sub||'')}</div><div class="iw-card-title">${esc(b.title||'')}</div><p>${esc(b.text||'')}</p></div>${b.img?`<div class="iw-text-img" ${bgImg(b.img)} ${im('img')} ${edit?'':'data-view-open="reading" role="button" aria-label="阅读定位"'}></div>`:''}</div>`;}
  const handle=edit?`<span class="iw-handle" data-handle="${b.id}">${icon('grip')}</span>`:'';
@@ -1069,13 +1070,14 @@ function beautyHex(h,sat,l){h=(h%360+360)%360;const a=sat*Math.min(l,1-l),f=n=>{
 /* 直接从图片里取实际颜色：浅色部分、深色部分、最主要的彩色 */
 function beautyTones(datas){const sum=()=>({w:0,c:[0,0,0]}),put=(o,c,w)=>{o.w+=w;for(let i=0;i<3;i++)o.c[i]+=c[i]*w;};
  const light=sum(),dark=sum(),bins=Array.from({length:12},sum);let total=0,colored=0;
- return Promise.all(datas.map(u=>new Promise(res=>{const im=new Image();im.onerror=res;im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,32,32);const d=g.getImageData(0,0,32,32).data;
+ return Promise.all(datas.map(u=>new Promise(res=>{const im=new Image();if(/^https?:/i.test(u))im.crossOrigin='anonymous';im.onerror=res;im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,32,32);const d=g.getImageData(0,0,32,32).data;
   for(let i=0;i<d.length;i+=4){const px=[d[i],d[i+1],d[i+2]],[h,sat,l]=beautyHSL(...px),chroma=sat*(1-Math.abs(2*l-1));total++;
    if(l>.68)put(light,px,1);else if(l<.3)put(dark,px,1);
    if(chroma>=.06&&l>.12&&l<.93){colored++;put(bins[Math.floor(h/30)%12],px,Math.min(chroma,.5));}}}catch(e){}res();};im.src=u;}))).then(()=>{
   const avg=(o,f)=>o.w?o.c.map(v=>v/o.w):f;const top=bins.reduce((a,b)=>b.w>a.w?b:a);
   /* 把相邻色相一起算进主色，避免刚好卡在分界上 */
   const i=bins.indexOf(top),main=sum();[11,0,1].forEach(k=>{const b=bins[(i+k)%12];if(b.w)put(main,avg(b),b.w);});
+  if(!total)return null;
   const lt=avg(light,[244,244,244]),dk=avg(dark,[34,32,34]);
   return{light:lt,dark:dk,accent:total&&colored/total>.015?avg(main,dk):dk};});}
 /* 两种颜色按比例混合；k 是第二种颜色占的比例 */
@@ -1109,36 +1111,40 @@ async function beautyRun(files){files=Array.from(files||[]).filter(f=>/^image\//
  beautyBusy=true;renderBeauty();
  try{const datas=[];for(const f of files){try{datas.push(await imageToData(f,720));}catch(e){}}
   if(!datas.length)throw new Error('图片读取失败');
-  const tones=await beautyTones(datas),urls=[];for(const d of datas)urls.push(await avatarUpload(d)||d);
+  const tones=await beautyTones(datas),urls=[];if(!tones)throw new Error('取色失败');for(const d of datas)urls.push(await avatarUpload(d)||d);
   const s=settings();s.beautyUndo={imgs:structuredClone(snapImgs()),first:s.layout.find(b=>b.type==='music')?.customFirst,uiColor:ucSnap(),skin:s.skin||'',skinBackup:structuredClone(s.skinBackup||null)};
-  s.beauty={urls,tones,n:0,c:0,v:4};s.skin='';s.skinBackup=null;beautyPlace(urls);
+  s.beauty={urls,tones,key:'',n:0,c:0,v:4};s.skin='';s.skinBackup=null;beautyPlace(urls);
   if(s.theme==='dark')s.skinBackup=structuredClone(snapImgs());/* 深色模式下启动时不要换回自带图 */
-  s.uiColor=beautyColorSet(tones,0);lookStore();beautyShow();window.toastr?.success?.(`已用 ${urls.length} 张图美化好了`,'iwas');
+  s.uiColor=beautyColorSet(tones,0);s.beauty.key=beautyKey(beautyUrls());lookStore();beautyShow();window.toastr?.success?.(`已用 ${urls.length} 张图美化好了`,'iwas');
  }catch(e){console.warn('[iwas] beauty',e);window.toastr?.error?.('美化失败，请换几张图再试','iwas');}
  finally{beautyBusy=false;renderBeauty();}}
-async function beautyRecolor(){const s=settings(),b=s.beauty;if(beautyBusy||!b?.urls?.length)return;beautyBusy=true;
- try{if(b.v!==4){b.tones=await beautyTones(b.urls.map(avSrc));b.v=4;b.c=-1;}/* 以前上传的图按新方法重新取一次色 */
+/* 当前页面上正在用的图片（切换布局存档后就是那套存档的图） */
+function beautyUrls(){const set=new Set();settings().layout.forEach(b=>[...(b.imgs||[]),b.img,...Object.values(b.btnImgs||{})].forEach(u=>{if(safeUrl(u))set.add(u);}));return [...set];}
+const beautyKey=urls=>fontHash([...urls].sort().join('|'));
+async function beautyRecolor(){const s=settings(),urls=beautyUrls();if(beautyBusy)return;if(!urls.length){window.toastr?.info?.('当前页面还没有图片','iwas');return;}beautyBusy=true;
+ try{const key=beautyKey(urls);let b=s.beauty;
+  if(b?.v!==4||b.key!==key){const tones=await beautyTones(urls.map(avSrc));if(!tones){window.toastr?.error?.('这些图片读不到颜色（网络链接的图可能不允许读取）','iwas');return;}b=s.beauty={urls,tones,key,n:0,c:-1,v:4};}
   b.c=((b.c??-1)+1)%beautySchemes(b.tones).length;
+  if(s.skin){s.skin='';s.skinBackup=null;lookStore();applyTheme();}
   s.uiColor=beautyColorSet(b.tones,b.c);save();
-  /* 换色瞬间关掉过渡动画，避免一半旧色一半新色；调色面板稍后再刷新，减少卡顿 */
   const side=$('#'+SIDE);side?.classList.add('iw-no-anim');applyUiColors();void side?.offsetHeight;
   requestAnimationFrame(()=>requestAnimationFrame(()=>side?.classList.remove('iw-no-anim')));
   setTimeout(()=>{const pn=$('#iw-uc-panel');if(pn)pn.innerHTML=ucPanelHTML();},250);
  }catch(e){console.warn('[iwas] beauty color',e);}finally{beautyBusy=false;renderBeauty();}}
 /* 换图片位置，颜色不变 */
-function beautyShuffle(){if(beautyBusy||!settings().beauty?.urls?.length)return;beautyBusy=true;renderBeauty();
+function beautyShuffle(){if(beautyBusy||!beautyUrls().length)return;beautyBusy=true;renderBeauty();
  /* 先让“正在处理”显示出来再换，连点也只执行一次 */
  setTimeout(()=>{try{beautyShuffleNow();}catch(e){console.warn('[iwas] beauty shuffle',e);}finally{beautyBusy=false;renderBeauty();}},60);}
-function beautyShuffleNow(){const s=settings(),b=s.beauty;b.n=(b.n||0)+1;
- const u=b.urls,r=b.n%u.length,order=[...u.slice(r),...u.slice(0,r)];beautyPlace(order);
+function beautyShuffleNow(){const s=settings(),u=beautyUrls(),r=1%u.length;
+ beautyPlace([...u.slice(r),...u.slice(0,r)]);if(s.beauty)s.beauty.key=beautyKey(beautyUrls());
  if(s.skinBackup)s.skinBackup=structuredClone(snapImgs());
  beautyShow();}
 function beautyUndo(){const s=settings(),o=s.beautyUndo;if(!o)return;
  s.layout.forEach(b=>{const v=o.imgs[b.id];if(!v)return;if(v.img!==undefined)b.img=v.img;if(v.imgs)b.imgs=[...v.imgs];if(v.btnImgs)b.btnImgs={...v.btnImgs};else delete b.btnImgs;if(b.type==='music'){if(o.first===undefined)delete b.customFirst;else b.customFirst=o.first;}});
  s.uiColor=o.uiColor;s.skin=o.skin;s.skinBackup=o.skinBackup;delete s.beautyUndo;delete s.beauty;lookStore();beautyShow();}
-function beautyLabel(){const b=settings().beauty;if(b?.v!==4)return'';const list=beautySchemes(b.tones),i=(b.c||0)%list.length;return ` · ${list[i].name} ${i+1}/${list.length}`;}
+function beautyLabel(){const b=settings().beauty;if(b?.v!==4||b.key!==beautyKey(beautyUrls()))return'';const list=beautySchemes(b.tones),i=(b.c||0)%list.length;return ` · ${list[i].name} ${i+1}/${list.length}`;}
 function renderBeauty(){const box=$('#iw-beauty');if(!box)return;const s=settings();
- box.innerHTML=`<div class="iw-label-s" style="margin-top:6px">AUTO · 一键美化</div><button class="iw-primary" data-beauty="pick"${beautyBusy?' disabled':''}>${beautyBusy?'正在处理…':'选择多张图片'}</button>${s.beauty&&!beautyBusy?'<button class="iw-slot-btn" data-beauty="shuffle">换图片位置</button><button class="iw-slot-btn" data-beauty="color">换个配色'+beautyLabel()+'</button>':''}${s.beautyUndo&&!beautyBusy?'<button class="iw-slot-btn" data-beauty="undo">撤回美化</button>':''}<p class="iw-hint">图片会自动放进首页的卡片和播放按钮，并按图片颜色配好浅色、深色两套。建议选 6 张以上，会覆盖当前配色。</p>`;}
+ box.innerHTML=`<div class="iw-label-s" style="margin-top:6px">AUTO · 一键美化</div><button class="iw-primary" data-beauty="pick"${beautyBusy?' disabled':''}>${beautyBusy?'正在处理…':'选择多张图片'}</button>${!beautyBusy?'<button class="iw-slot-btn" data-beauty="shuffle">换图片位置</button><button class="iw-slot-btn" data-beauty="color">换个配色'+beautyLabel()+'</button>':''}${s.beautyUndo&&!beautyBusy?'<button class="iw-slot-btn" data-beauty="undo">撤回美化</button>':''}<p class="iw-hint">图片会自动放进首页的卡片和播放按钮，并按图片颜色配好浅色、深色两套。建议选 6 张以上，会覆盖当前配色。</p>`;}
 function renderCss(){renderBeauty();const d=settings();$('#iw-css-editor').value=d.customCss||'';const sel=$('#iw-css-select');sel.innerHTML=(d.cssProfiles||[]).map((p,i)=>`<option value="${i}">${esc(p.name||'样式 '+(i+1))}</option>`).join('');if(sel.options.length)sel.value=String(d.activeCss||0);renderUiColor();}
 function applyCss(css){let style=$('#iwas-user-css');if(!style){style=document.createElement('style');style.id='iwas-user-css';document.head.append(style);}style.textContent=String(css||'');}
 /* ---------- 界面 CSS · 可视化配色（v0.6.7） ---------- */
@@ -2408,6 +2414,68 @@ function aliasStart(){
  const hook=()=>{const chat=$('#chat');if(!chat)return false;aliasObs?.disconnect();aliasObs=new MutationObserver(aliasSchedule);aliasObs.observe(chat,{childList:true,subtree:true});return true;};
  if(!hook()){let n=0;const t=setInterval(()=>{if(hook()||++n>20)clearInterval(t);},1000);}
  aliasSchedule();aliasRenderUI();try{updateFoot();}catch(_){}}
+/* ===== 生图记录：当前聊天生成的图片 + 用的是哪个串（只存在本机） ===== */
+let genDbP=null,genChatAt=Date.now(),genTimer=0,genScanning=false,genAgain=false,genObs=null,genUrls=[];
+const genSeen=new Map();
+function genDb(){return genDbP||=new Promise((res,rej)=>{const q=indexedDB.open('iwas_gen',1);q.onupgradeneeded=()=>q.result.createObjectStore('img',{keyPath:'id'}).createIndex('chat','chat');q.onsuccess=()=>res(q.result);q.onerror=()=>{genDbP=null;rej(q.error);};});}
+async function genTx(mode,fn){const db=await genDb();return new Promise((res,rej)=>{const t=db.transaction('img',mode),r=fn(t.objectStore('img'));t.oncomplete=()=>res(r?.result);t.onerror=()=>rej(t.error);});}
+const genChu=()=>ctx().extensionSettings?.['st-chatu8']||null;
+const genNorm=t=>String(t||'').toLowerCase().replace(/[{}\[\]]/g,'').split(/[,，\n]/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
+/* 拿图片里写的提示词和每个串比：串里的词至少九成都出现才算，重合越多越优先 */
+function genMatch(meta,yushe){if(!meta?.positive)return'';const pos=new Set(genNorm(meta.positive)),neg=new Set(genNorm(meta.negative));let best=[],top=0;
+ for(const [name,v] of Object.entries(yushe||{})){const tags=genNorm([v?.fixedPrompt,v?.fixedPrompt_end].filter(Boolean).join(','));if(!tags.length)continue;
+  const hit=tags.filter(t=>pos.has(t)).length;if(hit/tags.length<.9)continue;
+  const nt=genNorm(v?.negativePrompt),nr=nt.length?nt.filter(t=>neg.has(t)).length/nt.length:0,score=hit+nr;
+  if(score>top){top=score;best=[name];}else if(score===top)best.push(name);}
+ return best.join(' / ');}
+function genComment(o){try{const c=typeof o==='string'?JSON.parse(o):o;const positive=c.v4_prompt?.caption?.base_caption||c.prompt||'',negative=c.v4_negative_prompt?.caption?.base_caption||c.uc||'';return positive?{positive,negative}:null;}catch(e){return null;}}
+/* 读 PNG 文字信息；没有就读藏在透明通道里的那份（NovelAI） */
+async function genMeta(blob){try{const b=new Uint8Array(await blob.arrayBuffer());if(b[0]!==137||b[1]!==80)return null;const dv=new DataView(b.buffer),dec=new TextDecoder();
+  for(let i=8;i+8<=b.length;){const len=dv.getUint32(i),type=dec.decode(b.subarray(i+4,i+8)),d=b.subarray(i+8,i+8+len);
+   if(type==='tEXt'){const z=d.indexOf(0);if(dec.decode(d.subarray(0,z))==='Comment'){const m=genComment(dec.decode(d.subarray(z+1)));if(m)return m;}}
+   if(type==='IEND')break;i+=len+12;}
+  const bm=await createImageBitmap(blob,{premultiplyAlpha:'none'}),w=bm.width,h=bm.height,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);bm.close?.();
+  const px=g.getImageData(0,0,w,h).data;let n=0;const bit=()=>{const x=Math.floor(n/h),y=n%h;n++;return px[(y*w+x)*4+3]&1;},num=k=>{let v=0;for(let i=0;i<k;i++)v=v*2+bit();return v;},bytes=k=>{const a=new Uint8Array(k);for(let i=0;i<k;i++)a[i]=num(8);return a;};
+  const sig=dec.decode(bytes(15));if(sig!=='stealth_pnginfo'&&sig!=='stealth_pngcomp')return null;
+  const bits=num(32);if(bits<=0||bits>w*h)return null;let data=bytes(Math.floor(bits/8));
+  if(sig==='stealth_pngcomp')data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const j=JSON.parse(dec.decode(data));return genComment(j.Comment||j);
+ }catch(e){return null;}}
+function genHash(b){let h=2166136261;for(let i=0;i<b.length;i++)h=Math.imul(h^b[i],16777619);return(h>>>0).toString(36)+'-'+b.length;}
+function genThumb(blob){return createImageBitmap(blob).then(bm=>{const k=Math.min(1,360/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close?.();return c.toDataURL('image/jpeg',.8);});}
+async function genAdd(img){const chat=hdKey(),src=img.currentSrc||img.src;if(!chat||!src||genSeen.get(src)===chat)return;
+ if(img.naturalWidth<512&&img.naturalHeight<512)return;/* 表情、图标不记 */
+ const mes=Number(img.closest('.mes')?.getAttribute('mesid')),live=Date.now()-genChatAt>8000;
+ const blob=await(await fetch(src)).blob();if(!/^image\//.test(blob.type))return;
+ const id=chat+'#'+genHash(new Uint8Array(await blob.arrayBuffer()));genSeen.set(src,chat);
+ if(await genTx('readonly',st=>st.get(id)))return;
+ const chu=genChu();let preset=genMatch(await genMeta(blob),chu?.yushe),how='meta';
+ /* 图里读不到时：只有聊天打开一阵子后新出现的图，才按当前串推测 */
+ if(!preset){preset=live&&mes>=currentChat().length-1?chu?.yusheid_novelai||'':'';how=preset?'guess':'none';}
+ await genTx('readwrite',st=>{st.put({id,chat,mes:isNaN(mes)?-1:mes,preset,how,blob,thumb:'',t:Date.now()});});
+ const thumb=await genThumb(blob);await genTx('readwrite',st=>{st.put({id,chat,mes:isNaN(mes)?-1:mes,preset,how,blob,thumb,t:Date.now()});});
+ /* 最多留 200 张，删最早的 */
+ const all=await genTx('readonly',st=>st.getAllKeys());if(all.length>200){const rows=await genTx('readonly',st=>st.getAll());rows.sort((a,b)=>a.t-b.t);await genTx('readwrite',st=>{rows.slice(0,rows.length-200).forEach(x=>st.delete(x.id));});}}
+async function genScan(){if(genScanning){genAgain=true;return;}genScanning=true;
+ try{for(const img of $$('#chat .mes .mes_text img')){if(!img.complete){img.addEventListener('load',genLater,{once:true});continue;}try{await genAdd(img);}catch(e){console.warn('[iwas] gen image',e);}}}
+ finally{genScanning=false;if(genAgain){genAgain=false;genLater();}}}
+function genLater(){clearTimeout(genTimer);genTimer=setTimeout(genScan,900);}
+function genStart(){const chat=$('#chat');if(!chat||!window.indexedDB)return;genObs=new MutationObserver(genLater);genObs.observe(chat,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});
+ const c=ctx(),ev=c.event_types||c.eventTypes;if(c.eventSource&&ev?.CHAT_CHANGED)c.eventSource.on(ev.CHAT_CHANGED,()=>{genChatAt=Date.now();genLater();});genLater();}
+const genName=x=>x.preset?(x.how==='guess'?'推测：':'')+x.preset:'没认出是哪个串';
+async function renderGen(){const box=$('#iw-gen');if(!box)return;box.innerHTML='<p class="iw-hint">读取中…</p>';
+ try{await genScan();const chat=hdKey(),rows=(await genTx('readonly',st=>st.index('chat').getAll(chat))||[]).sort((a,b)=>b.mes-a.mes||b.t-a.t);
+  box.innerHTML=rows.length?`<div class="iw-gen-grid">${rows.map((x,i)=>`<button class="iw-gen-item" data-gen="${i}"><img src="${x.thumb||''}" alt="" loading="lazy"><b>${esc(genName(x))}</b><small>${x.mes>=0?'#'+x.mes+' 楼':''}</small></button>`).join('')}</div>`:'<p class="iw-hint">这个聊天还没有记录到图片。往上翻到有图的楼层，图片显示出来后就会记下。</p>';
+  $$('[data-gen]',box).forEach(el=>el.onclick=()=>genOpen(rows[Number(el.dataset.gen)]));
+ }catch(e){console.warn('[iwas] gen list',e);box.innerHTML='<p class="iw-hint">读取记录失败。</p>';}}
+function genOpen(x){$('#iw-gen-view')?.remove();const url=URL.createObjectURL(x.blob),names=Object.keys(genChu()?.yushe||{}),v=document.createElement('div');v.id='iw-gen-view';
+ v.innerHTML=`<div class="iw-gen-stage"><img src="${url}" alt=""></div><div class="iw-gen-bar"><b>${esc(genName(x))}</b><select><option value="">手动改串名…</option>${names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select><div><button data-g="dl">下载</button><button data-g="close">关闭</button></div></div>`;
+ const close=()=>{v.remove();URL.revokeObjectURL(url);};
+ ['click','touchstart','touchend','mousedown','pointerdown'].forEach(k=>v.addEventListener(k,e=>e.stopPropagation()));
+ v.addEventListener('click',e=>{const g=e.target.dataset?.g;if(e.target.tagName==='IMG'){v.classList.toggle('zoom');return;}
+  if(g==='close')close();if(g==='dl'){const a=document.createElement('a');a.href=url;a.download=`${(x.preset||'生图').replace(/[\\/:*?"<>|]/g,'-')}-${x.t}.${x.blob.type.split('/')[1]||'png'}`;document.body.append(a);a.click();a.remove();}});
+ v.querySelector('select').onchange=async e=>{if(!e.target.value)return;x.preset=e.target.value;x.how='manual';await genTx('readwrite',st=>{st.put(x);});v.querySelector('b').textContent=genName(x);renderGen();};
+ document.body.append(v);}
 /* ===== 头像存档：图片存成服务器文件（user/files），聊天和设置里只记一个很短的地址 ===== */
 const avUpCache=new Map();
 async function avatarUpload(dataUrl){
@@ -2453,7 +2521,7 @@ function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();
  if(observer)observer.disconnect();
  const chat=$('#chat');
  if(chat){let t=null;observer=new MutationObserver(()=>{if(t)clearTimeout(t);t=setTimeout(()=>{if(!chat.isConnected)return;observer.disconnect();try{applyAvatars();applyQuoteToMessages();}catch(error){console.warn('[iwas] chat decoration skipped',error);}finally{if(chat.isConnected)observer.observe(chat,{childList:true,subtree:true});}},450);});observer.observe(chat,{childList:true,subtree:true});}
- maskObserve();maskSchedule();ceSync();renderCeUI();try{aliasStart();}catch(e){console.warn('[iwas] alias',e);}try{avatarStart();}catch(e){console.warn('[iwas] avatar',e);}try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;const f=bodyFontCfg().family;if(f&&!fontMem.has(f)){fontTry[f]=0;loadFontRuntime(f);}const q=chatData?.().quote?.fontFamily;if(q&&!fontMem.has(q)){fontTry[q]=0;loadFontRuntime(q);}});}catch(e){}console.log('[iwas] v0.6.54 loaded');
+ maskObserve();maskSchedule();ceSync();renderCeUI();try{aliasStart();}catch(e){console.warn('[iwas] alias',e);}try{genStart();}catch(e){console.warn('[iwas] gen',e);}try{avatarStart();}catch(e){console.warn('[iwas] avatar',e);}try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;const f=bodyFontCfg().family;if(f&&!fontMem.has(f)){fontTry[f]=0;loadFontRuntime(f);}const q=chatData?.().quote?.fontFamily;if(q&&!fontMem.has(q)){fontTry[q]=0;loadFontRuntime(q);}});}catch(e){}console.log('[iwas] v0.6.54 loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
