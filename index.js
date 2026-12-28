@@ -726,7 +726,14 @@ async function renderSwitcher(force){if(!swOpen||!$('#iw-home-grid .iw-sw-panel'
  const tok=++swTok;if(swCache.key!==item.type+':'+item.id||force)set(people+head+'<p class="iw-hint">读取聊天列表…</p>');else set(people+head+chatTimeline(swCache.list,item));
  const chats=await loadChatsCached(item,force);if(tok!==swTok||!swOpen)return;set(people+head+chatTimeline(chats,item));}
 function toggleSw(foot){const home=$('[data-view="home"]');if(home?.hidden)view('home');swOpen=foot?true:!swOpen;renderHome();if(swOpen){renderSwitcher(true);setTimeout(()=>$('#iw-home-grid .iw-t-switcher')?.scrollIntoView({block:'nearest',behavior:'smooth'}),80);}}
-async function openChat(file,type,id){const c=ctx(),name=String(file).replace(/\.jsonl$/,'');try{if(!sameItem(currentItem(),{type,id})){if(type==='char'&&c.selectCharacterById)await c.selectCharacterById(Number(id));else clickNativeCharacter(type,id);await wait(1000);}
+/* 切到指定角色的指定聊天。懒加载的角色卡在切换时会从服务器重读，预先写入的聊天名会被盖掉，所以切完要核对 */
+async function openCharChat(chid,name){let c=ctx();
+ if(c.groupId||String(c.characterId)!==String(chid)){
+  await c.unshallowCharacter?.(Number(chid));c=ctx();if(c.characters?.[chid])c.characters[chid].chat=name;
+  await c.selectCharacterById(Number(chid),{switchMenu:false});c=ctx();
+  if(c.groupId||String(c.characterId)!==String(chid))throw new Error('角色还没切过去（酒馆可能在保存或生成中），请稍后再点一次');}
+ if(String(c.chatId)!==name)await c.openCharacterChat(name);}
+async function openChat(file,type,id){const c=ctx(),name=String(file).replace(/\.jsonl$/,'');try{if(type==='char'&&c.selectCharacterById&&c.openCharacterChat){await openCharChat(id,name);swOpen=false;panel('sidebar',false);panel('manager',false);setTimeout(rememberCurrent,800);return;}if(!sameItem(currentItem(),{type,id})){if(type==='char'&&c.selectCharacterById)await c.selectCharacterById(Number(id));else clickNativeCharacter(type,id);await wait(1000);}
  const c2=ctx();if(typeof c2.openCharacterChat==='function')await c2.openCharacterChat(name);else{const nat=$('#past_chat');const opt=nat&&$$('option',nat).find(o=>o.value.replace(/\.jsonl$/,'')===name);if(opt){nat.value=opt.value;nat.dispatchEvent(new Event('change',{bubbles:true}));}else{window.toastr?.info?.('请在酒馆原生聊天记录里选择这条聊天','iwas');return;}}
  swOpen=false;panel('sidebar',false);panel('manager',false);setTimeout(rememberCurrent,800);}catch(e){console.warn('[iwas] openChat',e);window.toastr?.error?.('切换聊天失败','iwas');}}
 function newChat(){const btn=$('#option_start_new_chat');if(btn){btn.click();panel('manager',false);panel('sidebar',false);return;}const c=ctx();const run=c.executeSlashCommandsWithOptions||c.executeSlashCommands;if(run){run.call(c,'/newchat');panel('manager',false);return;}window.toastr?.info?.('请在酒馆菜单里选择「开始新聊天」','iwas');}
@@ -825,7 +832,7 @@ function renderManager(){listRender();const el=$('#iw-message-count');if(el)el.t
 let resDismissed=false;
 function renderResults(){const box=$('#iw-search-results');if(!box)return;const input=$('#iw-search-input');if(!results.length){box.hidden=!(input?.value.trim());box.innerHTML=input?.value.trim()?'<div class="iw-no-result">没有找到匹配内容</div>':'';return;}box.hidden=false;box.innerHTML=results.slice(0,80).map((r,i)=>`<button data-result="${i}"><b>${esc(r.name)}</b><small>第 ${r.index+1} 楼</small><span>${esc(r.preview)}</span></button>`).join('');if(resDismissed)box.hidden=true;}
 function search(q){const v=String(q||'').trim().toLowerCase();results=[];active=-1;if(v)currentChat().forEach((m,i)=>{const t=msgText(m);if(t.toLowerCase().includes(v))results.push({index:i,name:m.name||(m.is_user?'我':'角色'),preview:t.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,100)});});active=results.length?0:-1;renderResults();}
-function jump(i){if(!results.length)return;active=(i+results.length)%results.length;const r=results[active];const el=$(`#chat .mes[mesid="${r.index}"]`)||$(`#chat .mes[data-mesid="${r.index}"]`);renderResults();if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('iw-flash');setTimeout(()=>el.classList.remove('iw-flash'),1500);}else window.toastr?.info?.(`第 ${r.index+1} 楼暂未加载到页面中。`,'iwas');}
+function jump(i){if(!results.length)return;active=(i+results.length)%results.length;const r=results[active];const el=$(`#chat .mes[mesid="${r.index}"]`)||$(`#chat .mes[data-mesid="${r.index}"]`);renderResults();if(el){jumpAllow();el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('iw-flash');setTimeout(()=>el.classList.remove('iw-flash'),1500);}else window.toastr?.info?.(`第 ${r.index+1} 楼暂未加载到页面中。`,'iwas');}
 function hex2hsl(hex){let h=String(hex||'#aaaaaa').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const r=parseInt(h.slice(0,2),16)/255,g=parseInt(h.slice(2,4),16)/255,b=parseInt(h.slice(4,6),16)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let hh=0,ss=0;if(mx!==mn){const d=mx-mn;ss=l>.5?d/(2-mx-mn):d/(mx+mn);hh=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;hh*=60;}return[hh,ss*100,l*100];}
 function hsl2hex(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return '#'+[f(0),f(8),f(4)].map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('');}
 function tints(hex){const [h,s,l]=hex2hsl(hex);const st=Math.max(6,Math.min(15,(93-l)/2.2));return [1,2].map(k=>hsl2hex(h,Math.max(8,s-k*4),Math.max(l,Math.min(84,l+st*k))));}
@@ -1824,13 +1831,15 @@ function kpBind(){if(KP.bound)return;KP.bound=true;
  /* 系统要求用户操作后才允许出声，点一下屏幕就顺手恢复 */
  ['pointerdown','touchend'].forEach(t=>document.addEventListener(t,()=>{if(!KP.on||!kpWantSound())return;if(KP.actx&&KP.actx.state!=='running')KP.actx.resume().catch(()=>{});if(KP.audioEl&&KP.audioEl.paused)KP.audioEl.play().catch(()=>{});},{capture:true,passive:true}));}
 /* ---- 楼层隐藏：用酒馆自己的 is_system 标记（和 /hide、柏宝砚一致），另在插件设置里记一份，重进后补回 ---- */
-const HD={key:'',ready:false,busy:false,bound:false,ref:null,len:0};
+const HD={key:'',ready:false,busy:false,bound:false,ref:null,len:0,until:0};
 function hdKey(){const c=ctx(),who=c.groupId?'g:'+c.groupId:c.characters?.[c.characterId]?.avatar;return who&&c.chatId?who+'|'+c.chatId:'';}
 function hdStore(){const s=settings();if(!s.floorHide||typeof s.floorHide!=='object')s.floorHide={};return s.floorHide;}
 function hdRec(key){const all=hdStore();return all[key]||(all[key]={keep:0,mem:true,ids:[]});}
 const hdId=(m,i)=>(m.send_date?String(m.send_date):'#'+i)+'|'+(m.name||'');
 const hdIds=chat=>chat.map((m,i)=>m.is_system?hdId(m,i):null).filter(Boolean);
-function hdSet(m,i,hide){if(!!m.is_system===hide)return false;m.is_system=hide;$(`#chat .mes[mesid="${i}"]`)?.setAttribute('is_system',String(hide));return true;}
+function hdSet(m,i,hide){const el=$(`#chat .mes[mesid="${i}"]`);if(el&&el.getAttribute('is_system')!==String(hide))el.setAttribute('is_system',String(hide));if(!!m.is_system===hide)return false;m.is_system=hide;return true;}
+/* 按记录补回隐藏，返回改动的层数 */
+function hdApply(r,chat){let n=0;if(r.mem!==false){const want=new Set(r.ids),mine=new Set(r.mine);chat.forEach((m,i)=>{const id=hdId(m,i);if(want.has(id)){if(hdSet(m,i,true))n++;if(mine.has(id))(m.extra||={}).iwasKeep=1;}});}return n+hdKeep(chat,r.keep);}
 /* 按「保留最近 N 层」处理。平时只放出本功能自己藏的；手动点保留层数时（force），最近 N 层里被别处藏掉的也一起放出 */
 function hdKeep(chat,keep,force){let n=0;const cut=keep>0?chat.length-keep:0;chat.forEach((m,i)=>{const mine=m.extra?.iwasKeep;
   if(i<cut){if(!m.is_system&&hdSet(m,i,true)){(m.extra||={}).iwasKeep=1;n++;}}
@@ -1843,13 +1852,14 @@ function hdSnap(r,chat){r.ids=hdIds(chat);r.mine=hdMine(chat);save();}
 function hdRemember(key,chat){const r=hdRec(key);if(hdIds(chat).join('\n')===r.ids.join('\n'))return false;hdSnap(r,chat);return true;}
 /* 打开聊天：先补回记住的隐藏，之后才开始记录，避免空状态把记录冲掉 */
 async function hdLoad(){HD.ready=false;const key=hdKey(),chat=ctx().chat;HD.key=key;HD.ref=chat?.[0]||null;HD.len=chat?.length||0;if(!key||!chat?.length){hdRender();return;}
- const r=hdStore()[key];let n=0;
- if(r){if(r.mem!==false){const want=new Set(r.ids),mine=new Set(r.mine);chat.forEach((m,i)=>{const id=hdId(m,i);if(want.has(id)&&hdSet(m,i,true)){n++;if(mine.has(id))(m.extra||={}).iwasKeep=1;}});}n+=hdKeep(chat,r.keep);}
- HD.ready=true;if(n)await hdWrite(key);hdRender();}
+ const r=hdStore()[key],n=r?hdApply(r,chat):0;
+ /* 刚打开的十几秒里，酒馆和别的脚本可能还在改聊天：这段时间只补回、不记录 */
+ HD.until=Date.now()+12000;HD.ready=true;if(n)await hdWrite(key);hdRender();}
 /* 在柏宝砚或 /hide 里手动隐藏 / 取消后，这里跟着记下来并立刻写进聊天文件 */
 function hdWatch(){const key=hdKey(),chat=ctx().chat;if(!key||!chat?.length)return;/* 酒馆有时打开后又重新读一遍聊天（不发通知）：发现内容换了就重新补一次 */
  if(key!==HD.key||!HD.ready||chat[0]!==HD.ref||chat.length>HD.len+3){hdLoad();return;}
  HD.len=chat.length;const rule=hdStore()[key];
+ if(rule&&Date.now()<HD.until){if(!kpBusy()&&hdApply(rule,chat)){hdWrite(key);hdRender();}return;}
  /* 设了保留层数却一层都没藏，说明隐藏被冲掉了 */
  if(rule?.keep>0&&chat.length>rule.keep&&!chat.some(m=>m.is_system)){if(!kpBusy()&&hdKeep(chat,rule.keep)){hdSnap(rule,chat);hdWrite(key);hdRender();}return;}
  if(document.hidden||kpBusy())return;const known=hdStore()[key];if(known?.mem===false||(!known&&!chat.some(m=>m.is_system)))return;
@@ -1865,11 +1875,11 @@ async function hdAction(a){const key=hdKey(),chat=ctx().chat;if(!key||!chat?.len
  if(a.startsWith('keep:')||a==='apply'){const n=a==='apply'?Math.floor(Number($('#iw-hd-n')?.value)):Number(a.slice(5));if(!(n>=0)||(a==='apply'&&n<1)){window.toastr?.info?.('请输入要保留的层数','iwas');return;}r.keep=n;hdKeep(chat,n,true);}
  else if(a==='mem')r.mem=r.mem===false;
  else if(a==='showall'){r.keep=0;chat.forEach((m,i)=>{if(m.extra?.iwasKeep)delete m.extra.iwasKeep;if(m.is_system&&!m.extra?.type)hdSet(m,i,false);});}
- hdSnap(r,chat);await hdWrite(key);hdRender();}
+ HD.until=0;hdSnap(r,chat);await hdWrite(key);hdRender();}
 function hideBoot(){if(HD.bound)return;const c=ctx(),ev=c.eventTypes||c.event_types;if(!c.eventSource||!ev)return;HD.bound=true;
  if(ev.CHAT_CHANGED)c.eventSource.on(ev.CHAT_CHANGED,()=>{HD.ready=false;setTimeout(hdLoad,300);});
  /* 发送前把新超出范围的楼层藏好（酒馆会等这里做完再组装提示词） */
- if(ev.GENERATION_STARTED)c.eventSource.on(ev.GENERATION_STARTED,(type,_o,dry)=>{if(dry||type==='quiet')return;const key=hdKey(),chat=ctx().chat,r=key&&hdStore()[key];if(!r||!chat?.length||!HD.ready||!(r.keep>0))return;if(hdKeep(chat,r.keep)){hdSnap(r,chat);hdRender();}});
+ if(ev.GENERATION_STARTED)c.eventSource.on(ev.GENERATION_STARTED,(type,_o,dry)=>{if(dry||type==='quiet')return;const key=hdKey(),chat=ctx().chat,r=key&&hdStore()[key];if(!r||!chat?.length)return;if(!HD.ready||Date.now()<HD.until?hdApply(r,chat):r.keep>0&&hdKeep(chat,r.keep)){hdSnap(r,chat);hdRender();}});
  setTimeout(hdLoad,1500);setInterval(hdWatch,2000);}
 /* ---- 阅读定位：回复生成完后回到正文开头 ---- */
 const RD={live:false,timers:[],bound:false};
@@ -1930,7 +1940,7 @@ function readTarget(mes){const body=mes.querySelector('.mes_text');if(!body)retu
  return body;}
 function readJump(){const chat=$('#chat');if(!chat)return false;const mes=[...chat.querySelectorAll(':scope > .mes')].pop();if(!mes||mes.getAttribute('is_user')==='true'||mes.getAttribute('is_system')==='true')return false;
  const box=chat.getBoundingClientRect(),dock=$('#iwas-top-dock')?.getBoundingClientRect(),cover=dock&&dock.height?Math.max(0,dock.bottom-box.top):0;
- chat.scrollTo({top:chat.scrollTop+readTarget(mes).getBoundingClientRect().top-box.top-cover-8,behavior:'auto'});return true;}
+ jumpAllow();chat.scrollTo({top:chat.scrollTop+readTarget(mes).getBoundingClientRect().top-box.top-cover-8,behavior:'auto'});return true;}
 /* ---- 生成中不息屏 ---- */
 let awakeLock=null,awakeTimer=0,awakeAsking=false;
 async function awakeSync(){const want=settings().awake===true&&kpBusy()&&!document.hidden;
@@ -1942,6 +1952,22 @@ function awakeToggle(){const s=settings(),on=s.awake!==true;
  if(on&&!navigator.wakeLock){window.toastr?.warning?.('当前打开酒馆的方式不支持常亮（需要 https 或 127.0.0.1 地址）','iwas');return;}
  s.awake=on;save();awakeStart();readRender();}
 function readCancel(){RD.timers.forEach(clearTimeout);RD.timers=[];}
+/* 防跳顶：不是自己划的，却从下面一下子跳到最顶上，就放回原来的位置 */
+const JG={chat:'',pos:null,userAt:0,allowUntil:0,raf:0};
+const jumpAllow=()=>{JG.allowUntil=Date.now()+1500;};
+function jumpCheck(){const chat=$('#chat');if(!chat)return;const id=String(ctx().chatId||''),h=chat.clientHeight,top=chat.scrollTop,dist=chat.scrollHeight-h-top;
+ if(id!==JG.chat){JG.chat=id;JG.pos=null;}
+ if(!h||chat.scrollHeight<h*2)return;/* 聊天正在清空 / 重画时先不记 */
+ const p=JG.pos,now=Date.now();
+ if(p&&top<80&&p.top>h&&now>JG.allowUntil&&now-JG.userAt>600){chat.scrollTo({top:p.dist<200?chat.scrollHeight:p.top,behavior:'instant'});return;}
+ JG.pos={top,dist};}
+function jumpSoon(){if(!JG.raf)JG.raf=requestAnimationFrame(()=>{JG.raf=0;jumpCheck();});}
+function jumpBoot(){const chat=$('#chat');if(!chat){setTimeout(jumpBoot,1000);return;}
+ chat.addEventListener('scroll',jumpCheck,{passive:true});new MutationObserver(jumpSoon).observe(chat,{childList:true,subtree:true});
+ ['touchmove','wheel'].forEach(k=>chat.addEventListener(k,()=>{JG.userAt=Date.now();},{capture:true,passive:true}));
+ /* 电脑上拖滚动条、按 Home / PageUp 也算自己划的 */
+ chat.addEventListener('pointerdown',e=>{if(e.target===chat)jumpAllow();},{capture:true,passive:true});
+ document.addEventListener('keydown',e=>{if(e.key==='Home'||e.key==='PageUp')jumpAllow();},true);}
 /* 点发送到自己的消息出来之前，聊天停在底部不让它往上跳；手一碰屏幕就放开 */
 const SP={raf:0,until:0};
 function sendPinStop(){cancelAnimationFrame(SP.raf);SP.raf=0;}
@@ -1953,9 +1979,13 @@ function sendPinBoot(){const c=ctx(),ev=c.eventTypes||c.event_types;
  ['touchstart','wheel'].forEach(t=>document.addEventListener(t,e=>{if(!e.target?.closest?.('#send_but'))sendPinStop();},{capture:true,passive:true}));
  if(c.eventSource&&ev?.USER_MESSAGE_RENDERED)c.eventSource.on(ev.USER_MESSAGE_RENDERED,()=>{if(SP.raf)SP.until=Math.min(SP.until,Date.now()+500);});
  if(c.eventSource&&ev?.CHAT_CHANGED)c.eventSource.on(ev.CHAT_CHANGED,sendPinStop);}
+/* 最后一条没变化（生成失败 / 空回复）就不定位 */
+const readSig=()=>{const a=currentChat(),m=a[a.length-1];return a.length+'|'+msgText(m);};
 function readBoot(){if(RD.bound)return;const c=ctx(),ev=c.eventTypes||c.event_types;if(!c.eventSource||!ev?.GENERATION_ENDED)return;RD.bound=true;
- c.eventSource.on(ev.GENERATION_STARTED,(type,_o,dry)=>{if(dry||type==='quiet'||type==='impersonate')return;readCancel();RD.live=true;});
- c.eventSource.on(ev.GENERATION_ENDED,()=>{if(!RD.live)return;RD.live=false;readCancel();if(settings().autoTop===false)return;
+ c.eventSource.on(ev.GENERATION_STARTED,(type,_o,dry)=>{if(dry||type==='quiet'||type==='impersonate')return;readCancel();RD.live=true;RD.sig=readSig();});
+ /* 手动暂停不定位，停在原地 */
+ if(ev.GENERATION_STOPPED)c.eventSource.on(ev.GENERATION_STOPPED,()=>{RD.live=false;readCancel();});
+ c.eventSource.on(ev.GENERATION_ENDED,()=>{if(!RD.live)return;RD.live=false;readCancel();if(settings().autoTop===false||readSig()===RD.sig)return;
   /* 酒馆和其他脚本在结束后还会滚到底 / 改内容，所以分几次定位 */
   RD.timers=[300,900,1800].map(ms=>setTimeout(readJump,ms));});
  ['touchstart','wheel','pointerdown'].forEach(t=>document.addEventListener(t,readCancel,{capture:true,passive:true}));
@@ -2240,7 +2270,7 @@ function bind(){
    const br=e.target.closest('[data-btnreset]');if(br){const b=findBlock(selId);if(b){delete b.btnImgs;touched();renderPanel();}return;}
    const bc=e.target.closest('[data-bclear]');if(bc){const b=findBlock(selId);if(b){b[bc.dataset.bclear]='';touched();renderPanel();}return;}
   const bd=e.target.closest('[data-bimgdel]');if(bd){const b=findBlock(selId);if(b){b.imgs.splice(Number(bd.dataset.bimgdel),1);touched();renderPanel();}return;}
-  const manager=e.target.closest('[data-manager]')?.dataset.manager;if(manager==='refresh')renderMgr();if(manager==='top')$('#chat')?.scrollTo({top:0,behavior:'smooth'});if(manager==='bottom'){const c=$('#chat');c?.scrollTo({top:c.scrollHeight,behavior:'smooth'});}
+  const manager=e.target.closest('[data-manager]')?.dataset.manager;if(manager==='refresh')renderMgr();if(manager==='top')jumpAllow(),$('#chat')?.scrollTo({top:0,behavior:'smooth'});if(manager==='bottom'){const c=$('#chat');c?.scrollTo({top:c.scrollHeight,behavior:'smooth'});}
  });
  document.addEventListener('input',e=>{const t=e.target;
   if(t.dataset?.maskName!==undefined){maskCfg().names[Number(t.dataset.maskName)]=t.value;saveSoon();return;}
@@ -2336,13 +2366,9 @@ async function ceOpenChat(chid,file,row){
  if(row)row.style.opacity='.5';
  window.toastr?.info?.('正在打开…','',{timeOut:1200});
  try{
-  if(String(c.characterId)===String(chid)){
-   if(typeof c.openCharacterChat==='function')await c.openCharacterChat(name);else $('#option_select_chat')?.click();
-  }else{
-   /* 切换角色前先把目标聊天设为该角色的当前聊天，这样只加载一次 */
-   c.characters[chid].chat=name;
-   await c.selectCharacterById(Number(chid),{switchMenu:false});
-  }
+  if(typeof c.openCharacterChat!=='function'){$('#option_select_chat')?.click();}
+  else if(!c.groupId&&String(c.characterId)===String(chid))await c.openCharacterChat(name);
+  else await openCharChat(chid,name);
   ceCloseDrawer();
  }catch(e){console.error('[iwas] 角色聊天展开',e);window.toastr?.error?.('打开聊天失败：'+e.message);}
  finally{if(row)row.style.opacity='';}}
@@ -2617,7 +2643,7 @@ function avatarStart(){
  setTimeout(()=>{const cur=avCur();[cur,...avLib()].forEach(p=>{avLoad(p.char);avLoad(p.user);});},1500);
  const c=ctx(),ev=c.event_types||c.eventTypes;
  if(c.eventSource&&ev&&ev.CHAT_CHANGED)c.eventSource.on(ev.CHAT_CHANGED,()=>setTimeout(avatarMigrate,4000));}
-function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();try{applyBodyFont();}catch(e){console.warn('[iwas] body font',e);}skinLoadCache();injectSkinCss();patchCss();initMusic();kaBoot();readBoot();sendPinBoot();awakeStart();perfApply();hideBoot();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyUiColors();applyCss(settings().customCss);renderWidgetStyle();startFit();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
+function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();try{applyBodyFont();}catch(e){console.warn('[iwas] body font',e);}skinLoadCache();injectSkinCss();patchCss();initMusic();kaBoot();readBoot();sendPinBoot();jumpBoot();awakeStart();perfApply();hideBoot();ensure();mount();bind();applyTheme();applyHead();renderHome();rememberCurrent();applyUiColors();applyCss(settings().customCss);renderWidgetStyle();startFit();applyHide();watchHide();setTimeout(()=>{applyHide();watchHide();},2500);setTimeout(()=>{applyHide();watchHide();},7000);renderManager();applyAvatars();applyQuoteToMessages();
  reapplyLook();watchLook();[1200,3500,8000].forEach(ms=>setTimeout(()=>{reapplyLook();applyUiColors();applyAvatars();},ms));
  const c=ctx();const ev=c.event_types||c.eventTypes;
  if(c.eventSource&&ev)['APP_READY','SETTINGS_UPDATED','CHAT_CHANGED','CHARACTER_PAGE_LOADED'].forEach(k=>{if(ev[k])c.eventSource.on(ev[k],()=>{reapplyLook();setTimeout(reapplyLook,500);if(k!=='CHAT_CHANGED'){applyUiColors();renderHome();}});});if(c.eventSource&&ev){['CHAT_CHANGED','MESSAGE_RECEIVED','MESSAGE_SENT','MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED'].forEach(k=>{if(ev[k])c.eventSource.on(ev[k],()=>{if(k==='CHAT_CHANGED'){rememberCurrent();renderHome();setTimeout(applyQuoteToMessages,600);if($('[data-view="quote"]')?.hidden===false)renderQuote();}renderManager();applyAvatars();applyQuoteToMessages();if($('#iw-search-input')?.value)search($('#iw-search-input').value);});});}
@@ -2625,7 +2651,7 @@ function init(){if(initialized)return;initialized=true;migrateLegacyFontFiles();
  if(observer)observer.disconnect();
  const chat=$('#chat');
  if(chat){let t=null;observer=new MutationObserver(()=>{if(t)clearTimeout(t);t=setTimeout(()=>{if(!chat.isConnected)return;observer.disconnect();try{applyAvatars();applyQuoteToMessages();}catch(error){console.warn('[iwas] chat decoration skipped',error);}finally{if(chat.isConnected)observer.observe(chat,{childList:true,subtree:true});}},450);});observer.observe(chat,{childList:true,subtree:true});}
- maskObserve();maskSchedule();ceSync();renderCeUI();try{aliasStart();}catch(e){console.warn('[iwas] alias',e);}try{genStart();}catch(e){console.warn('[iwas] gen',e);}try{avatarStart();}catch(e){console.warn('[iwas] avatar',e);}try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;const f=bodyFontCfg().family;if(f&&!fontMem.has(f)){fontTry[f]=0;loadFontRuntime(f);}const q=chatData?.().quote?.fontFamily;if(q&&!fontMem.has(q)){fontTry[q]=0;loadFontRuntime(q);}});}catch(e){}console.log('[iwas] v0.6.54 loaded');
+ maskObserve();maskSchedule();ceSync();renderCeUI();try{aliasStart();}catch(e){console.warn('[iwas] alias',e);}try{genStart();}catch(e){console.warn('[iwas] gen',e);}try{avatarStart();}catch(e){console.warn('[iwas] avatar',e);}try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;const f=bodyFontCfg().family;if(f&&!fontMem.has(f)){fontTry[f]=0;loadFontRuntime(f);}const q=chatData?.().quote?.fontFamily;if(q&&!fontMem.has(q)){fontTry[q]=0;loadFontRuntime(q);}});}catch(e){}console.log('[iwas] v0.6.77 loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
